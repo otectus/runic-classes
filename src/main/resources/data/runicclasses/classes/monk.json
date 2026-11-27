@@ -18,7 +18,8 @@
       "level": 8,
       "starting": true,
       "values": {
-        "damage": 3
+        "damage": 3,
+        "weapon_damage": 1
       }
     },
     {

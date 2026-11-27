@@ -40,7 +40,7 @@ public final class ClassKit {
             new PerkSpec("cls_fighter_battle_rhythm", "fighter", "endurance", false, 16, false, List.of(new ValueSpec("bonus", "PERCENT", 15.0))),
             new PerkSpec("cls_fighter_armor_mastery", "fighter", "strength", true, 24, false, List.of(new ValueSpec("toughness", "AMPLIFIER", 2.0))),
             new PerkSpec("cls_fighter_champion", "fighter", "endurance", false, 36, false, List.of(new ValueSpec("crit", "PERCENT", 25.0))),
-            new PerkSpec("cls_monk_open_hand", "monk", "dexterity", true, 8, true, List.of(new ValueSpec("damage", "AMPLIFIER", 3.0))),
+            new PerkSpec("cls_monk_open_hand", "monk", "dexterity", true, 8, true, List.of(new ValueSpec("damage", "AMPLIFIER", 3.0), new ValueSpec("weapon_damage", "AMPLIFIER", 1.0))),
             new PerkSpec("cls_monk_centred_breath", "monk", "endurance", false, 8, true, List.of(new ValueSpec("reduction", "PERCENT", 30.0))),
             new PerkSpec("cls_monk_flowing_step", "monk", "dexterity", true, 16, false, List.of(new ValueSpec("speed", "PERCENT", 10.0))),
             new PerkSpec("cls_monk_deflect", "monk", "endurance", false, 16, false, List.of(new ValueSpec("chance", "PERCENT", 20.0))),

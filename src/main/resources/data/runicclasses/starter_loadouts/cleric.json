@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "class": "runicclasses:cleric",
+  "slots": [
+    {
+      "id": "primary",
+      "role": "melee",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "ATTACK"
+      ],
+      "candidates": [
+        {
+          "item": "magistuarmory:stone_heavymace"
+        },
+        {
+          "item": "magistuarmory:wood_heavymace"
+        }
+      ]
+    },
+    {
+      "id": "offhand",
+      "role": "intentionally_empty"
+    },
+    {
+      "id": "head",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "head",
+      "color": "#DDD3AD",
+      "candidates": [
+        {
+          "item": "magistuarmory:coif"
+        }
+      ]
+    },
+    {
+      "id": "chest",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "chest",
+      "color": "#DDD3AD",
+      "candidates": [
+        {
+          "item": "magistuarmoryaddon:chained_gambeson"
+        },
+        {
+          "item": "magistuarmory:gambeson_chestplate"
+        }
+      ]
+    },
+    {
+      "id": "legs",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "legs",
+      "color": "#DDD3AD",
+      "candidates": [
+        {
+          "item": "magistuarmory:pantyhose"
+        }
+      ]
+    },
+    {
+      "id": "feet",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "feet",
+      "color": "#DDD3AD",
+      "candidates": [
+        {
+          "item": "magistuarmoryaddon:chained_gambeson_boots"
+        },
+        {
+          "item": "magistuarmory:gambeson_boots"
+        }
+      ]
+    },
+    {
+      "id": "potion",
+      "role": "utility",
+      "count": 1,
+      "required": false,
+      "actions": [
+        "USE"
+      ],
+      "candidates": [
+        {
+          "item": "minecraft:potion",
+          "nbt": "{Potion:\"minecraft:healing\"}"
+        }
+      ]
+    }
+  ],
+  "bundles": []
+}

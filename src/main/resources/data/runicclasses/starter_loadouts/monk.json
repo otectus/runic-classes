@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "class": "runicclasses:monk",
+  "constraints": [
+    "light_armor"
+  ],
+  "slots": [
+    {
+      "id": "primary",
+      "role": "melee",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "ATTACK"
+      ],
+      "candidates": [
+        {
+          "item": "epic_knights__japanese_armory:wood_tonfa"
+        },
+        {
+          "empty": true
+        }
+      ]
+    },
+    {
+      "id": "offhand",
+      "role": "intentionally_empty"
+    },
+    {
+      "id": "head",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "head",
+      "color": "#B97732",
+      "candidates": [
+        {
+          "item": "magistuarmoryaddon:straw_hat"
+        },
+        {
+          "item": "magistuarmory:coif"
+        }
+      ]
+    },
+    {
+      "id": "chest",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "chest",
+      "color": "#B97732",
+      "candidates": [
+        {
+          "item": "epic_knights__japanese_armory:kimono_chestplate"
+        },
+        {
+          "item": "magistuarmoryaddon:tunic"
+        },
+        {
+          "item": "magistuarmory:gambeson_chestplate"
+        }
+      ]
+    },
+    {
+      "id": "legs",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "legs",
+      "color": "#B97732",
+      "candidates": [
+        {
+          "item": "epic_knights__japanese_armory:kimono_leggings"
+        },
+        {
+          "item": "magistuarmory:pantyhose"
+        }
+      ]
+    },
+    {
+      "id": "feet",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "feet",
+      "color": "#B97732",
+      "candidates": [
+        {
+          "item": "epic_knights__japanese_armory:kimono_boots"
+        },
+        {
+          "item": "magistuarmoryaddon:tunic_boots"
+        },
+        {
+          "item": "magistuarmory:gambeson_boots"
+        }
+      ]
+    }
+  ],
+  "bundles": []
+}

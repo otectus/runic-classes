@@ -349,7 +349,9 @@ public final class KitDispatcher {
 
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Projectile projectile)) return;
+        // Only a projectile being fired: one that rejoins as its chunk loads (an arrow stuck in the
+        // ground, a potion saved mid-flight) must not spend an armed Volley or earn a second refund.
+        if (event.getLevel().isClientSide() || event.loadedFromDisk() || !(event.getEntity() instanceof Projectile projectile)) return;
         ServerPlayer member = member(projectile.getOwner());
         if (member == null) return;
         for (ClassModule module : modules(member)) module.projectileSpawned(member, projectile);

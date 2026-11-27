@@ -67,8 +67,7 @@ public class ClassOrbGameTest {
 
     @GameTest(template = EMPTY)
     public static void cooldownIsHonoured(GameTestHelper helper) {
-        int previous = RCServerConfig.REPICK_COOLDOWN_TICKS.get();
-        RCServerConfig.REPICK_COOLDOWN_TICKS.set(1200);
+        RCServerConfig.overrideForTest(RCServerConfig.REPICK_COOLDOWN_TICKS, 1200);
         try {
             ServerPlayer player = TestPlayers.connected(helper, "orb_cooldown");
             player.setGameMode(GameType.SURVIVAL);
@@ -80,7 +79,7 @@ public class ClassOrbGameTest {
             expect(player.getMainHandItem().getCount() == 1, "a second orb inside the cooldown must be refused");
             expect(TestPlayers.container(player).hasOrigin(ClassIds.CLASS_LAYER), "a refused orb must not empty the layer");
         } finally {
-            RCServerConfig.REPICK_COOLDOWN_TICKS.set(previous);
+            RCServerConfig.clearOverride(RCServerConfig.REPICK_COOLDOWN_TICKS);
         }
         helper.succeed();
     }

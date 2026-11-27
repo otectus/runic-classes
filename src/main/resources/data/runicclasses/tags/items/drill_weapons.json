@@ -3,7 +3,33 @@
   "values": [
     "#minecraft:swords",
     "#minecraft:axes",
-    { "id": "#forge:tools/spears", "required": false },
-    { "id": "#spartanweaponry:spears", "required": false }
+    {
+      "id": "#forge:tools/spears",
+      "required": false
+    },
+    {
+      "id": "#spartanweaponry:spears",
+      "required": false
+    },
+    {
+      "id": "magistuarmory:wood_shortsword",
+      "required": false
+    },
+    {
+      "id": "magistuarmory:stone_shortsword",
+      "required": false
+    },
+    {
+      "id": "magistuarmoryaddon:steel_arming_sword_type_xiii",
+      "required": false
+    },
+    {
+      "id": "epic_knights__japanese_armory:wood_katana",
+      "required": false
+    },
+    {
+      "id": "epic_knights__japanese_armory:iron_katana",
+      "required": false
+    }
   ]
 }

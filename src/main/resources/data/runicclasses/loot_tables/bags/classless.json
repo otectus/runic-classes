@@ -63,11 +63,13 @@
       ]
     },
     {
+      "name": "class_equipment",
       "rolls": 1,
+      "bonus_rolls": 0,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "minecraft:wooden_sword"
+          "type": "runicclasses:class_equipment",
+          "class": "runicclasses:classless"
         }
       ]
     }

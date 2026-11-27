@@ -55,6 +55,8 @@ public final class SorcererPerks implements ClassModule {
     @Override
     public void projectileSpawned(ServerPlayer member, Projectile projectile) {
         if (IronsSpellsBridge.active() || !(projectile instanceof ThrownPotion potion)) return;
+        // Surge returns the potion as it was thrown, never the stronger copy Volatile Blood puts in flight.
+        ItemStack thrown = potion.getItem().copyWithCount(1);
         long now = member.level().getGameTime();
         if (Perks.on(member, VOLATILE_BLOOD) && CombatMemory.of(member).consume("volatile_blood", now)) {
             ItemStack stack = potion.getItem();
@@ -73,8 +75,7 @@ public final class SorcererPerks implements ClassModule {
             }
         }
         if (Perks.on(member, SURGE) && member.getRandom().nextDouble() < Perks.pct(SURGE, 0)) {
-            ItemStack refund = potion.getItem().copyWithCount(1);
-            Deferred.later(() -> ItemHandlerHelper.giveItemToPlayer(member, refund));
+            Deferred.later(() -> ItemHandlerHelper.giveItemToPlayer(member, thrown));
         }
     }
 

@@ -20,7 +20,7 @@ public final class MonkPowers implements ClassModule {
 
     @Override
     public void outgoing(Hit hit) {
-        if (!hit.melee || !Combat.unarmed(hit.member)) return;
+        if (!hit.melee || !Combat.monkTechniqueReady(hit.member)) return;
         ServerPlayer p = hit.member;
         CombatMemory memory = CombatMemory.of(p);
         long last = memory.lastOn("palm", hit.target);
@@ -29,7 +29,7 @@ public final class MonkPowers implements ClassModule {
             hit.target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, Powers.ticks(OPENING_PALM, "duration_ticks", 60), 0), p);
         }
 
-        // Consecutive unarmed hits on one target, the chain broken by a five-second gap or a new target.
+        // Consecutive unarmed or Monk-weapon hits on one target, the chain broken by a five-second gap or a new target.
         if (hit.target.getUUID().equals(memory.streakTarget) && hit.now - memory.streakLastTick <= 100) {
             memory.streakCount++;
         } else {

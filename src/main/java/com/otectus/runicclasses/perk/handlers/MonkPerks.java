@@ -26,9 +26,10 @@ public final class MonkPerks implements ClassModule {
 
     @Override
     public void outgoing(Hit hit) {
-        if (hit.melee && Combat.unarmed(hit.member) && Perks.on(hit.member, OPEN_HAND)) {
-            hit.addFlat(Perks.v(OPEN_HAND, 0));
-        }
+        if (!hit.melee || !Perks.on(hit.member, OPEN_HAND)) return;
+        // One branch only: the bare-hand bonus, or the smaller Monk-weapon bonus; the weapon keeps its own damage.
+        if (Combat.unarmed(hit.member)) hit.addFlat(Perks.v(OPEN_HAND, 0));
+        else if (Combat.monkWeaponReady(hit.member)) hit.addFlat(Perks.v(OPEN_HAND, 1));
     }
 
     @Override
@@ -40,7 +41,7 @@ public final class MonkPerks implements ClassModule {
 
     @Override
     public boolean avoid(ServerPlayer member, LivingAttackEvent event) {
-        return event.getSource().is(DamageTypeTags.IS_PROJECTILE) && Combat.unarmed(member)
+        return event.getSource().is(DamageTypeTags.IS_PROJECTILE) && Combat.monkTechniqueReady(member)
                 && Perks.on(member, DEFLECT) && member.getRandom().nextDouble() < Perks.pct(DEFLECT, 0);
     }
 

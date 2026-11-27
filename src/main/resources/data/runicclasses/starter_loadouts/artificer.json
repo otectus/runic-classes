@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "class": "runicclasses:artificer",
+  "slots": [
+    {
+      "id": "primary",
+      "role": "melee",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "ATTACK"
+      ],
+      "candidates": [
+        {
+          "item": "magistuarmory:wood_heavywarhammer"
+        }
+      ]
+    },
+    {
+      "id": "offhand",
+      "role": "intentionally_empty"
+    },
+    {
+      "id": "head",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "head",
+      "color": "#8D5C3A",
+      "candidates": [
+        {
+          "item": "magistuarmory:coif"
+        }
+      ]
+    },
+    {
+      "id": "chest",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "chest",
+      "color": "#8D5C3A",
+      "candidates": [
+        {
+          "item": "magistuarmory:gambeson_chestplate"
+        }
+      ]
+    },
+    {
+      "id": "legs",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "legs",
+      "color": "#8D5C3A",
+      "candidates": [
+        {
+          "item": "magistuarmory:pantyhose"
+        }
+      ]
+    },
+    {
+      "id": "feet",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "feet",
+      "color": "#8D5C3A",
+      "candidates": [
+        {
+          "item": "magistuarmory:gambeson_boots"
+        }
+      ]
+    },
+    {
+      "id": "pickaxe",
+      "role": "tool",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "MINE"
+      ],
+      "candidates": [
+        {
+          "item": "minecraft:stone_pickaxe"
+        }
+      ]
+    }
+  ],
+  "bundles": []
+}

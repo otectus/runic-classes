@@ -74,6 +74,11 @@ repositories {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
     }
+    maven {
+        // Player Animator, which Iron's Spells 3.16.3 requires (the -PironsSpells runtime profile only).
+        url = 'https://maven.kosmx.dev/'
+        content { includeGroup 'dev.kosmx.player-anim' }
+    }
     // Sibling and local mod jars. A pattern-layout repository gives each file a coordinate fg.deobf
     // can remap; a flatDir entry has no module identity and would stay SRG-named in the dev runtime.
     ivy {
@@ -89,6 +94,30 @@ repositories {
         content { includeGroup 'local.deps' }
     }
 }
+
+// Starter-equipment runtime profiles (docs/equipment.md). Epic Knights is a required dependency, so
+// every profile but 'none' carries it; 'none' exists to check Forge's missing-dependency report.
+//   -PequipmentProfile=full (default) | base | addon | japanese | none
+//   -PtreasureBags=true   adds Treasure Bags + Silent Lib from Dependencies/ (the wrapped-bag route)
+def equipmentProfile = (findProperty('equipmentProfile') ?: 'full').toString()
+if (!(equipmentProfile in ['full', 'base', 'addon', 'japanese', 'none'])) {
+    throw new GradleException("equipmentProfile must be full, base, addon, japanese or none, not '${equipmentProfile}'")
+}
+def withEpicKnights = equipmentProfile != 'none'
+def withAddon = equipmentProfile in ['full', 'addon']
+def withJapanese = equipmentProfile in ['full', 'japanese']
+def withTreasureBags = (findProperty('treasureBags') ?: 'false').toString().toBoolean()
+//   -PtreasureBagsDisabledGroups=runicclasses   with -PtreasureBags=true: Treasure Bags' own disabledGroups
+//                                               switch, so it is installed but the class bag types are not loaded
+def disabledBagGroups = (findProperty('treasureBagsDisabledGroups') ?: '').toString().split(',')
+        .collect { it.trim() }.findAll { !it.isEmpty() }
+//   -PironsSpells=true    adds Iron's Spells 3.16.3 and its mandatory dependencies (the caster branches)
+def withIrons = (findProperty('ironsSpells') ?: 'false').toString().toBoolean()
+//   -PrunicRaces=true     adds Runic Races (heritage and race layers before the class layer) from
+//                         libs/runic_races-<runicraces_test_version>.jar, copied from ../runic-races/build/libs
+def withRunicRaces = (findProperty('runicRaces') ?: 'false').toString().toBoolean()
+logger.lifecycle("Runic Classes runtime profile: equipment=${equipmentProfile}, treasureBags=${withTreasureBags}"
+        + (disabledBagGroups ? " (disabled groups ${disabledBagGroups})" : '') + ", ironsSpells=${withIrons}, runicRaces=${withRunicRaces}")
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
@@ -112,6 +141,31 @@ dependencies {
     // Iron's Spells: compile-only. Everything that names it lives in integration/irons and loads
     // only when the mod is present; every caster Perk and Power has a vanilla fallback.
     compileOnly fg.deobf('curse.maven:irons-spells-n-spellbooks-855414:8680180')
+    if (withIrons) {
+        // The same file at runtime, with what its mods.toml declares mandatory: irons_lib [2,3),
+        // Player Animator 1.0.2-rc1+, GeckoLib 4.8.2+ and Curios 5.14.1+ (the pins Runic Skills tests with).
+        runtimeOnly fg.deobf('curse.maven:irons-spells-n-spellbooks-855414:8680180')
+        runtimeOnly fg.deobf('maven.modrinth:irons-lib:1.20.1-2.1.0')
+        runtimeOnly fg.deobf('dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20')
+        runtimeOnly fg.deobf('maven.modrinth:geckolib:aC5KMoNg')
+        runtimeOnly fg.deobf('maven.modrinth:curios:5.14.1+1.20.1')
+    }
+
+    // Epic Knights family: never on the compile classpath (the equipment code is registry and tag based),
+    // present at runtime per the profile above. Curse Maven pins from gradle.properties.
+    if (withEpicKnights) {
+        runtimeOnly fg.deobf("curse.maven:epic-knights-armor-and-weapons-509041:${epicknights_file}")
+        runtimeOnly fg.deobf("maven.modrinth:architectury-api:${architectury_modrinth}")
+        runtimeOnly fg.deobf("maven.modrinth:cloth-config:${cloth_config_modrinth}")
+    }
+    if (withAddon) runtimeOnly fg.deobf("curse.maven:epic-knights-addon-925866:${epicknights_addon_file}")
+    if (withJapanese) runtimeOnly fg.deobf("curse.maven:epic-knights-japanese-armory-987386:${japanese_armory_file}")
+    if (withRunicRaces) runtimeOnly fg.deobf("local.mods:runic_races:${runicraces_test_version}")
+    if (withTreasureBags) {
+        // The same jars the Ultima pack ships, placed in Dependencies/ (gitignored) like the Origins jars.
+        runtimeOnly fg.deobf('local.deps:treasure-bags:1.20.1-1.9.0')
+        runtimeOnly fg.deobf('local.deps:silent-lib:1.20.1-8.0.0')
+    }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -124,7 +178,10 @@ tasks.named('processResources', ProcessResources).configure {
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
             mod_authors            : mod_authors, mod_description: mod_description,
-            runicskills_version_range: runicskills_version_range, origins_version_range: origins_version_range
+            runicskills_version_range: runicskills_version_range, origins_version_range: origins_version_range,
+            epicknights_version_range: epicknights_version_range,
+            epicknights_addon_version_range: epicknights_addon_version_range,
+            japanese_armory_version_range: japanese_armory_version_range
     ]
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
@@ -160,7 +217,19 @@ tasks.matching { it.name == 'prepareRuns' }.configureEach { dependsOn 'createSrg
 // Forge's GameTest server can exit zero after failing to load a world. Require a fresh success line.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     long startedAt = 0
-    doFirst { startedAt = System.currentTimeMillis() }
+    doFirst {
+        startedAt = System.currentTimeMillis()
+        // A fresh world every run: the login tests save player data into it and the reload tests write
+        // a datapack into it, and neither may carry over into the next run.
+        project.delete(project.file('run/gametest/world'))
+        if (withTreasureBags) {
+            // Treasure Bags' COMMON config, written for every run so a disabled-group run never leaks.
+            def groups = (['example', 'another_example'] + disabledBagGroups).collect { "\"${it}\"" }.join(', ')
+            def config = project.file('run/gametest/config/treasurebags-common.toml')
+            config.parentFile.mkdirs()
+            config.text = "[item]\n\n\t[item.treasurebag]\n\t\talwaysSpawnItems = false\n\t\tdisabledGroups = [${groups}]\n"
+        }
+    }
     doLast {
         def resultLog = project.file('run/gametest/logs/latest.log')
         if (!resultLog.isFile() || resultLog.lastModified() < startedAt ||

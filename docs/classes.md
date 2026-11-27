@@ -59,3 +59,224 @@ A **Paladin** is bound by **The Oath**: a promise to stand between harm and the 
 ## Classless
 
 To be **Classless** is to walk your own road. A Classless adventurer takes no class Perks, no class Powers and no head start in any Aptitude, and answers to no discipline: every level they earn goes wherever they choose. Many begin this way and take up a class later with a Class Orb. Some never do, and are proud of it.
+
+## Starter equipment
+
+Generated from `tools/equipment_catalog.py`. Every bag carries the common supplies (oak logs x12, bread x16, torches x8, string x4), the class supplies below, and one `runicclasses:class_equipment` entry that resolves `data/runicclasses/starter_loadouts/<class>.json` when the bag is opened (or granted directly without Treasure Bags). See [`equipment.md`](equipment.md) for the rules.
+
+Candidates are listed preferred first (`->` is the fallback). A candidate is skipped when its mod is absent, its item is not registered, the `starterEquipment` switch for its mod is off, it does not fit the slot, or Runic Skills would not let the player use it. "Fresh" is what a new member gets under Runic Skills 2.4.1 defaults with all three equipment mods installed.
+
+### Barbarian
+
+Outfit: Barbarian, dyed `#6B4935` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:stone_lochaberaxe` -> `magistuarmory:wood_lochaberaxe` | `magistuarmory:stone_lochaberaxe` |
+| offhand | (bare by design) | - |
+| head | (bare by design) | - |
+| chest | (bare by design) | - |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmory:gambeson_boots` | `magistuarmory:gambeson_boots` |
+
+Class supplies: `minecraft:cooked_beef` x6. Earned upgrades (never granted): Addon `steel_battleaxe` or `steel_daneaxe`; Japanese Armory `iron_tetsubo`.
+
+### Fighter
+
+Outfit: Field mail, dyed `#596775` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:stone_shortsword` -> `magistuarmory:wood_shortsword` | `magistuarmory:wood_shortsword` |
+| shield | `magistuarmory:wood_heatershield` | `magistuarmory:wood_heatershield` |
+| head | `magistuarmory:coif` | `magistuarmory:coif` |
+| chest | `magistuarmoryaddon:chained_gambeson` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:chained_gambeson` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:chained_gambeson_boots` -> `magistuarmory:gambeson_boots` | `magistuarmory:gambeson_boots` |
+
+Class supplies: `minecraft:cooked_beef` x6. Earned upgrades (never granted): Addon `steel_arming_sword_type_xiii` with a compatible shield; or a Japanese Armory katana with samurai armour and an empty off hand.
+
+### Monk
+
+Outfit: Martial traveler, dyed `#B97732` where the piece is dyeable. Armour must stay light (Flowing Step and Perfect Form).
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `epic_knights__japanese_armory:wood_tonfa` -> bare hands | `epic_knights__japanese_armory:wood_tonfa` |
+| offhand | (bare by design) | - |
+| head | `magistuarmoryaddon:straw_hat` -> `magistuarmory:coif` | `magistuarmoryaddon:straw_hat` |
+| chest | `epic_knights__japanese_armory:kimono_chestplate` -> `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `epic_knights__japanese_armory:kimono_chestplate` |
+| legs | `epic_knights__japanese_armory:kimono_leggings` -> `magistuarmory:pantyhose` | `epic_knights__japanese_armory:kimono_leggings` |
+| feet | `epic_knights__japanese_armory:kimono_boots` -> `magistuarmoryaddon:tunic_boots` -> `magistuarmory:gambeson_boots` | `epic_knights__japanese_armory:kimono_boots` |
+
+Class supplies: `minecraft:cooked_chicken` x8. Earned upgrades (never granted): The tonfa and kimono stay valid. A katana is not a Monk weapon and never counts as an unarmed strike.
+
+### Rogue
+
+Outfit: Traveler, dyed `#34343E` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `epic_knights__japanese_armory:iron_kunai` -> `magistuarmory:stone_stylet` -> `magistuarmory:wood_stylet` | `magistuarmory:wood_stylet` |
+| offhand | (bare by design) | - |
+| head | `magistuarmory:coif` | `magistuarmory:coif` |
+| chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:tunic_boots` -> `magistuarmory:gambeson_boots` | `magistuarmoryaddon:tunic_boots` |
+
+Class supplies: `minecraft:string` x8. Earned upgrades (never granted): Japanese Armory `iron_wakizashi` and the shinobi set once its real defence and requirements fit.
+
+### Ranger
+
+Outfit: Wild traveler, dyed `#405C36` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| offhand | (bare by design) | - |
+| head | `magistuarmoryaddon:straw_hat` -> `magistuarmory:coif` | `magistuarmoryaddon:straw_hat` |
+| chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:tunic_boots` -> `magistuarmory:gambeson_boots` | `magistuarmoryaddon:tunic_boots` |
+| ranged / primary | `magistuarmory:longbow` | `magistuarmory:longbow` |
+| ranged / ammunition x16 | `minecraft:arrow` | `minecraft:arrow` |
+
+Class supplies: none. Earned upgrades (never granted): The longbow, travel clothing and a small sidearm. A shuriken is not a bow.
+
+### Bard
+
+Outfit: Performer, dyed `#E6D7BA` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:wood_shortsword` | `magistuarmory:wood_shortsword` |
+| offhand | (bare by design) | - |
+| head | `magistuarmoryaddon:fancy_hat` -> `magistuarmory:coif` | `magistuarmoryaddon:fancy_hat` |
+| chest | `magistuarmoryaddon:purple_puff_and_slash_chestplate` -> `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:purple_puff_and_slash_chestplate` |
+| legs | `magistuarmoryaddon:purple_puff_and_slash_leggings` -> `magistuarmory:pantyhose` | `magistuarmoryaddon:purple_puff_and_slash_leggings` |
+| feet | `magistuarmoryaddon:puff_and_slash_boots` -> `magistuarmory:gambeson_boots` | `magistuarmoryaddon:puff_and_slash_boots` |
+| horn | `minecraft:goat_horn` with `{instrument:"minecraft:ponder_goat_horn"}` | `minecraft:goat_horn` |
+
+Class supplies: `minecraft:cookie` x8. Earned upgrades (never granted): Addon `steel_rapier` and coordinated puff-and-slash clothing.
+
+### Cleric
+
+Outfit: Field mail, dyed `#DDD3AD` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:stone_heavymace` -> `magistuarmory:wood_heavymace` | `magistuarmory:wood_heavymace` |
+| offhand | (bare by design) | - |
+| head | `magistuarmory:coif` | `magistuarmory:coif` |
+| chest | `magistuarmoryaddon:chained_gambeson` -> `magistuarmory:gambeson_chestplate` | `magistuarmory:gambeson_chestplate` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:chained_gambeson_boots` -> `magistuarmory:gambeson_boots` | `magistuarmory:gambeson_boots` |
+| potion (optional) | `minecraft:potion` with `{Potion:"minecraft:healing"}` | none (optional) |
+
+Class supplies: `minecraft:candle` x2. Earned upgrades (never granted): Addon `steel_round_mace`.
+
+### Druid
+
+Outfit: Wild traveler, dyed `#657A42` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `epic_knights__japanese_armory:iron_kama` -> `magistuarmory:wood_guisarme` | `magistuarmory:wood_guisarme` |
+| offhand | (bare by design) | - |
+| head | `magistuarmoryaddon:straw_hat` -> `magistuarmory:coif` | `magistuarmoryaddon:straw_hat` |
+| chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:tunic_boots` -> `magistuarmory:gambeson_boots` | `magistuarmoryaddon:tunic_boots` |
+| hoe | `minecraft:stone_hoe` | `minecraft:stone_hoe` |
+
+Class supplies: `minecraft:wheat_seeds` x8, `minecraft:bone_meal` x4. Earned upgrades (never granted): A kama or naginata to suit the style; keep real gathering tools.
+
+### Sorcerer
+
+Outfit: Traveler, dyed `#983E38` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:wood_stylet` | `magistuarmory:wood_stylet` |
+| offhand | (bare by design) | - |
+| head | `magistuarmory:coif` | `magistuarmory:coif` |
+| chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:tunic_boots` -> `magistuarmory:gambeson_boots` | `magistuarmoryaddon:tunic_boots` |
+
+Class supplies: `minecraft:redstone` x8, `minecraft:glass_bottle` x4. Earned upgrades (never granted): Light clothing and a defensive blade; real magic equipment comes from the spell mod's progression.
+
+### Warlock
+
+Outfit: Traveler, dyed `#443153` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:stone_stylet` -> `magistuarmory:wood_stylet` | `magistuarmory:wood_stylet` |
+| offhand | (bare by design) | - |
+| head | `magistuarmory:coif` | `magistuarmory:coif` |
+| chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:tunic_boots` -> `magistuarmory:gambeson_boots` | `magistuarmoryaddon:tunic_boots` |
+
+Class supplies: `minecraft:bone` x8, `minecraft:black_candle` x2. Earned upgrades (never granted): Light clothing and a defensive blade; real magic equipment comes from the spell mod's progression.
+
+### Wizard
+
+Outfit: Traveler, dyed `#354C82` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:wood_stylet` | `magistuarmory:wood_stylet` |
+| offhand | (bare by design) | - |
+| head | `magistuarmory:coif` | `magistuarmory:coif` |
+| chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:tunic_boots` -> `magistuarmory:gambeson_boots` | `magistuarmoryaddon:tunic_boots` |
+
+Class supplies: `minecraft:book` x3, `minecraft:lapis_lazuli` x8. Earned upgrades (never granted): Light clothing and a defensive blade; real magic equipment comes from the spell mod's progression.
+
+### Artificer
+
+Outfit: Padded, dyed `#8D5C3A` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:wood_heavywarhammer` | `magistuarmory:wood_heavywarhammer` |
+| offhand | (bare by design) | - |
+| head | `magistuarmory:coif` | `magistuarmory:coif` |
+| chest | `magistuarmory:gambeson_chestplate` | `magistuarmory:gambeson_chestplate` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmory:gambeson_boots` | `magistuarmory:gambeson_boots` |
+| pickaxe | `minecraft:stone_pickaxe` | `minecraft:stone_pickaxe` |
+
+Class supplies: `minecraft:copper_ingot` x4, `minecraft:redstone` x8. Earned upgrades (never granted): Epic Knights `blacksmith_hammer` (in `runicclasses:artificer_tools`).
+
+### Paladin
+
+Outfit: Field mail, dyed `#CDBB83` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:stone_heavywarhammer` -> `magistuarmory:wood_heavywarhammer` | `magistuarmory:wood_heavywarhammer` |
+| shield | `magistuarmory:wood_kiteshield` | `magistuarmory:wood_kiteshield` |
+| head | `magistuarmory:coif` | `magistuarmory:coif` |
+| chest | `magistuarmoryaddon:chained_gambeson` -> `magistuarmory:gambeson_chestplate` | `magistuarmory:gambeson_chestplate` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:chained_gambeson_boots` -> `magistuarmory:gambeson_boots` | `magistuarmory:gambeson_boots` |
+
+Class supplies: `minecraft:candle` x2. Earned upgrades (never granted): Addon `steel_war_hammer` with a compatible shield, and earned plate or crusader armour.
+
+### Classless
+
+Outfit: Classless traveler, dyed `#A28B65` where the piece is dyeable.
+
+| Slot | Candidates | Fresh (full stack) |
+|---|---|---|
+| primary | `magistuarmory:wood_shortsword` | `magistuarmory:wood_shortsword` |
+| offhand | (bare by design) | - |
+| head | (bare by design) | - |
+| chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
+| legs | `magistuarmory:pantyhose` | `magistuarmory:pantyhose` |
+| feet | `magistuarmoryaddon:tunic_boots` -> `magistuarmory:gambeson_boots` | `magistuarmoryaddon:tunic_boots` |
+
+Class supplies: none. Earned upgrades (never granted): No set path.

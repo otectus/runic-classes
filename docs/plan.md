@@ -3,6 +3,11 @@
 Status: planning deliverable, 2026-10-02, revised the same day with the owner's answers to the first open-question round (see §7 "Resolved"). No code exists yet; this document is the hand-off to the implementation phase.
 Every claim about sibling projects below was read from source on this date. Paths are relative to `/home/otectus/Projects/` unless they start with `/`.
 
+Later changes: the starter equipment was reworked around Epic Knights on 2026-11-17 ([`equipment.md`](equipment.md));
+the sections it supersedes say so where they stand. In 0.1.1 (2026-11-27) the kit's delivery, its one-time
+record and the legacy rule were reworked as well (`equipment.md`, "Delivery and the one-time grant"); §2.4 and
+§2.9 say where.
+
 Owner-confirmed requirements are treated as fixed and are restated in §2.0. Anything the code could not settle is an **open question** (collected in §7, referenced inline as `OQ-n`).
 
 ---
@@ -218,6 +223,13 @@ Rules enforced by `ClassDefinitionValidator` (ERROR aborts the commit, previous 
 | `starterBagClass` | String | which bag was granted (diagnostics) |
 | `lastRepickGameTime` | long | re-pick cooldown |
 
+> **0.1.1 (schema 2):** the record also holds `pendingBagClass` (a kit owed but not yet delivered, kept for
+> the first eligible class) and `legacyAudited` / `legacyRecipient` (Silent Lib's record as read at login);
+> `starterBagGranted` is set by a delivery that handed something over, or by the legacy rule; never by a
+> failed one. See [`equipment.md`](equipment.md).
+> The provider hands out a fresh `LazyOptional` on invalidation, because `PlayerList.respawn` removes the old
+> body before `Clone` runs; in 0.1.0 the copy found nothing and every respawn started from a blank record.
+
 Source of truth for *which* class the player is: the Origins container (`IOriginContainer.getOrigin(CLASS_LAYER)`), on both sides (Origins already syncs the container to its owner; `OriginBackButtonHandler` reads it client-side). The capability stores only *what has been applied*, so reconcile is a diff.
 
 `ClassHelper.getClassId(player)` memoises per tick exactly like `RaceHelper.getRaceId` (`runic-races/.../util/RaceHelper.java:30-75`), with `invalidate(uuid)` on logout and clone. Everything hot (perk/power visibility predicates) reads through it.
@@ -296,6 +308,21 @@ public static volatile BiPredicate<Player, Power> powerAvailable = (p, power) ->
 
 ### 2.9 Starter bag pipeline
 
+> **Superseded for starter equipment (2026-11-17):** bag *contents* now follow
+> [`equipment.md`](equipment.md): each class bag keeps its supplies and gains one
+> `runicclasses:class_equipment` entry that resolves `starter_loadouts/<class>.json` (Epic Knights-family
+> clothing, arms and tools, with fallbacks and Runic Skills eligibility). The grant timing, the one-time
+> flag, the legacy migration rule and the Treasure Bags wrapper below are unchanged. The per-class
+> "Bag:" lines in section 3 and the 5 +/- 1 value band in section 4 are the original design, kept for
+> history; `tools/equipment_catalog.py` and its checks replaced them.
+>
+> **Corrected in 0.1.1 (2026-11-27):** Silent Lib 8.0.0 records nothing for a login table that gives nothing, so
+> the empty-pool `starting_inventory` below sets no flag (the "sets its flag — harmless" line is wrong). It
+> does record a non-empty table during a new player's first login, before any class exists, so the
+> migration rule in step 2 now reads the flag at login ahead of Silent Lib's own handler, and a grant is
+> recorded only when the kit was delivered. Both are described in [`equipment.md`](equipment.md)
+> ("Delivery and the one-time grant", "Players from before Runic Classes").
+
 **Definitions shipped by RunicClasses (vanilla-safe defaults):**
 - `data/runicclasses/loot_tables/bags/<class>.json` (`type: minecraft:gift`, fixed single-entry pools like `ultima:bags/newcomer`), one per class plus `classless.json`.
 - `data/runicclasses/treasurebags_types/<class>_kit.json` (`group: "runicclasses"`, `lootTable: runicclasses:bags/<class>`, `rarity: common`, `dropsFromGroups: []`, `visible: true`, class colours). Treasure Bags' `BagTypeManager` loads `treasurebags_types` from every namespace (the pack already uses `ultima:`), and ignores the folder when the mod is absent.
@@ -362,6 +389,8 @@ Classless receives the universal bag: `runicclasses:bags/classless` defaults to 
 Ids: `runicclasses:cls_<class>_<slug>`. Gate levels are literal against the class cap (40); all four earnable levels are server-config tunables.
 
 **Power ladder:** school `runicclasses:<class>`, governing skill = primary. Gates at Ultima defaults: Mark 13; Seal 21 + Intelligence 10 + class Mark equipped; Crown 29 + total 180 + class Seal equipped. Marks have ≤ 8 s ICD, Seals 15–20 s, Crowns 60–120 s. Every power is a trigger → effect, never a flat stat (RS powers philosophy). "ISS" = Iron's Spells branch when `irons_spellbooks` is loaded; every caster power has a vanilla fallback.
+
+*(Superseded by [`equipment.md`](equipment.md); see the note in §2.9. The per-class "Bag:" lines below are the original design.)*
 
 **Bag scheme ("bland parity"):** every class bag = **Core** (identical) + **Arms** (one stone-tier item or equivalent, value 3) + **Kit** (≤ 8 units of a cheap commodity, value ≤ 2). Newcomer's Knapsack = Core + wooden sword (2) + wooden shield (3). Target value per bag **5 ± 1**; the generator asserts it from a small value table. No enchantments, no potions, no XP bottles, no armor beyond a single leather piece.
 
@@ -658,7 +687,7 @@ The remaining ten entries are written in the implementation phase against these 
 
 **Progression economics.** Free class levels are excluded from the purchasable global budget (hook) so a class member keeps the same 246 purchasable levels as a Classless player; the +16 cap headroom is purchasable inside the same budget, so the class shapes *where* a player specialises rather than *how much*. Class Marks arrive at primary 13 (five purchases from the start), Seals at 21 + Intelligence 10, Crowns at 29 + 180 total — identical to any RS power, so a class does not accelerate the power ladder; it adds three exclusive rungs.
 
-**Bag parity.** Value table (generator constant): stone tool 3, bow 3, wooden shield 3, leather piece 3, wooden sword 2, cheap commodity stack (≤ 8 units of wood/stone/plant/animal/redstone-tier items) 1, copper/lapis/bone-meal stack 2. Every bag = Core + 5 ± 1. Nothing enchanted, no potions, no XP items, no armor set, no mod item above "village" grade. `validate.py` rejects unknown ids; a new `--parity` switch (added in the pack generator) rejects a bag outside the band.
+**Bag parity.** *(Superseded: `tools/equipment_catalog.py` now checks one primary outcome, at most one item per armour slot and one shield, supplies exactly once, no steel/diamond/netherite/shinobi/samurai starter items, at most 8 default armour, and no fallback that raises the tier; see [`equipment.md`](equipment.md).)* Original: value table (generator constant): stone tool 3, bow 3, wooden shield 3, leather piece 3, wooden sword 2, cheap commodity stack (≤ 8 units of wood/stone/plant/animal/redstone-tier items) 1, copper/lapis/bone-meal stack 2. Every bag = Core + 5 ± 1. Nothing enchanted, no potions, no XP items, no armor set, no mod item above "village" grade. `validate.py` rejects unknown ids; a new `--parity` switch (added in the pack generator) rejects a bag outside the band.
 
 ---
 

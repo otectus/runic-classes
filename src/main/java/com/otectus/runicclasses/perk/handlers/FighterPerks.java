@@ -4,8 +4,6 @@ import com.otectus.runicclasses.kit.ClassModule;
 import com.otectus.runicclasses.kit.CombatMemory;
 import com.otectus.runicclasses.kit.Hit;
 import com.otectus.runicclasses.kit.Perks;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.AxeItem;
@@ -26,8 +24,8 @@ public final class FighterPerks implements ClassModule {
     static final String CHAMPION = "cls_fighter_champion";
     // Armor Mastery is an attribute (PerkAttributes); Quartermaster is a Runic Skills wear contributor (Kits).
 
-    /** Swords, axes and spears; packs extend {@code runicclasses:drill_weapons}. */
-    public static final TagKey<Item> DRILL_WEAPONS = TagKey.create(Registries.ITEM, new ResourceLocation("runicclasses", "drill_weapons"));
+    /** Swords, axes, spears and the catalog's Epic Knights blades; packs extend {@code runicclasses:drill_weapons}. */
+    public static final TagKey<Item> DRILL_WEAPONS = com.otectus.runicclasses.equipment.ClassEquipmentTags.DRILL_WEAPONS;
 
     @Override
     public void outgoing(Hit hit) {

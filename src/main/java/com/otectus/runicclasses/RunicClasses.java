@@ -13,6 +13,7 @@ import com.otectus.runicclasses.kit.Kits;
 import com.otectus.runicclasses.network.RCNetwork;
 import com.otectus.runicclasses.registry.RCEffects;
 import com.otectus.runicclasses.registry.RCItems;
+import com.otectus.runicclasses.registry.RCLootEntries;
 import com.otectus.runicclasses.registry.RCPerks;
 import com.otectus.runicclasses.registry.RCPowers;
 import com.otectus.runicclasses.state.RCCapabilities;
@@ -51,6 +52,7 @@ public final class RunicClasses {
         RCPerks.register(modBus);
         RCPowers.register(modBus);
         RCEffects.register(modBus);
+        RCLootEntries.register(modBus);
         modBus.addListener(RCCapabilities::register);
         modBus.addListener(this::commonSetup);
 

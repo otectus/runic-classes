@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "magistuarmory:wood_heavywarhammer",
+      "required": false
+    },
+    {
+      "id": "magistuarmory:blacksmith_hammer",
+      "required": false
+    }
+  ]
+}

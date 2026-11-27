@@ -1,6 +1,9 @@
 package com.otectus.runicclasses.kit;
 
+import com.otectus.runicclasses.equipment.ClassEquipmentTags;
+import com.otectus.runicclasses.equipment.EquipmentEligibility;
 import com.otectus.runicskills.common.combat.DamageContext;
+import com.otectus.runicskills.integration.lock.LockAction;
 import com.otectus.runicskills.registry.RegistryTags;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -60,8 +63,28 @@ public final class Combat {
                 || source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC);
     }
 
+    /** Literally an empty main hand. Monk techniques use {@link #monkTechniqueReady}, which also accepts a Monk weapon. */
     public static boolean unarmed(Player player) {
         return player.getMainHandItem().isEmpty();
+    }
+
+    /**
+     * The Monk's technique condition: an empty main hand, or a main-hand item in
+     * {@code runicclasses:monk_weapons} (the tonfa) with an empty off hand that Runic Skills lets the
+     * player attack with. A sword, katana or shield is never in the tag, so it never qualifies. Read
+     * from the live tag and the player's live verdict on every call.
+     */
+    public static boolean monkTechniqueReady(Player player) {
+        ItemStack main = player.getMainHandItem();
+        if (main.isEmpty()) return true;
+        return monkWeaponReady(player);
+    }
+
+    /** A tagged Monk weapon held with an empty off hand and usable for attacks (the weapon branch only). */
+    public static boolean monkWeaponReady(Player player) {
+        ItemStack main = player.getMainHandItem();
+        return !main.isEmpty() && main.is(ClassEquipmentTags.MONK_WEAPONS) && player.getOffhandItem().isEmpty()
+                && EquipmentEligibility.allows(player, main, LockAction.ATTACK);
     }
 
     public static boolean isUndead(LivingEntity entity) {
@@ -77,17 +100,21 @@ public final class Combat {
     /** Every armour piece lighter than iron for its slot (iron's defence: 2, 5, 6, 2). */
     public static boolean noHeavyArmor(Player player) {
         for (ItemStack stack : player.getArmorSlots()) {
-            if (stack.getItem() instanceof ArmorItem armor) {
-                int iron = switch (armor.getEquipmentSlot()) {
-                    case HEAD, FEET -> 2;
-                    case LEGS -> 5;
-                    case CHEST -> 6;
-                    default -> Integer.MAX_VALUE;
-                };
-                if (armor.getDefense() >= iron) return false;
-            }
+            if (!lightPiece(stack)) return false;
         }
         return true;
+    }
+
+    /** A non-armour stack, or armour lighter than iron for its own slot; the per-piece rule of {@link #noHeavyArmor}. */
+    public static boolean lightPiece(ItemStack stack) {
+        if (!(stack.getItem() instanceof ArmorItem armor)) return true;
+        int iron = switch (armor.getEquipmentSlot()) {
+            case HEAD, FEET -> 2;
+            case LEGS -> 5;
+            case CHEST -> IRON_CHEST_DEFENSE;
+            default -> Integer.MAX_VALUE;
+        };
+        return armor.getDefense() < iron;
     }
 
     public static boolean isAlly(Player member, @Nullable Entity other) {

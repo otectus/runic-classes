@@ -1,0 +1,380 @@
+"""The starter-equipment catalog: one source for the loadout JSON, the equipment tags this mod owns,
+the generated documentation and the expected default manifests the GameTests compare against.
+
+Imported by generate_classes.py; stdlib only. Every item id here was checked against the pinned
+releases (Epic Knights 10.15, Epic Knights: Addon 2.6, Japanese Armory 1.6.2): their registrations,
+language files and, for the numbers in ITEMS, their weapon and armour configs and item classes.
+docs/equipment.md explains the rules; the handoff that specified them is not shipped.
+"""
+
+E = 'magistuarmory:'
+A = 'magistuarmoryaddon:'
+J = 'epic_knights__japanese_armory:'
+M = 'minecraft:'
+
+NS_EPIC = 'magistuarmory'
+NS_ADDON = 'magistuarmoryaddon'
+NS_JAPANESE = 'epic_knights__japanese_armory'
+
+SCHEMA_VERSION = 1
+
+# The Runic Skills actions each role checks (LockAction names). A slot may list more, never fewer.
+ROLE_ACTIONS = {
+    'melee': ['ATTACK'],
+    'ranged': ['USE'],
+    'shield': ['USE', 'EQUIP'],
+    'armor': ['EQUIP'],
+    'tool': ['MINE'],
+    'utility': ['USE'],
+}
+ROLES = tuple(ROLE_ACTIONS) + ('intentionally_empty',)
+TIER_ORDER = {'wood': 0, 'cloth': 0, 'stone': 1, 'iron': 2, 'none': 0}
+
+# What each candidate is, from the pinned upstream sources. kind: melee / ranged / shield / tool /
+# utility / armor (with its slot and baseline defence). two_handed: Epic Knights' weapon config level.
+# gate: the requirement Runic Skills 2.4.1 generates for it under its default configuration
+# (discovered Epic Knights locks with the 2.4.1 material evidence, plus the curated vanilla list), so
+# the generator can state which candidate a fresh character actually receives. The GameTests check
+# these against the live game; a wrong entry fails there.
+ITEMS = {
+    # Epic Knights weapons. Wood tier copies Tiers.WOOD and is ungated. Stone copies Tiers.STONE: the
+    # short sword keeps the keyword gate (Strength 2 + Dexterity 2); the others are decided by Runic
+    # Skills' calibrated automatic gates (Strength 4). Verified live by theCatalogGatesMatchRunicSkills.
+    E + 'stone_lochaberaxe': dict(kind='melee', tier='stone', two_handed=1, gate={'strength': 4}),
+    E + 'wood_lochaberaxe': dict(kind='melee', tier='wood', two_handed=1),
+    E + 'stone_shortsword': dict(kind='melee', tier='stone', gate={'strength': 2, 'dexterity': 2}),
+    E + 'wood_shortsword': dict(kind='melee', tier='wood'),
+    E + 'stone_stylet': dict(kind='melee', tier='stone', gate={'strength': 4}),
+    E + 'wood_stylet': dict(kind='melee', tier='wood'),
+    E + 'stone_heavymace': dict(kind='melee', tier='stone', gate={'strength': 4}),
+    E + 'wood_heavymace': dict(kind='melee', tier='wood'),
+    E + 'wood_guisarme': dict(kind='melee', tier='wood', two_handed=1),
+    E + 'stone_heavywarhammer': dict(kind='melee', tier='stone', gate={'strength': 4}),
+    E + 'wood_heavywarhammer': dict(kind='melee', tier='wood'),
+    E + 'longbow': dict(kind='ranged', tier='wood'),
+    E + 'wood_heatershield': dict(kind='shield', tier='wood'),
+    E + 'wood_kiteshield': dict(kind='shield', tier='wood'),
+    # Japanese Armory: its own tiers, matched to vanilla by repair material (Runic Skills 2.4.1): the
+    # tonfa is planks (wood, ungated); the kunai is iron ("kunai" is a weapon keyword: Strength 8 +
+    # Dexterity 6); the kama matches no keyword and takes the automatic gate (Strength 4).
+    J + 'wood_tonfa': dict(kind='melee', tier='wood'),
+    J + 'iron_kunai': dict(kind='melee', tier='iron', gate={'strength': 8, 'dexterity': 6}),
+    J + 'iron_kama': dict(kind='melee', tier='iron', gate={'strength': 4}),
+    # Clothing: defence in its own slot, toughness. Cloth pieces are no stronger than leather in their
+    # slot, which is ungated; the Addon's chained gambeson carries 0.2 toughness, so its boots ("boots"
+    # is an armour keyword) take diamond's discovered gate. The chestplate's id matches no keyword and
+    # takes the automatic gate (Endurance 7).
+    E + 'coif': dict(kind='armor', slot='head', tier='cloth', defense=1),
+    E + 'gambeson_chestplate': dict(kind='armor', slot='chest', tier='cloth', defense=3),
+    E + 'pantyhose': dict(kind='armor', slot='legs', tier='cloth', defense=1),
+    E + 'gambeson_boots': dict(kind='armor', slot='feet', tier='cloth', defense=1),
+    A + 'tunic': dict(kind='armor', slot='chest', tier='cloth', defense=1),
+    A + 'tunic_boots': dict(kind='armor', slot='feet', tier='cloth', defense=1),
+    A + 'chained_gambeson': dict(kind='armor', slot='chest', tier='cloth', defense=4, toughness=0.2,
+                                 gate={'endurance': 7}),
+    A + 'chained_gambeson_boots': dict(kind='armor', slot='feet', tier='cloth', defense=2, toughness=0.2,
+                                       gate={'endurance': 16, 'constitution': 11}),
+    A + 'straw_hat': dict(kind='armor', slot='head', tier='cloth', defense=1),
+    A + 'fancy_hat': dict(kind='armor', slot='head', tier='cloth', defense=1),
+    A + 'purple_puff_and_slash_chestplate': dict(kind='armor', slot='chest', tier='cloth', defense=2),
+    A + 'purple_puff_and_slash_leggings': dict(kind='armor', slot='legs', tier='cloth', defense=1),
+    A + 'puff_and_slash_boots': dict(kind='armor', slot='feet', tier='cloth', defense=1),
+    J + 'kimono_chestplate': dict(kind='armor', slot='chest', tier='cloth', defense=1),
+    J + 'kimono_leggings': dict(kind='armor', slot='legs', tier='cloth', defense=1),
+    J + 'kimono_boots': dict(kind='armor', slot='feet', tier='cloth', defense=1),
+    # Vanilla functional equipment.
+    M + 'stone_hoe': dict(kind='tool', tier='stone'),
+    M + 'stone_pickaxe': dict(kind='tool', tier='stone'),
+    M + 'goat_horn': dict(kind='utility', tier='none'),
+    M + 'potion': dict(kind='utility', tier='none', gate={'fortune': 4}),
+    M + 'arrow': dict(kind='utility', tier='none'),
+}
+
+# Never in a starter grant (earned upgrades only): steel Addon weapons, diamond and netherite gear,
+# Japanese Armory's shinobi and samurai sets, the tetsubo.
+FORBIDDEN_FRAGMENTS = ('steel_', 'diamond', 'netherite', 'shinobi', 'samurai', 'tetsubo')
+MAX_DEFAULT_DEFENSE = 8
+
+HORN_NBT = '{instrument:"minecraft:ponder_goat_horn"}'
+HEALING_NBT = '{Potion:"minecraft:healing"}'
+
+
+def c(item, nbt=None):
+    out = {'item': item}
+    if nbt:
+        out['nbt'] = nbt
+    return out
+
+
+EMPTY_HANDS = {'empty': True}
+
+
+def slot(sid, role, candidates, count=1, required=True, actions=None, equipment_slot=None, color=None):
+    out = {'id': sid, 'role': role, 'count': count, 'required': required,
+           'actions': list(actions or ROLE_ACTIONS[role])}
+    if equipment_slot:
+        out['equipment_slot'] = equipment_slot
+    if color:
+        out['color'] = color
+    out['candidates'] = list(candidates)
+    return out
+
+
+def empty(sid):
+    return {'id': sid, 'role': 'intentionally_empty'}
+
+
+def melee(*items):
+    return slot('primary', 'melee', [c(i) for i in items])
+
+
+def shield(item):
+    return slot('shield', 'shield', [c(item)])
+
+
+# Clothing sets: (head, chest, legs, feet), each an ordered candidate list or None for a bare slot.
+SETS = {
+    'padded': ([E + 'coif'], [E + 'gambeson_chestplate'], [E + 'pantyhose'], [E + 'gambeson_boots']),
+    'traveler': ([E + 'coif'], [A + 'tunic', E + 'gambeson_chestplate'], [E + 'pantyhose'],
+                 [A + 'tunic_boots', E + 'gambeson_boots']),
+    'field_mail': ([E + 'coif'], [A + 'chained_gambeson', E + 'gambeson_chestplate'], [E + 'pantyhose'],
+                   [A + 'chained_gambeson_boots', E + 'gambeson_boots']),
+    'martial_traveler': ([A + 'straw_hat', E + 'coif'],
+                         [J + 'kimono_chestplate', A + 'tunic', E + 'gambeson_chestplate'],
+                         [J + 'kimono_leggings', E + 'pantyhose'],
+                         [J + 'kimono_boots', A + 'tunic_boots', E + 'gambeson_boots']),
+    'performer': ([A + 'fancy_hat', E + 'coif'],
+                  [A + 'purple_puff_and_slash_chestplate', A + 'tunic', E + 'gambeson_chestplate'],
+                  [A + 'purple_puff_and_slash_leggings', E + 'pantyhose'],
+                  [A + 'puff_and_slash_boots', E + 'gambeson_boots']),
+    'wild_traveler': ([A + 'straw_hat', E + 'coif'], [A + 'tunic', E + 'gambeson_chestplate'], [E + 'pantyhose'],
+                      [A + 'tunic_boots', E + 'gambeson_boots']),
+    'barbarian': (None, None, [E + 'pantyhose'], [E + 'gambeson_boots']),
+    'classless_traveler': (None, [A + 'tunic', E + 'gambeson_chestplate'], [E + 'pantyhose'],
+                           [A + 'tunic_boots', E + 'gambeson_boots']),
+}
+SET_NAMES = {'padded': 'Padded', 'traveler': 'Traveler', 'field_mail': 'Field mail',
+             'martial_traveler': 'Martial traveler', 'performer': 'Performer', 'wild_traveler': 'Wild traveler',
+             'barbarian': 'Barbarian', 'classless_traveler': 'Classless traveler'}
+
+
+def outfit(set_name, color):
+    out = []
+    for sid, pieces in zip(('head', 'chest', 'legs', 'feet'), SETS[set_name]):
+        if pieces is None:
+            out.append(empty(sid))
+        else:
+            out.append(slot(sid, 'armor', [c(i) for i in pieces], equipment_slot=sid, color=color))
+    return out
+
+
+# class -> (primary/offhand slots, outfit set, dye colour, functional slots, bundles, constraints, ordinary supplies)
+LOADOUTS = {
+    'barbarian': dict(slots=[melee(E + 'stone_lochaberaxe', E + 'wood_lochaberaxe'), empty('offhand')],
+                      set='barbarian', color='#6B4935', supplies=[(M + 'cooked_beef', 6)]),
+    'fighter': dict(slots=[melee(E + 'stone_shortsword', E + 'wood_shortsword'), shield(E + 'wood_heatershield')],
+                    set='field_mail', color='#596775', supplies=[(M + 'cooked_beef', 6)]),
+    'monk': dict(slots=[slot('primary', 'melee', [c(J + 'wood_tonfa'), EMPTY_HANDS]), empty('offhand')],
+                 set='martial_traveler', color='#B97732', constraints=['light_armor'],
+                 supplies=[(M + 'cooked_chicken', 8)]),
+    'rogue': dict(slots=[melee(J + 'iron_kunai', E + 'stone_stylet', E + 'wood_stylet'), empty('offhand')],
+                  set='traveler', color='#34343E', supplies=[(M + 'string', 8)]),
+    'ranger': dict(slots=[empty('offhand')], set='wild_traveler', color='#405C36',
+                   bundles=[{'id': 'ranged', 'slots': [
+                       slot('primary', 'ranged', [c(E + 'longbow')]),
+                       slot('ammunition', 'utility', [c(M + 'arrow')], count=16)]}],
+                   supplies=[]),
+    'bard': dict(slots=[melee(E + 'wood_shortsword'), empty('offhand')], set='performer', color='#E6D7BA',
+                 functional=[slot('horn', 'utility', [c(M + 'goat_horn', HORN_NBT)])],
+                 supplies=[(M + 'cookie', 8)]),
+    'cleric': dict(slots=[melee(E + 'stone_heavymace', E + 'wood_heavymace'), empty('offhand')],
+                   set='field_mail', color='#DDD3AD',
+                   # Optional: Runic Skills' curated vanilla list gates drinking a potion at Fortune 4.
+                   functional=[slot('potion', 'utility', [c(M + 'potion', HEALING_NBT)], required=False)],
+                   supplies=[(M + 'candle', 2)]),
+    'druid': dict(slots=[melee(J + 'iron_kama', E + 'wood_guisarme'), empty('offhand')],
+                  set='wild_traveler', color='#657A42',
+                  functional=[slot('hoe', 'tool', [c(M + 'stone_hoe')], actions=['MINE', 'USE'])],
+                  supplies=[(M + 'wheat_seeds', 8), (M + 'bone_meal', 4)]),
+    'sorcerer': dict(slots=[melee(E + 'wood_stylet'), empty('offhand')], set='traveler', color='#983E38',
+                     supplies=[(M + 'redstone', 8), (M + 'glass_bottle', 4)]),
+    'warlock': dict(slots=[melee(E + 'stone_stylet', E + 'wood_stylet'), empty('offhand')], set='traveler',
+                    color='#443153', supplies=[(M + 'bone', 8), (M + 'black_candle', 2)]),
+    'wizard': dict(slots=[melee(E + 'wood_stylet'), empty('offhand')], set='traveler', color='#354C82',
+                   supplies=[(M + 'book', 3), (M + 'lapis_lazuli', 8)]),
+    'artificer': dict(slots=[melee(E + 'wood_heavywarhammer'), empty('offhand')], set='padded', color='#8D5C3A',
+                      functional=[slot('pickaxe', 'tool', [c(M + 'stone_pickaxe')])],
+                      supplies=[(M + 'copper_ingot', 4), (M + 'redstone', 8)]),
+    'paladin': dict(slots=[melee(E + 'stone_heavywarhammer', E + 'wood_heavywarhammer'), shield(E + 'wood_kiteshield')],
+                    set='field_mail', color='#CDBB83', supplies=[(M + 'candle', 2)]),
+    'classless': dict(slots=[melee(E + 'wood_shortsword'), empty('offhand')], set='classless_traveler',
+                      color='#A28B65', supplies=[]),
+}
+
+# Earned upgrades and datapack alternatives, documented only: never granted on level-up or re-pick.
+UPGRADES = {
+    'barbarian': "Addon `steel_battleaxe` or `steel_daneaxe`; Japanese Armory `iron_tetsubo`.",
+    'fighter': "Addon `steel_arming_sword_type_xiii` with a compatible shield; or a Japanese Armory katana with "
+               "samurai armour and an empty off hand.",
+    'monk': "The tonfa and kimono stay valid. A katana is not a Monk weapon and never counts as an unarmed strike.",
+    'rogue': "Japanese Armory `iron_wakizashi` and the shinobi set once its real defence and requirements fit.",
+    'ranger': "The longbow, travel clothing and a small sidearm. A shuriken is not a bow.",
+    'bard': "Addon `steel_rapier` and coordinated puff-and-slash clothing.",
+    'cleric': "Addon `steel_round_mace`.",
+    'druid': "A kama or naginata to suit the style; keep real gathering tools.",
+    'sorcerer': "Light clothing and a defensive blade; real magic equipment comes from the spell mod's progression.",
+    'warlock': "Light clothing and a defensive blade; real magic equipment comes from the spell mod's progression.",
+    'wizard': "Light clothing and a defensive blade; real magic equipment comes from the spell mod's progression.",
+    'artificer': "Epic Knights `blacksmith_hammer` (in `runicclasses:artificer_tools`).",
+    'paladin': "Addon `steel_war_hammer` with a compatible shield, and earned plate or crusader armour.",
+    'classless': "No set path.",
+}
+
+# Tags this mod owns. Explicit optional entries only: no namespace sweeps.
+MONK_WEAPONS = [J + 'wood_tonfa']
+ARTIFICER_TOOLS = [E + 'wood_heavywarhammer', E + 'blacksmith_hammer']
+DRILL_EXTRA = [E + 'wood_shortsword', E + 'stone_shortsword', A + 'steel_arming_sword_type_xiii',
+               J + 'wood_katana', J + 'iron_katana']
+
+PROFILES = {
+    'base': {NS_EPIC},
+    'addon': {NS_EPIC, NS_ADDON},
+    'japanese': {NS_EPIC, NS_JAPANESE},
+    'full': {NS_EPIC, NS_ADDON, NS_JAPANESE},
+}
+
+
+def namespace(item):
+    return item.split(':', 1)[0]
+
+
+def loadout_json(cid, spec):
+    slots = list(spec['slots']) + outfit(spec['set'], spec['color']) + list(spec.get('functional', []))
+    out = {'schema_version': SCHEMA_VERSION, 'class': 'runicclasses:' + cid}
+    if spec.get('constraints'):
+        out['constraints'] = list(spec['constraints'])
+    out['slots'] = slots
+    out['bundles'] = list(spec.get('bundles', []))
+    return out
+
+
+def all_slots(doc):
+    for s in doc['slots']:
+        yield None, s
+    for b in doc['bundles']:
+        for s in b['slots']:
+            yield b['id'], s
+
+
+def fresh_levels(stats):
+    """A fresh class member: the class stats at the start level, every other Aptitude at 1."""
+    return lambda skill: 8 if skill in stats else 1
+
+
+def expected(doc, profile, stats):
+    """The slot -> selected candidate a fresh member gets under the default configuration."""
+    level = fresh_levels(stats)
+    present = PROFILES[profile]
+    rows = []
+    for bundle, s in all_slots(doc):
+        if s['role'] == 'intentionally_empty':
+            rows.append({'slot': s['id'], 'bundle': bundle, 'item': None, 'outcome': 'empty'})
+            continue
+        chosen = None
+        for cand in s['candidates']:
+            if cand.get('empty'):
+                chosen = 'bare'
+                break
+            item = cand['item']
+            if namespace(item) != 'minecraft' and namespace(item) not in present:
+                continue
+            gate = ITEMS[item].get('gate', {})
+            if all(level(k) >= v for k, v in gate.items()):
+                chosen = cand
+                break
+        if chosen == 'bare':
+            rows.append({'slot': s['id'], 'bundle': bundle, 'item': None, 'outcome': 'bare_hands'})
+        elif chosen is None:
+            rows.append({'slot': s['id'], 'bundle': bundle, 'item': None, 'outcome': 'unresolved',
+                         'required': s['required']})
+        else:
+            rows.append({'slot': s['id'], 'bundle': bundle, 'item': chosen['item'], 'count': s['count'],
+                         'outcome': 'selected', 'nbt': chosen.get('nbt'), 'color': s.get('color')})
+    # An unresolved required bundle slot suppresses the bundle.
+    dead = {r['bundle'] for r in rows if r['bundle'] and r['outcome'] == 'unresolved' and r.get('required')}
+    for r in rows:
+        if r['bundle'] in dead and r['outcome'] == 'selected':
+            r['outcome'] = 'suppressed'
+            r['item'] = None
+    return rows
+
+
+def check(docs, supplies_by_class, core):
+    """The transparent starter-scope checks that replace the old 5 +/- 1 bag value band."""
+    errors = []
+    for item, _ in core:
+        if any(item in {cand.get('item') for _, s in all_slots(d) for cand in s.get('candidates', [])} for d in docs.values()):
+            errors.append('%s is both a common supply and equipment' % item)
+    for cid, doc in docs.items():
+        ids = [s['id'] for _, s in all_slots(doc)]
+        if len(ids) != len(set(ids)):
+            errors.append('%s: slot ids repeat across slots and bundles' % cid)
+        primaries = [s for _, s in all_slots(doc) if s['id'] == 'primary']
+        if len(primaries) != 1 or primaries[0]['role'] not in ('melee', 'ranged'):
+            errors.append('%s: exactly one primary weapon slot' % cid)
+        has_shield = any(s['role'] == 'shield' for _, s in all_slots(doc))
+        shields = [s for _, s in all_slots(doc) if s['role'] == 'shield']
+        if len(shields) > 1:
+            errors.append('%s: at most one shield' % cid)
+        armor_slots = [s.get('equipment_slot') for _, s in all_slots(doc) if s['role'] == 'armor']
+        if len(armor_slots) != len(set(armor_slots)):
+            errors.append('%s: at most one item per armour slot' % cid)
+        equipment_items = set()
+        max_defense = 0
+        for _, s in all_slots(doc):
+            if s['role'] == 'intentionally_empty':
+                continue
+            tiers = []
+            slot_defense = 0
+            for cand in s['candidates']:
+                if cand.get('empty'):
+                    if not (cid == 'monk' and s['id'] == 'primary' and cand is s['candidates'][-1]):
+                        errors.append('%s/%s: the empty-hands candidate is only the Monk primary\'s last' % (cid, s['id']))
+                    continue
+                item = cand['item']
+                equipment_items.add(item)
+                info = ITEMS.get(item)
+                if info is None:
+                    errors.append('%s/%s: %s has no reviewed entry in ITEMS' % (cid, s['id'], item))
+                    continue
+                if any(f in item for f in FORBIDDEN_FRAGMENTS):
+                    errors.append('%s/%s: %s is an earned upgrade, not a starter item' % (cid, s['id'], item))
+                role_kind = {'melee': 'melee', 'ranged': 'ranged', 'shield': 'shield', 'armor': 'armor',
+                             'tool': 'tool', 'utility': 'utility'}[s['role']]
+                if info['kind'] != role_kind:
+                    errors.append('%s/%s: %s is a %s in a %s slot' % (cid, s['id'], item, info['kind'], s['role']))
+                if s['role'] == 'armor' and info['slot'] != s.get('equipment_slot'):
+                    errors.append('%s/%s: %s is worn on %s' % (cid, s['id'], item, info['slot']))
+                if s['role'] == 'melee' and has_shield and info.get('two_handed', 0) > 0:
+                    errors.append('%s/%s: %s is two-handed but the kit has a shield' % (cid, s['id'], item))
+                tiers.append(TIER_ORDER[info['tier']])
+                slot_defense = max(slot_defense, info.get('defense', 0))
+            if tiers != sorted(tiers, reverse=True):
+                errors.append('%s/%s: a fallback raises the equipment tier' % (cid, s['id']))
+            max_defense += slot_defense
+            if s['count'] < 1 or (s['role'] not in ('utility',) and s['count'] != 1):
+                errors.append('%s/%s: equipment grants one item per slot' % (cid, s['id']))
+        if max_defense > MAX_DEFAULT_DEFENSE:
+            errors.append('%s: worst-case default armour %d exceeds %d' % (cid, max_defense, MAX_DEFAULT_DEFENSE))
+        supplies = [i for i, _ in supplies_by_class[cid]]
+        if len(supplies) != len(set(supplies)):
+            errors.append('%s: a class supply repeats' % cid)
+        for item in supplies:
+            if item in equipment_items:
+                errors.append('%s: %s is both a supply and equipment' % (cid, item))
+    return errors
+
+
+def armor_total(rows):
+    return sum(ITEMS[r['item']].get('defense', 0) for r in rows
+               if r['outcome'] == 'selected' and ITEMS[r['item']]['kind'] == 'armor')

@@ -15,19 +15,28 @@ and `pack.mcmeta`. Never hard-code one elsewhere, this file included.
 
 ## Build
 - First: build `../runic-skills`, then `python3 tools/sync_runicskills_lib.py` (copies the jar into gitignored `libs/`)
-- `Dependencies/` holds the Origins/Apoli/Calio/AEA jars (gitignored; the same files Runic Races uses)
+- `Dependencies/` holds the Origins/Apoli/Calio/AEA jars (gitignored; the same files Runic Races uses), plus
+  Treasure Bags 1.20.1-1.9.0 and Silent Lib 1.20.1-8.0.0 for `-PtreasureBags=true`
+- Epic Knights, its Addon and Japanese Armory come from Curse Maven (pins in `gradle.properties`), runtime only
 - `./gradlew compileJava` - iteration; `./gradlew build` - jar in `build/libs/`
 - `./gradlew test` - JUnit: `ClassBudgetTest`, `ClassDataParityTest` (runs the generator in `--check` mode)
-- `./gradlew runGameTestServer` - GameTests; fails unless the log says "All N required tests passed"
+- `./gradlew runGameTestServer` - GameTests; fails unless the log says "All N required tests passed".
+  `-PequipmentProfile=full|base|addon|japanese|none` (default `full`) and `-PtreasureBags=true` select the
+  equipment runtime; the starter-kit tests compare against the manifest generated for the loaded profile,
+  through the route the server uses. `-PtreasureBagsDisabledGroups=runicclasses` (Treasure Bags installed,
+  class bag types unavailable), `-PironsSpells=true` and `-PrunicRaces=true` (jar copied into `libs/`) add
+  setups. Each run deletes `run/gametest/world` first (login tests save player data, reload tests write a datapack)
 
 ## Structure
 ```
 data/          ClassIds (layer/origin keys, read by the Ultima bridge), definitions, loader, validator, ClassKit (GENERATED)
 service/       ClassHelper (selection + memo), ClassReconciler (diff/undo/apply/ensure), StarterBagService, RepickService
-state/         ClassState capability: what has been granted, never which class is chosen (Origins owns that)
+state/         ClassState capability: what has been granted (and a starter kit still owed), never which class
+               is chosen (Origins owns that)
 registry/      RCPerks / RCPowers register into Runic Skills' registries; RCItems (Class Orb); RCEffects (auras)
 kit/           KitDispatcher routes Forge events to the acting player's class modules; shared combat helpers
 perk/handlers/ power/handlers/   one module per class, implementing kit/ClassModule
+equipment/     starter loadouts (parser, manager, resolver, validator); loot/ the class_equipment loot entry
 integration/   runicskills (hook installer), irons (typed half loaded by name only), treasurebags (reflection)
 client/        packet handlers, Skills-screen class badge; common code reaches it only through DistExecutor
 ```
@@ -38,6 +47,8 @@ client/        packet handlers, Skills-screen class badge; common code reaches i
 - Origins Forge (mandatory) - the class is the `runicclasses:class` layer, order 20
 - Iron's Spells (optional, compile-only) - only `integration/irons` names its types; every caster effect has a vanilla fallback
 - Treasure Bags (optional, no compile dependency) - the starter bag is a bag when present, plain items otherwise
+- Epic Knights (mandatory, runtime only; Addon and Japanese Armory optional) - starter equipment, resolved
+  from the registry and tags, never imported (docs/equipment.md); dev runtime via `-PequipmentProfile`
 
 ## Conventions
 - MOD bus: DeferredRegisters, capability registration, common setup. FORGE bus: `ClassLifecycleHandler`, `KitDispatcher`
@@ -45,8 +56,16 @@ client/        packet handlers, Skills-screen class badge; common code reaches i
   numbers live only in `data/runicclasses/classes/*.json`, class Power tuning in Runic Skills' power overrides
 - Class Perk/Power paths must stay globally unique (`cls_<class>_<slug>`): Runic Skills keys caches by path
 - No mixins, no access transformers. Private vanilla fields go through `ObfuscationReflectionHelper` with SRG names
-- Generated, never hand-edit: class/origin/layer/display-power/bag JSON, `en_us.json`, `ClassKit.java`,
-  `docs/classes.md` (`tools/generate_classes.py`, prose in `tools/class_lang.json`); icons (`tools/generate_icons.py`)
+- A capability provider's `invalidate` installs a fresh `LazyOptional` before killing the old one:
+  `PlayerList.respawn` removes the old body (invalidating its caps) before `PlayerEvent.Clone` copies them
+- A starter kit is recorded as given only after a successful `StarterBagService.deliver` (the legacy rule
+  aside); both the first choice and `bag give` go through it (docs/equipment.md, "Delivery and the one-time grant")
+- GameTests force a server setting with `RCServerConfig.overrideForTest`/`clearOverride`, never
+  `ConfigValue.set`: `set` saves the TOML, and Forge's config watcher reloads the file mid-test
+- Generated, never hand-edit: class/origin/layer/display-power/bag JSON, starter loadouts, the
+  drill/monk/artificer item tags, `en_us.json`, `ClassKit.java`, `docs/classes.md` and the GameTests'
+  expected manifests (`tools/generate_classes.py`; equipment in `tools/equipment_catalog.py`, prose in
+  `tools/class_lang.json`); icons (`tools/generate_icons.py`)
 
 ## Terminology
 - "Aptitude" = a Runic Skills skill (Strength ... Tinkering); "class stat" = the class's primary/secondary Aptitude

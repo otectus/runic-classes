@@ -63,26 +63,13 @@
       ]
     },
     {
+      "name": "class_equipment",
       "rolls": 1,
+      "bonus_rolls": 0,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "minecraft:bow"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:arrow",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 16
-            }
-          ]
+          "type": "runicclasses:class_equipment",
+          "class": "runicclasses:ranger"
         }
       ]
     }

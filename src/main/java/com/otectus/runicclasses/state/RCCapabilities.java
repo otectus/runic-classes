@@ -54,8 +54,23 @@ public final class RCCapabilities {
             return capability == CLASS_STATE ? optional.cast() : LazyOptional.empty();
         }
 
+        /**
+         * Kills every optional handed out so far, and installs a live one for the same state.
+         *
+         * <p>{@code LazyOptional.invalidate} is irreversible. On a death, {@code PlayerList.respawn}
+         * removes the old body ({@code Entity.remove} calls {@code invalidateCaps}, which runs this)
+         * <em>before</em> it fires {@code PlayerEvent.Clone}, and {@code reviveCaps()} only flips the
+         * entity's own {@code valid} flag. A provider whose single optional stayed dead therefore
+         * answered nothing in the Clone handler, the respawned player kept the blank state from
+         * attach time, and the next reconcile granted the class again from scratch: a second starter
+         * kit after every death, and the class's free levels recorded as zero, so they stayed when
+         * the class was left. (Runic Skills' own provider had the same defect.) Reassigned first,
+         * because invalidation runs listeners synchronously.
+         */
         void invalidate() {
-            optional.invalidate();
+            LazyOptional<ClassState> stale = optional;
+            optional = LazyOptional.of(() -> state);
+            stale.invalidate();
         }
 
         @Override

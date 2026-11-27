@@ -6,17 +6,22 @@ Usage:
     python3 tools/generate_classes.py --check   # exit 1 if any committed output differs
 
 This file owns every number of every class kit (stats, start level, cap bonus, perk gates and
-magnitudes, power tiers and internal cooldowns, starter bag contents) and the icon art direction;
-tools/class_lang.json owns the prose. From the two it writes, under src/main:
+magnitudes, power tiers and internal cooldowns) and the icon art direction; tools/equipment_catalog.py
+owns the starter equipment and supplies; tools/class_lang.json owns the prose. From them it writes,
+under src/main:
 
   resources/data/runicclasses/classes/<class>.json              class definitions (authoritative at runtime)
   resources/data/runicclasses/origins/<class>.json              the class origins
   resources/data/runicclasses/powers/display_<class>_<n>.json   display-only Apoli powers for the origin panel
   resources/data/runicclasses/origin_layers/class.json          the class layer (order 20)
-  resources/data/runicclasses/loot_tables/bags/<class>.json     vanilla-safe starter bag contents
+  resources/data/runicclasses/loot_tables/bags/<class>.json     starter bag: supplies + one class_equipment entry
+  resources/data/runicclasses/starter_loadouts/<class>.json     the equipment that entry resolves
+  resources/data/runicclasses/tags/items/{drill_weapons,monk_weapons,artificer_tools}.json
   resources/data/runicclasses/treasurebags_types/<class>_kit.json   Treasure Bags bag types
   resources/assets/runicclasses/lang/en_us.json                 every English string
   java/com/otectus/runicclasses/data/ClassKit.java              the registration table the mod reads
+and src/gametest/resources/runicclasses_gametest/expected_manifests.json (the default manifests the
+GameTests compare against) and docs/classes.md.
 
 The committed output is authoritative; ClassDataParityTest runs this script with --check, so the
 two cannot drift. Stdlib only. Icons are a separate tool (generate_icons.py) that imports KIT.
@@ -25,6 +30,9 @@ two cannot drift. Stdlib only. Icons are a separate tool (generate_icons.py) tha
 import json
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import equipment_catalog as EQ  # noqa: E402
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
@@ -34,6 +42,7 @@ MAIN = os.path.join(ROOT, 'src', 'main')
 DATA = os.path.join(MAIN, 'resources', 'data', 'runicclasses')
 ASSETS = os.path.join(MAIN, 'resources', 'assets', 'runicclasses')
 JAVA_KIT = os.path.join(MAIN, 'java', 'com', 'otectus', 'runicclasses', 'data', 'ClassKit.java')
+EXPECTED = os.path.join(ROOT, 'src', 'gametest', 'resources', 'runicclasses_gametest', 'expected_manifests.json')
 LANG_SOURCE = os.path.join(HERE, 'class_lang.json')
 
 NS = 'runicclasses'
@@ -49,17 +58,9 @@ SKILLS = ('strength', 'constitution', 'dexterity', 'endurance', 'intelligence', 
           'wisdom', 'magic', 'fortune', 'tinkering')
 SKILL_NAMES = {s: s.capitalize() for s in SKILLS}
 
-# Bag value table (docs/plan.md 4). Arms + Kit of every class bag must land in 5 +/- 1; the core is
-# identical everywhere and not counted. The Ultima pack generator enforces the same band on its
-# overrides (tools/treasurebags/generate.py --parity).
+# The common supplies every bag carries, before the class supplies and the class_equipment entry.
+# Equipment scope is checked by equipment_catalog.check (it replaced the old 5 +/- 1 value band).
 CORE = [('minecraft:oak_log', 12), ('minecraft:bread', 16), ('minecraft:torch', 8), ('minecraft:string', 4)]
-VALUE_TABLE = {
-    'minecraft:stone_sword': 3, 'minecraft:stone_axe': 3, 'minecraft:stone_pickaxe': 3,
-    'minecraft:stone_hoe': 3, 'minecraft:stone_shovel': 3, 'minecraft:bow': 3,
-    'minecraft:leather_boots': 3, 'minecraft:wooden_sword': 2,
-    'minecraft:copper_ingot': 2, 'minecraft:lapis_lazuli': 2, 'minecraft:bone_meal': 2,
-}
-COMMODITY_VALUE = 1   # any other stack of at most 8 units; each further 8 units count again
 
 
 @dataclass
@@ -94,7 +95,6 @@ class ClassDef:
     palette: str
     perks: List[PerkDef]
     powers: List[PowerDef]
-    bag: List[Tuple[str, int]]
     order: int = 0
 
 
@@ -126,7 +126,7 @@ KIT: List[ClassDef] = [
         PowerDef('fury_rising', 6, ('axe', 'blood', 'up', 'crimson')),
         PowerDef('blood_roar', 15, ('fang', 'blood', 'burstb', 'crimson')),
         PowerDef('unbroken', 60, ('crown', 'iron', 'shieldb', 'gold')),
-    ], [('minecraft:stone_axe', 1), ('minecraft:cooked_beef', 6)]),
+    ]),
 
     ClassDef('fighter', 'strength', 'endurance', 'Drill', 'minecraft:iron_sword', '#8C94A3', 'steel', [
         PerkDef('weapon_drill', [P('bonus', 6)], ('sword', 'iron', 'up', 'gold')),
@@ -139,10 +139,10 @@ KIT: List[ClassDef] = [
         PowerDef('measured_cut', 8, ('sword', 'iron', 'clockb', 'gold')),
         PowerDef('bulwark_call', 20, ('shield', 'iron', 'shieldb', 'gold')),
         PowerDef('last_stand', 120, ('banner', 'crimson', 'heartb', 'crimson')),
-    ], [('minecraft:stone_sword', 1), ('minecraft:cooked_beef', 6)]),
+    ]),
 
     ClassDef('monk', 'dexterity', 'endurance', 'Breath', 'minecraft:bamboo', '#D9822B', 'orange', [
-        PerkDef('open_hand', [A('damage', 3)], ('fist', 'leather', 'up', 'gold')),
+        PerkDef('open_hand', [A('damage', 3), A('weapon_damage', 1)], ('fist', 'leather', 'up', 'gold')),
         PerkDef('centred_breath', [P('reduction', 30)], ('feather', 'bone', 'downb', 'gold')),
         PerkDef('flowing_step', [P('speed', 10)], ('boot', 'wood', 'arrowb', 'gold')),
         PerkDef('deflect', [P('chance', 20)], ('hand', 'iron', 'shieldb', 'gold')),
@@ -152,7 +152,7 @@ KIT: List[ClassDef] = [
         PowerDef('opening_palm', 6, ('hand', 'orange', 'downb', 'gold')),
         PowerDef('quivering_strike', 12, ('fist', 'orange', 'burstb', 'gold')),
         PowerDef('perfect_form', 90, ('feather', 'holy', 'sparkle', 'gold')),
-    ], [('minecraft:leather_boots', 1), ('minecraft:cooked_chicken', 8)]),
+    ]),
 
     ClassDef('rogue', 'dexterity', 'fortune', 'Edgework', 'minecraft:tripwire_hook', '#4B5263', 'shadow', [
         PerkDef('backstab', [P('bonus', 15)], ('dagger', 'iron', 'up', 'gold')),
@@ -165,7 +165,7 @@ KIT: List[ClassDef] = [
         PowerDef('opening_cut', 8, ('dagger', 'crimson', 'eyeb', 'gold')),
         PowerDef('vanish', 20, ('smoke', 'night', 'moonb', 'gold')),
         PowerDef('deathmark', 45, ('skull', 'crimson', 'burstb', 'crimson')),
-    ], [('minecraft:stone_sword', 1), ('minecraft:string', 8)]),
+    ]),
 
     ClassDef('ranger', 'dexterity', 'wisdom', 'The Long Watch', 'minecraft:bow', '#4F7A3A', 'moss', [
         PerkDef('steady_draw', [P('bonus', 8)], ('bow', 'wood', 'up', 'gold')),
@@ -178,7 +178,7 @@ KIT: List[ClassDef] = [
         PowerDef('second_arrow', 6, ('arrow', 'wood', 'arrowsb', 'gold')),
         PowerDef('pin', 15, ('arrow', 'iron', 'anchorb', 'gold')),
         PowerDef('volley_of_the_watch', 40, ('arrows3', 'wood', 'starb', 'gold')),
-    ], [('minecraft:bow', 1), ('minecraft:arrow', 16)]),
+    ]),
 
     ClassDef('bard', 'intelligence', 'fortune', 'Cadence', 'minecraft:note_block', '#B25FA8', 'pink', [
         PerkDef('quick_study', [P('discount', 5)], ('book', 'wood', 'up', 'gold')),
@@ -191,7 +191,7 @@ KIT: List[ClassDef] = [
         PowerDef('opening_verse', 12, ('scroll', 'pink', 'arrowb', 'gold')),
         PowerDef('dissonance', 20, ('bolt', 'pink', 'downb', 'crimson')),
         PowerDef('anthem', 90, ('banner', 'holy', 'heartb', 'crimson')),
-    ], [('minecraft:stone_sword', 1), ('minecraft:cookie', 8)]),
+    ]),
 
     ClassDef('cleric', 'wisdom', 'magic', 'Rites', 'minecraft:bell', '#E0C25A', 'holy', [
         PerkDef('blessed_vitality', [P('bonus', 15)], ('potion', 'holy', 'clockb', 'gold')),
@@ -204,7 +204,7 @@ KIT: List[ClassDef] = [
         PowerDef('radiant_burst', 5, ('sun', 'holy', 'heartb', 'gold')),
         PowerDef('ward_of_light', 15, ('shield', 'holy', 'sunb', 'gold')),
         PowerDef('beacon', 60, ('torch', 'holy', 'starb', 'gold')),
-    ], [('minecraft:stone_sword', 1), ('minecraft:string', 8)]),
+    ]),
 
     ClassDef('druid', 'magic', 'endurance', 'The Green Covenant', 'minecraft:oak_sapling', '#5FA03E', 'nature', [
         PerkDef('bark_skin', [A('armor', 1)], ('tree', 'darkwood', 'shieldb', 'gold')),
@@ -217,7 +217,7 @@ KIT: List[ClassDef] = [
         PowerDef('vine_lash', 8, ('leaf', 'moss', 'anchorb', 'emerald')),
         PowerDef('thorned_mantle', 15, ('grove_thorns', 'moss', 'burstb', 'crimson')),
         PowerDef('heart_of_the_grove', 90, ('tree', 'nature', 'heartb', 'crimson')),
-    ], [('minecraft:stone_hoe', 1), ('minecraft:wheat_seeds', 8), ('minecraft:bone_meal', 4)]),
+    ]),
 
     ClassDef('sorcerer', 'magic', 'constitution', 'Wild Vein', 'minecraft:blaze_powder', '#E36C2A', 'fire', [
         PerkDef('innate_reserves', [P('bonus', 10)], ('crystal_ball', 'mana', 'up', 'gold')),
@@ -230,7 +230,7 @@ KIT: List[ClassDef] = [
         PowerDef('sparkvein', 6, ('bolt', 'fire', 'up', 'gold')),
         PowerDef('cascade', 15, ('drop', 'mana', 'plus', 'gold')),
         PowerDef('arcane_upwelling', 30, ('burst', 'storm', 'starb', 'gold')),
-    ], [('minecraft:stone_sword', 1), ('minecraft:redstone', 8), ('minecraft:glass_bottle', 4)]),
+    ]),
 
     ClassDef('warlock', 'magic', 'fortune', 'The Bargain', 'minecraft:ender_eye', '#6B3FA0', 'void', [
         PerkDef('dark_bargain', [A('food', 1)], ('drumstick', 'void', 'plus', 'gold')),
@@ -243,7 +243,7 @@ KIT: List[ClassDef] = [
         PowerDef('soul_leech', 3, ('fang', 'void', 'heartb', 'crimson')),
         PowerDef('patrons_shadow', 20, ('ghost', 'night', 'eyeb', 'crimson')),
         PowerDef('the_debt_comes_due', 120, ('eldritch_eye', 'void', 'burstb', 'crimson')),
-    ], [('minecraft:stone_sword', 1), ('minecraft:bone', 8), ('minecraft:black_candle', 2)]),
+    ]),
 
     ClassDef('wizard', 'intelligence', 'magic', 'The Study', 'minecraft:enchanted_book', '#3E5FBF', 'lapis', [
         PerkDef('scholars_eye', [A('power', 1)], ('glasses', 'lapis', 'starb', 'gold')),
@@ -256,7 +256,7 @@ KIT: List[ClassDef] = [
         PowerDef('studied_strike', 4, ('open_book', 'lapis', 'up', 'gold')),
         PowerDef('recitation', 20, ('scroll', 'lapis', 'clockb', 'gold')),
         PowerDef('grand_working', 60, ('staff', 'arcane', 'starb', 'gold')),
-    ], [('minecraft:wooden_sword', 1), ('minecraft:book', 3), ('minecraft:lapis_lazuli', 8)]),
+    ]),
 
     ClassDef('artificer', 'intelligence', 'tinkering', 'Infusions', 'minecraft:piston', '#C8713F', 'copper', [
         PerkDef('field_notes', [P('bonus', 5)], ('quill', 'wood', 'up', 'emerald')),
@@ -269,7 +269,7 @@ KIT: List[ClassDef] = [
         PowerDef('spring_trap', 6, ('trap', 'iron', 'up', 'gold')),
         PowerDef('field_repair', 60, ('wrench', 'iron', 'plus', 'gold')),
         PowerDef('arc_capacitor', 20, ('redstone_torch', 'storm', 'boltb', 'gold')),
-    ], [('minecraft:stone_pickaxe', 1), ('minecraft:copper_ingot', 4), ('minecraft:redstone', 8)]),
+    ]),
 
     ClassDef('paladin', 'constitution', 'wisdom', 'The Oath', 'minecraft:shield', '#F0D27A', 'gold', [
         PerkDef('devout_bulwark', [A('armor', 1)], ('shield', 'holy', 'plus', 'gold')),
@@ -282,13 +282,12 @@ KIT: List[ClassDef] = [
         PowerDef('righteous_blow', 8, ('warhammer', 'gold', 'up', 'gold')),
         PowerDef('aegis', 20, ('tower', 'holy', 'shieldb', 'gold')),
         PowerDef('avatar_of_the_oath', 120, ('sun', 'holy', 'heartb', 'crimson')),
-    ], [('minecraft:stone_sword', 1), ('minecraft:string', 4)]),
+    ]),
 ]
 for _i, _c in enumerate(KIT, start=1):
     _c.order = _i
 
-CLASSLESS = dict(id='classless', icon_item='minecraft:compass', color='#BFA46A', order=len(KIT) + 1,
-                 bag=[('minecraft:wooden_sword', 1)])
+CLASSLESS = dict(id='classless', icon_item='minecraft:compass', color='#BFA46A', order=len(KIT) + 1)
 
 
 # --------------------------------------------------------------------------------------- helpers
@@ -300,16 +299,6 @@ def perk_path(c, p):
 
 def power_path(c, p):
     return 'cls_%s_%s' % (c.id, p.slug)
-
-
-def bag_value(entries):
-    total = 0
-    for item, count in entries:
-        if item in VALUE_TABLE:
-            total += VALUE_TABLE[item]
-        else:
-            total += COMMODITY_VALUE * max(1, (count + 7) // 8)
-    return total
 
 
 def check_kit():
@@ -337,9 +326,12 @@ def check_kit():
             if path in seen:
                 errors.append('duplicate id ' + path)
             seen.add(path)
-        value = bag_value(c.bag)
-        if not 4 <= value <= 6:
-            errors.append('%s: starter bag value %d outside 5 +/- 1' % (c.id, value))
+    ids = [c.id for c in KIT] + ['classless']
+    if sorted(EQ.LOADOUTS) != sorted(ids):
+        errors.append('equipment_catalog.LOADOUTS must cover exactly the thirteen classes and classless')
+    else:
+        docs = {cid: EQ.loadout_json(cid, EQ.LOADOUTS[cid]) for cid in ids}
+        errors.extend(EQ.check(docs, {cid: EQ.LOADOUTS[cid]['supplies'] for cid in ids}, CORE))
     if errors:
         for e in errors:
             print('ERROR ' + e)
@@ -358,11 +350,19 @@ def item_entry(item, count):
     return entry
 
 
-def gift_table(name, entries):
+def gift_table(name, supplies):
+    """Common supplies, the class supplies, then one fixed zero-bonus class_equipment pool."""
+    pools = [{'rolls': 1, 'entries': [item_entry(i, n)]} for i, n in CORE + supplies]
+    pools.append({
+        'name': 'class_equipment',
+        'rolls': 1,
+        'bonus_rolls': 0,
+        'entries': [{'type': '%s:class_equipment' % NS, 'class': '%s:%s' % (NS, name)}],
+    })
     return {
         'type': 'minecraft:gift',
         'random_sequence': '%s:bags/%s' % (NS, name),
-        'pools': [{'rolls': 1, 'entries': [item_entry(i, n)]} for i, n in CORE + entries],
+        'pools': pools,
     }
 
 
@@ -456,7 +456,8 @@ def build_outputs():
                 'name': 'power.%s.display_%s_%d.name' % (NS, c.id, n),
                 'description': 'power.%s.display_%s_%d.description' % (NS, c.id, n),
             })
-        put_json(os.path.join(rel_data, 'loot_tables', 'bags', c.id + '.json'), gift_table(c.id, c.bag))
+        put_json(os.path.join(rel_data, 'loot_tables', 'bags', c.id + '.json'),
+                 gift_table(c.id, EQ.LOADOUTS[c.id]['supplies']))
         put_json(os.path.join(rel_data, 'treasurebags_types', c.id + '_kit.json'), bag_type(c.id, c.color))
 
         # Lang for this class.
@@ -512,7 +513,8 @@ def build_outputs():
         'name': 'power.%s.display_classless_1.name' % NS,
         'description': 'power.%s.display_classless_1.description' % NS,
     })
-    put_json(os.path.join(rel_data, 'loot_tables', 'bags', 'classless.json'), gift_table('classless', cl['bag']))
+    put_json(os.path.join(rel_data, 'loot_tables', 'bags', 'classless.json'),
+             gift_table('classless', EQ.LOADOUTS['classless']['supplies']))
     put_json(os.path.join(rel_data, 'treasurebags_types', 'classless_kit.json'), bag_type('classless', cl['color']))
     lang['origin.%s.classless.name' % NS] = texts['classless']['name']
     lang['origin.%s.classless.description' % NS] = texts['classless']['lore']
@@ -520,15 +522,44 @@ def build_outputs():
     lang['power.%s.display_classless_1.description' % NS] = (
         'No class Aptitudes, Perks or Powers. You can choose a class later with a Class Orb.')
 
+    # Starter equipment: loadouts, the tags this mod owns, the expected default manifests.
+    stats_of = {c.id: (c.primary, c.secondary) for c in KIT}
+    stats_of['classless'] = ()
+    manifests = {p: {} for p in EQ.PROFILES}
+    for cid in [c.id for c in KIT] + ['classless']:
+        doc = EQ.loadout_json(cid, EQ.LOADOUTS[cid])
+        put_json(os.path.join(rel_data, 'starter_loadouts', cid + '.json'), doc)
+        for profile in EQ.PROFILES:
+            manifests[profile][cid] = EQ.expected(doc, profile, stats_of[cid])
+    put_json(os.path.relpath(EXPECTED, ROOT), {
+        '_comment': 'GENERATED by tools/generate_classes.py from tools/equipment_catalog.py: the equipment a fresh '
+                    'class member receives under the default Runic Skills configuration, per installed extension set.',
+        'stats': {cid: list(st) for cid, st in stats_of.items()},
+        'core': [[i, n] for i, n in CORE],
+        'gates': {item: info.get('gate', {}) for item, info in sorted(EQ.ITEMS.items())},
+        'supplies': {cid: [[i, n] for i, n in EQ.LOADOUTS[cid]['supplies']] for cid in stats_of},
+        'manifests': manifests,
+    })
+    tag_dir = os.path.join(rel_data, 'tags', 'items')
+    put_json(os.path.join(tag_dir, 'drill_weapons.json'), {'replace': False, 'values': [
+        '#minecraft:swords', '#minecraft:axes',
+        {'id': '#forge:tools/spears', 'required': False},
+        {'id': '#spartanweaponry:spears', 'required': False},
+    ] + [{'id': i, 'required': False} for i in EQ.DRILL_EXTRA]})
+    put_json(os.path.join(tag_dir, 'monk_weapons.json'),
+             {'replace': False, 'values': [{'id': i, 'required': False} for i in EQ.MONK_WEAPONS]})
+    put_json(os.path.join(tag_dir, 'artificer_tools.json'),
+             {'replace': False, 'values': [{'id': i, 'required': False} for i in EQ.ARTIFICER_TOOLS]})
+
     lang.update(lang_src['misc'])
     put_json(os.path.join(rel_assets, 'lang', 'en_us.json'), dict(sorted(lang.items())))
 
     out[os.path.relpath(JAVA_KIT, ROOT)] = java_kit()
-    out[os.path.join('docs', 'classes.md')] = classes_doc(texts)
+    out[os.path.join('docs', 'classes.md')] = classes_doc(texts, manifests)
     return out
 
 
-def classes_doc(texts):
+def classes_doc(texts, manifests):
     """docs/classes.md: the shipped class lore, readable outside the game (bold codes become Markdown)."""
     lines = ['<!-- GENERATED by tools/generate_classes.py from tools/class_lang.json; edit the lore there. -->', '',
              '# Runic Classes', '',
@@ -541,7 +572,59 @@ def classes_doc(texts):
         lines.append('')
         lines.append(entry['lore'].replace('§l', '**').replace('§r', '**'))
         lines.append('')
+    lines.extend(equipment_doc(texts, manifests))
     return '\n'.join(lines)
+
+
+def _item_name(item):
+    return '`%s`' % item
+
+
+def equipment_doc(texts, manifests):
+    """The generated starter-equipment section of docs/classes.md."""
+    out = ['## Starter equipment', '',
+           'Generated from `tools/equipment_catalog.py`. Every bag carries the common supplies (oak logs x12, '
+           'bread x16, torches x8, string x4), the class supplies below, and one `runicclasses:class_equipment` '
+           'entry that resolves `data/runicclasses/starter_loadouts/<class>.json` when the bag is opened (or '
+           'granted directly without Treasure Bags). See [`equipment.md`](equipment.md) for the rules.', '',
+           'Candidates are listed preferred first (`->` is the fallback). A candidate is skipped when its mod is '
+           'absent, its item is not registered, the `starterEquipment` switch for its mod is off, it does not '
+           'fit the slot, or Runic Skills would not let the player use it. "Fresh" is what a new member gets '
+           'under Runic Skills 2.4.1 defaults with all three equipment mods installed.', '']
+    ids = [c.id for c in KIT] + ['classless']
+    for cid in ids:
+        spec = EQ.LOADOUTS[cid]
+        doc = EQ.loadout_json(cid, spec)
+        out.append('### ' + texts[cid]['name'])
+        out.append('')
+        out.append('Outfit: %s, dyed `%s` where the piece is dyeable.%s' % (
+            EQ.SET_NAMES[spec['set']], spec['color'],
+            ' Armour must stay light (Flowing Step and Perfect Form).' if spec.get('constraints') else ''))
+        out.append('')
+        out.append('| Slot | Candidates | Fresh (full stack) |')
+        out.append('|---|---|---|')
+        fresh = {(r['bundle'], r['slot']): r for r in manifests['full'][cid]}
+        for bundle, s in EQ.all_slots(doc):
+            label = ('%s / %s' % (bundle, s['id'])) if bundle else s['id']
+            if s['role'] == 'intentionally_empty':
+                out.append('| %s | (bare by design) | - |' % label)
+                continue
+            names = []
+            for cand in s['candidates']:
+                names.append('bare hands' if cand.get('empty') else _item_name(cand['item'])
+                             + (' with `%s`' % cand['nbt'] if cand.get('nbt') else ''))
+            count = ' x%d' % s['count'] if s['count'] != 1 else ''
+            row = fresh[(bundle, s['id'])]
+            got = {'selected': lambda r: _item_name(r['item']), 'bare_hands': lambda r: 'bare hands',
+                   'unresolved': lambda r: 'none (%s)' % ('reported' if r.get('required') else 'optional'),
+                   'suppressed': lambda r: 'none (bundle suppressed)'}[row['outcome']](row)
+            out.append('| %s%s%s | %s | %s |' % (label, count, '' if s['required'] else ' (optional)',
+                                                  ' -> '.join(names), got))
+        supplies = ', '.join('%s x%d' % (_item_name(i), n) for i, n in spec['supplies']) or 'none'
+        out.append('')
+        out.append('Class supplies: %s. Earned upgrades (never granted): %s' % (supplies, EQ.UPGRADES[cid]))
+        out.append('')
+    return out
 
 
 def java_kit():
@@ -602,7 +685,7 @@ def java_kit():
 
 def managed_dirs():
     """Directories whose JSON files this generator owns entirely (stale files are reported)."""
-    return [os.path.join(DATA, d) for d in ('classes', 'origins', 'powers', 'origin_layers',
+    return [os.path.join(DATA, d) for d in ('classes', 'origins', 'powers', 'origin_layers', 'starter_loadouts',
                                              os.path.join('loot_tables', 'bags'), 'treasurebags_types')]
 
 
@@ -645,7 +728,7 @@ def main(argv):
     powers = sum(len(c.powers) for c in KIT)
     print('wrote %d files: %d classes + classless, %d perks, %d powers' % (len(outputs), len(KIT), perks, powers))
     for c in KIT:
-        print('  %-10s %-12s / %-12s bag value %d' % (c.id, c.primary, c.secondary, bag_value(c.bag)))
+        print('  %-10s %-12s / %-12s' % (c.id, c.primary, c.secondary))
     return 0
 
 

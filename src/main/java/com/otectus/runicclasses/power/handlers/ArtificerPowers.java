@@ -1,5 +1,6 @@
 package com.otectus.runicclasses.power.handlers;
 
+import com.otectus.runicclasses.equipment.ClassEquipmentTags;
 import com.otectus.runicclasses.kit.ClassModule;
 import com.otectus.runicclasses.kit.Combat;
 import com.otectus.runicclasses.kit.CombatMemory;
@@ -24,10 +25,15 @@ public final class ArtificerPowers implements ClassModule {
 
     @Override
     public void outgoing(Hit hit) {
-        if (!hit.melee || !(hit.member.getMainHandItem().getItem() instanceof DiggerItem)) return;
+        if (!hit.melee || !springTrapTool(hit.member.getMainHandItem())) return;
         if (Powers.trigger(hit.member, SPRING_TRAP, hit.now, hit.target)) {
             hit.addPercent(Powers.value(SPRING_TRAP, "damage_bonus", 0.20));
         }
+    }
+
+    /** A real digging tool, or a hammer in {@code runicclasses:artificer_tools}; never any sword. */
+    static boolean springTrapTool(ItemStack held) {
+        return held.getItem() instanceof DiggerItem || held.is(ClassEquipmentTags.ARTIFICER_TOOLS);
     }
 
     @Override

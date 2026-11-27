@@ -4,6 +4,9 @@ import com.otectus.runicclasses.RunicClasses;
 import com.otectus.runicclasses.data.ClassDataManager;
 import com.otectus.runicclasses.data.ClassDefinitionLoader;
 import com.otectus.runicclasses.data.ClassDefinitionValidator;
+import com.otectus.runicclasses.equipment.EquipmentNotices;
+import com.otectus.runicclasses.equipment.LoadoutManager;
+import com.otectus.runicclasses.equipment.LoadoutValidator;
 import com.otectus.runicclasses.kit.BarbarianKnockback;
 import com.otectus.runicclasses.kit.CombatMemory;
 import com.otectus.runicclasses.kit.Deferred;
@@ -13,6 +16,7 @@ import com.otectus.runicclasses.network.RCNetwork;
 import com.otectus.runicclasses.registry.RCPowers;
 import com.otectus.runicclasses.service.ClassHelper;
 import com.otectus.runicclasses.service.ClassReconciler;
+import com.otectus.runicclasses.service.StarterBagService;
 import com.otectus.runicclasses.state.ClassState;
 import com.otectus.runicclasses.state.RCCapabilities;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +40,18 @@ public final class ClassLifecycleHandler {
 
     private ClassLifecycleHandler() {}
 
+    /**
+     * Ahead of every other login listener, and so of Silent Lib's ({@code NORMAL}), which gives a new
+     * player Treasure Bags' universal bag and records it at this same login: whether that record was
+     * already there is what tells a player from before Runic Classes from a new one.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onLoginAudit(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
+        ClassState state = RCCapabilities.get(player);
+        if (state != null) StarterBagService.auditLegacy(player, state);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
@@ -51,6 +67,9 @@ public final class ClassLifecycleHandler {
         ClassHelper.invalidate(event.getEntity().getUUID());
         ClassReconciler.forget(event.getEntity().getUUID());
         CombatMemory.clear(event.getEntity().getUUID());
+        EquipmentNotices.forget(event.getEntity().getUUID());
+        // A kit that could not be given is tried again at the next login.
+        StarterBagService.forget(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -99,12 +118,14 @@ public final class ClassLifecycleHandler {
     @SubscribeEvent
     public static void onReloadListeners(AddReloadListenerEvent event) {
         event.addListener(new ClassDefinitionLoader());
+        event.addListener(new LoadoutManager());
     }
 
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         // Login sends its own snapshot from onLogin; this is the /reload path.
         if (event.getPlayer() != null) return;
+        logEquipmentRoute(event.getPlayerList().getServer());
         for (ServerPlayer player : event.getPlayerList().getPlayers()) RCNetwork.syncDefinitions(player);
     }
 
@@ -113,6 +134,18 @@ public final class ClassLifecycleHandler {
         RCPowers.refreshGatesIfChanged();
         for (ClassDefinitionValidator.Problem problem : ClassDefinitionValidator.validateOrigins(ClassDataManager.server().byId())) {
             RunicClasses.LOGGER.warn("Class data: {}", problem.message());
+        }
+        logEquipmentRoute(event.getServer());
+    }
+
+    /** After loot tables and tags are loaded: warn about bags that no longer reach their equipment. */
+    private static void logEquipmentRoute(net.minecraft.server.MinecraftServer server) {
+        if (server == null) return;
+        LoadoutValidator.Report report = LoadoutValidator.validate(server);
+        for (String problem : report.route()) RunicClasses.LOGGER.warn("Starter equipment: {}", problem);
+        for (String problem : report.unavailable()) RunicClasses.LOGGER.warn("Starter equipment: {}", problem);
+        if (!report.absent().isEmpty()) {
+            RunicClasses.LOGGER.info("Starter equipment: {} candidate(s) skipped because an optional mod is not installed.", report.absent().size());
         }
     }
 
@@ -123,5 +156,8 @@ public final class ClassLifecycleHandler {
         Deferred.clear();
         BarbarianKnockback.clear();
         KitDispatcher.clear();
+        LoadoutManager.clear();
+        EquipmentNotices.clearAll();
+        StarterBagService.clearAll();
     }
 }

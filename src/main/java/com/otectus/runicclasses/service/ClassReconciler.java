@@ -48,15 +48,19 @@ public final class ClassReconciler {
 
     private ClassReconciler() {}
 
-    /** Runs a full reconcile: diff, swap if needed, repair if not, then the one-time bag. */
-    public static void reconcile(ServerPlayer player) {
+    /**
+     * Runs a full reconcile: diff, swap if needed, repair if not, then the one-time kit.
+     *
+     * @return whether anything changed (and was synced); a player with nothing to do costs no sync
+     */
+    public static boolean reconcile(ServerPlayer player) {
         ClassState state = RCCapabilities.get(player);
         SkillCapability skills = SkillCapability.get(player);
-        if (state == null || skills == null) return;
+        if (state == null || skills == null) return false;
         ClassHelper.Selection selection = ClassHelper.selection(player);
         switch (selection.kind()) {
             case NO_CONTAINER -> {
-                return;
+                return false;
             }
             case UNKNOWN -> {
                 // A class origin with no definition (a datapack removed it, or the snapshot was
@@ -65,7 +69,7 @@ public final class ClassReconciler {
                     RunicClasses.LOGGER.warn("{} holds class origin {} with no class definition; leaving their grants as they are.",
                             player.getGameProfile().getName(), selection.origin());
                 }
-                return;
+                return false;
             }
             default -> REPORTED_UNKNOWN.remove(player.getUUID());
         }
@@ -85,10 +89,12 @@ public final class ClassReconciler {
             changed = ensure(player, state, skills, target, false);
         }
 
-        if (selection.isChosen()) {
-            changed |= StarterBagService.maybeGrant(player, state, selection);
+        // The first confirmation decides the kit; a kit still owed is tried whatever the layer holds now.
+        if (selection.isChosen() || !state.pendingBagClass.isEmpty()) {
+            changed |= StarterBagService.maybeGrant(player, state, selection.isChosen() ? selection.definition() : null);
         }
         if (changed) finish(player, state);
+        return changed;
     }
 
     /** True when the applied record is exactly what {@code def} would grant now. */

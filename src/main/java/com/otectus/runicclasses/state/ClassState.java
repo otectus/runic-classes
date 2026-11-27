@@ -20,10 +20,15 @@ import java.util.List;
  * <p>{@code grantPrimary}/{@code grantSecondary} are the free levels actually given: a player already
  * at Strength 12 who becomes a Fighter receives none for Strength, and loses none on leaving. Undo
  * subtracts exactly these, never {@code startLevel - 1} blindly, so purchased levels always survive.
+ *
+ * <p>Schema 2 adds the starter-kit bookkeeping: {@code pendingBagClass}, the class whose kit is owed
+ * from the first eligible confirmation until a delivery succeeds, and the legacy audit, the Silent Lib
+ * flag as it stood when Runic Classes first saw the player at login, before Silent Lib's own login
+ * grant could run. A schema 1 save carries neither; it keeps 0.1.0's rule (the flag as it is now).
  */
 public final class ClassState implements INBTSerializable<CompoundTag> {
 
-    public static final int DATA_VERSION = 1;
+    public static final int DATA_VERSION = 2;
     /** Wizard's Studied Strike remembers at most this many kinds of creature. */
     public static final int MAX_STUDIED_TYPES = 64;
 
@@ -44,6 +49,16 @@ public final class ClassState implements INBTSerializable<CompoundTag> {
     public boolean starterBagGranted;
     /** Which bag was granted: a class id, {@code legacy} for a pre-RunicClasses player, or empty. */
     public String starterBagClass = "";
+    /**
+     * The class whose starter kit is owed but not yet delivered (its data was missing or broken), or
+     * empty. Set at the first eligible confirmation and kept across re-picks, so the kit that finally
+     * arrives is the one the player first qualified for.
+     */
+    public String pendingBagClass = "";
+    /** Whether {@link #legacyRecipient} was recorded at a login, before Silent Lib's login grant. */
+    public boolean legacyAudited;
+    /** Silent Lib had already given this player Treasure Bags' universal bag when Runic Classes first saw them. */
+    public boolean legacyRecipient;
     /** Server game time of the last Class Orb use; {@code Long.MIN_VALUE} for never. */
     public long lastRepickGameTime = Long.MIN_VALUE;
     /** Entity type ids this player has slain, oldest first (Studied Strike). */
@@ -108,6 +123,9 @@ public final class ClassState implements INBTSerializable<CompoundTag> {
         tag.putString("firstClass", this.firstClass);
         tag.putBoolean("starterBagGranted", this.starterBagGranted);
         tag.putString("starterBagClass", this.starterBagClass);
+        tag.putString("pendingBagClass", this.pendingBagClass);
+        tag.putBoolean("legacyAudited", this.legacyAudited);
+        tag.putBoolean("legacyRecipient", this.legacyRecipient);
         tag.putLong("lastRepickGameTime", this.lastRepickGameTime);
         tag.put("studiedTypes", strings(this.studiedTypes));
         return tag;
@@ -127,6 +145,10 @@ public final class ClassState implements INBTSerializable<CompoundTag> {
         this.firstClass = tag.getString("firstClass");
         this.starterBagGranted = tag.getBoolean("starterBagGranted");
         this.starterBagClass = tag.getString("starterBagClass");
+        // Absent in schema 1: no pending kit, and no audit, so the 0.1.0 legacy rule still applies.
+        this.pendingBagClass = tag.getString("pendingBagClass");
+        this.legacyAudited = tag.getBoolean("legacyAudited");
+        this.legacyRecipient = tag.getBoolean("legacyRecipient");
         this.lastRepickGameTime = tag.contains("lastRepickGameTime", Tag.TAG_LONG)
                 ? tag.getLong("lastRepickGameTime") : Long.MIN_VALUE;
         List<String> studied = new ArrayList<>();

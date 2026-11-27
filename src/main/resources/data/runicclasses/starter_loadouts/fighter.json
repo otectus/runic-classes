@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "class": "runicclasses:fighter",
+  "slots": [
+    {
+      "id": "primary",
+      "role": "melee",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "ATTACK"
+      ],
+      "candidates": [
+        {
+          "item": "magistuarmory:stone_shortsword"
+        },
+        {
+          "item": "magistuarmory:wood_shortsword"
+        }
+      ]
+    },
+    {
+      "id": "shield",
+      "role": "shield",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "USE",
+        "EQUIP"
+      ],
+      "candidates": [
+        {
+          "item": "magistuarmory:wood_heatershield"
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "head",
+      "color": "#596775",
+      "candidates": [
+        {
+          "item": "magistuarmory:coif"
+        }
+      ]
+    },
+    {
+      "id": "chest",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "chest",
+      "color": "#596775",
+      "candidates": [
+        {
+          "item": "magistuarmoryaddon:chained_gambeson"
+        },
+        {
+          "item": "magistuarmory:gambeson_chestplate"
+        }
+      ]
+    },
+    {
+      "id": "legs",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "legs",
+      "color": "#596775",
+      "candidates": [
+        {
+          "item": "magistuarmory:pantyhose"
+        }
+      ]
+    },
+    {
+      "id": "feet",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "feet",
+      "color": "#596775",
+      "candidates": [
+        {
+          "item": "magistuarmoryaddon:chained_gambeson_boots"
+        },
+        {
+          "item": "magistuarmory:gambeson_boots"
+        }
+      ]
+    }
+  ],
+  "bundles": []
+}

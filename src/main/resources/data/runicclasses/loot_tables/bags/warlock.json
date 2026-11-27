@@ -67,15 +67,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:stone_sword"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
           "name": "minecraft:bone",
           "functions": [
             {
@@ -98,6 +89,17 @@
               "count": 2
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "class_equipment",
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "runicclasses:class_equipment",
+          "class": "runicclasses:warlock"
         }
       ]
     }

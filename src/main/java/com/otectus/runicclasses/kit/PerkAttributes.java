@@ -49,7 +49,7 @@ public final class PerkAttributes {
             mod("cls_monk_flowing_step", () -> Attributes.MOVEMENT_SPEED, AttributeModifier.Operation.MULTIPLY_TOTAL, v -> v / 100.0,
                     Combat::lightChest),
             mod("cls_monk_flurry", () -> Attributes.ATTACK_SPEED, AttributeModifier.Operation.MULTIPLY_TOTAL, v -> v / 100.0,
-                    Combat::unarmed),
+                    Combat::monkTechniqueReady),
             mod("cls_rogue_light_fingers", () -> Attributes.LUCK, AttributeModifier.Operation.ADDITION, v -> v, ALWAYS),
             mod("cls_ranger_trailwise", () -> Attributes.MOVEMENT_SPEED, AttributeModifier.Operation.MULTIPLY_TOTAL, v -> v / 100.0,
                     PerkAttributes::inWildBiome),

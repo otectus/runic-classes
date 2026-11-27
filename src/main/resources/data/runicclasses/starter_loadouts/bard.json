@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "class": "runicclasses:bard",
+  "slots": [
+    {
+      "id": "primary",
+      "role": "melee",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "ATTACK"
+      ],
+      "candidates": [
+        {
+          "item": "magistuarmory:wood_shortsword"
+        }
+      ]
+    },
+    {
+      "id": "offhand",
+      "role": "intentionally_empty"
+    },
+    {
+      "id": "head",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "head",
+      "color": "#E6D7BA",
+      "candidates": [
+        {
+          "item": "magistuarmoryaddon:fancy_hat"
+        },
+        {
+          "item": "magistuarmory:coif"
+        }
+      ]
+    },
+    {
+      "id": "chest",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "chest",
+      "color": "#E6D7BA",
+      "candidates": [
+        {
+          "item": "magistuarmoryaddon:purple_puff_and_slash_chestplate"
+        },
+        {
+          "item": "magistuarmoryaddon:tunic"
+        },
+        {
+          "item": "magistuarmory:gambeson_chestplate"
+        }
+      ]
+    },
+    {
+      "id": "legs",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "legs",
+      "color": "#E6D7BA",
+      "candidates": [
+        {
+          "item": "magistuarmoryaddon:purple_puff_and_slash_leggings"
+        },
+        {
+          "item": "magistuarmory:pantyhose"
+        }
+      ]
+    },
+    {
+      "id": "feet",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP"
+      ],
+      "equipment_slot": "feet",
+      "color": "#E6D7BA",
+      "candidates": [
+        {
+          "item": "magistuarmoryaddon:puff_and_slash_boots"
+        },
+        {
+          "item": "magistuarmory:gambeson_boots"
+        }
+      ]
+    },
+    {
+      "id": "horn",
+      "role": "utility",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "USE"
+      ],
+      "candidates": [
+        {
+          "item": "minecraft:goat_horn",
+          "nbt": "{instrument:\"minecraft:ponder_goat_horn\"}"
+        }
+      ]
+    }
+  ],
+  "bundles": []
+}

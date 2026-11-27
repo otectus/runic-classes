@@ -26,21 +26,23 @@ com.otectus.runicclasses.client                      3 files
 com.otectus.runicclasses.command                     1 file
 com.otectus.runicclasses.config                      2 files
 com.otectus.runicclasses.data                        7 files
+com.otectus.runicclasses.equipment                   10 files
 com.otectus.runicclasses.event                       1 file
 com.otectus.runicclasses.integration.irons           2 files
 com.otectus.runicclasses.integration.runicskills     1 file
 com.otectus.runicclasses.integration.treasurebags    1 file
 com.otectus.runicclasses.item                        1 file
 com.otectus.runicclasses.kit                         14 files
+com.otectus.runicclasses.loot                        1 file
 com.otectus.runicclasses.network                     3 files
 com.otectus.runicclasses.perk.handlers               13 files
 com.otectus.runicclasses.power.handlers              13 files
-com.otectus.runicclasses.registry                    4 files
+com.otectus.runicclasses.registry                    5 files
 com.otectus.runicclasses.service                     4 files
 com.otectus.runicclasses.state                       2 files
 ```
 
-## Registered content (4 entries)
+## Registered content (5 entries)
 
 ### Items (1)
 
@@ -55,6 +57,12 @@ com.otectus.runicclasses.state                       2 files
 | `battle_hymn` | `BATTLE_HYMN` | `MobEffect` | src/main/java/com/otectus/runicclasses/registry/RCEffects.java |
 | `beacon` | `BEACON` | `MobEffect` | src/main/java/com/otectus/runicclasses/registry/RCEffects.java |
 | `valiant_presence` | `VALIANT_PRESENCE` | `MobEffect` | src/main/java/com/otectus/runicclasses/registry/RCEffects.java |
+
+### Loot Pool Entry Type (1)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `class_equipment` | `CLASS_EQUIPMENT` | `LootPoolEntryType` | src/main/java/com/otectus/runicclasses/registry/RCLootEntries.java |
 
 ## Data generation
 
@@ -72,7 +80,7 @@ _No datagen providers detected — assets and data JSON are hand-written._
 | recipes | 1 |
 | block loot tables | 0 |
 | block tags | 2 |
-| item tags | 2 |
+| item tags | 4 |
 | biome modifiers | 0 |
 | lang files | en_us.json |
 
@@ -81,9 +89,12 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 <!-- MODMAP:AUTO:END — everything below is hand-maintained and preserved -->
 
 
+
 ## Current focus
 
-_What you are working on right now. One or two lines._
+0.1.1: Epic Knights starter equipment and the starter-kit delivery rework (docs/equipment.md), on
+Runic Skills 2.4.1. Not yet installed in the Ultima instance, which still runs 0.1.0; Ultima's own bag
+overrides still need the migration in docs/equipment.md.
 
 ## Roadmap
 
@@ -91,9 +102,34 @@ _What you are working on right now. One or two lines._
 
 ## Decisions
 
-_Choices that should not be re-litigated every session (why a system was built a
-certain way, APIs deliberately avoided, balance rules, naming rules)._
+- Starter equipment is the Epic Knights family only (no Spartan, no provider switch). Items are named by id
+  in `tools/equipment_catalog.py` and resolved from the registry and tags; no Epic Knights class is
+  imported (two-handedness is read reflectively in `equipment/Handedness`).
+- Runic Skills stays authoritative: the resolver asks `canUseItemSilent` per slot action, grants no
+  levels and registers no exemption. Fresh-character usability came from Runic Skills 2.4.1's material
+  evidence for the Epic Knights family, not from Runic Classes; the catalog's `gate` values are pinned
+  to the live game by `theCatalogGatesMatchRunicSkills`.
+- The longbow and plank-repaired wood shields count as wood tier (ungated) in Runic Skills 2.4.1, chosen
+  so a fresh Ranger, Fighter and Paladin have their bow and shield.
+- One `runicclasses:class_equipment` loot entry inside the bag table serves both routes (direct grant and
+  Treasure Bags); no loot modifier appends gear to a pack's overridden bag.
+- A starter kit is recorded as given only when `StarterBagService.deliver` handed something over (a usable
+  bag or the table's items). Otherwise it stays owed for the first eligible class (`ClassState.pendingBagClass`)
+  and is retried only after the data changes (`/reload`) or at the next login, never on every check.
+- A Treasure Bags bag is used only when its type is loaded and opens the class's own table; anything else
+  gives the table's items. Overflow is dropped for the owner only and never despawns.
+- The legacy rule reads Silent Lib's record once, at login and ahead of Silent Lib's own handler
+  (`legacyAudited`, `legacyRecipient`). A 0.1.0 save is read at its first 0.1.1 login, after the Silent
+  Lib grant of its own first login, so it gets 0.1.0's answer; granted 0.1.0 records stand.
 
 ## Known issues
 
 _Bugs you know about but have not fixed, with the symptom and any lead._
+
+- `runicskills_version_range` is `[2.4.1,)`, which admits Runic Skills' published 2.4.1 jar. Its own
+  CHANGELOG (2.4.2 entry) says that jar was never reobfuscated and crashes every client and server at
+  startup; 2.4.2 is the same content built correctly. Raising the range to `[2.4.2,)` would turn the crash
+  into a clear dependency error.
+- Class records that 0.1.0's death defect already altered (see CHANGELOG 0.1.1) are not repaired: extra
+  starter kits, and free class levels recorded as zero. Affected players (the Ultima instance) need a
+  manual review.
