@@ -11,10 +11,18 @@ E = 'magistuarmory:'
 A = 'magistuarmoryaddon:'
 J = 'epic_knights__japanese_armory:'
 M = 'minecraft:'
+I = 'irons_spellbooks:'
+N = 'ars_nouveau:'
+G = 'genshinstrument:'
+IM = 'immersive_melodies:'
 
 NS_EPIC = 'magistuarmory'
 NS_ADDON = 'magistuarmoryaddon'
 NS_JAPANESE = 'epic_knights__japanese_armory'
+NS_IRONS = 'irons_spellbooks'
+NS_ARS = 'ars_nouveau'
+NS_GENSHIN = 'genshinstrument'
+NS_IMMERSIVE_MELODIES = 'immersive_melodies'
 
 SCHEMA_VERSION = 1
 
@@ -26,9 +34,10 @@ ROLE_ACTIONS = {
     'armor': ['EQUIP'],
     'tool': ['MINE'],
     'utility': ['USE'],
+    'spell_focus': ['USE', 'EQUIP'],
 }
 ROLES = tuple(ROLE_ACTIONS) + ('intentionally_empty',)
-TIER_ORDER = {'wood': 0, 'cloth': 0, 'stone': 1, 'iron': 2, 'none': 0}
+TIER_ORDER = {'wood': 0, 'cloth': 0, 'stone': 1, 'copper': 2, 'iron': 2, 'none': 0}
 
 # What each candidate is, from the pinned upstream sources. kind: melee / ranged / shield / tool /
 # utility / armor (with its slot and baseline defence). two_handed: Epic Knights' weapon config level.
@@ -86,8 +95,19 @@ ITEMS = {
     M + 'stone_hoe': dict(kind='tool', tier='stone'),
     M + 'stone_pickaxe': dict(kind='tool', tier='stone'),
     M + 'goat_horn': dict(kind='utility', tier='none'),
+    # Portable wooden instruments. Runic Skills 2.4.2 has no rule for either namespace/item class,
+    # so USE is ungated. Effective Instruments 1.6.0 maps the Lute to the mobile Traveler's Hum
+    # (Luck) aura and the Windsong Lyre to Zephyr's Blessing (Speed), without registering an item.
+    IM + 'lute': dict(kind='utility', tier='wood'),
+    G + 'windsong_lyre': dict(kind='utility', tier='wood'),
     M + 'potion': dict(kind='utility', tier='none', gate={'fortune': 4}),
     M + 'arrow': dict(kind='utility', tier='none'),
+    # Entry magic implements from the installed pack. Iron's copper chassis is the lowest reviewed
+    # book in Runic Skills 2.4.2 (Magic 8 / Intelligence 5); Ars' novice book has no item gate.
+    # Their preset spells are initialized through each mod's serializer at resolution time.
+    I + 'copper_spell_book': dict(kind='spell_focus', tier='copper', gate={'magic': 8, 'intelligence': 5}),
+    I + 'scroll': dict(kind='spell_focus', tier='none', gate={'magic': 6}),
+    N + 'novice_spell_book': dict(kind='spell_focus', tier='none'),
 }
 
 # Never in a starter grant (earned upgrades only): steel Addon weapons, diamond and netherite gear,
@@ -99,10 +119,14 @@ HORN_NBT = '{instrument:"minecraft:ponder_goat_horn"}'
 HEALING_NBT = '{Potion:"minecraft:healing"}'
 
 
-def c(item, nbt=None):
+def c(item, nbt=None, ars_spell=None, irons_spells=None):
     out = {'item': item}
     if nbt:
         out['nbt'] = nbt
+    if ars_spell:
+        out['ars_spell'] = ars_spell
+    if irons_spells:
+        out['irons_spells'] = irons_spells
     return out
 
 
@@ -130,6 +154,18 @@ def melee(*items):
 
 def shield(item):
     return slot('shield', 'shield', [c(item)])
+
+
+def ars_focus(name, *recipe):
+    return c(N + 'novice_spell_book', ars_spell={'name': name, 'recipe': list(recipe)})
+
+
+def irons_focus(spell, level=1):
+    return c(I + 'copper_spell_book', irons_spells=[{'id': spell, 'level': level}])
+
+
+def irons_scroll(spell, level=1):
+    return c(I + 'scroll', irons_spells=[{'id': spell, 'level': level}])
 
 
 # Clothing sets: (head, chest, legs, feet), each an ordered candidate list or None for a bare slot.
@@ -185,22 +221,33 @@ LOADOUTS = {
                        slot('ammunition', 'utility', [c(M + 'arrow')], count=16)]}],
                    supplies=[]),
     'bard': dict(slots=[melee(E + 'wood_shortsword'), empty('offhand')], set='performer', color='#E6D7BA',
-                 functional=[slot('horn', 'utility', [c(M + 'goat_horn', HORN_NBT)])],
+                 functional=[slot('instrument', 'utility', [c(IM + 'lute'), c(G + 'windsong_lyre'),
+                                                            c(M + 'goat_horn', HORN_NBT)])],
                  supplies=[(M + 'cookie', 8)]),
     'cleric': dict(slots=[melee(E + 'stone_heavymace', E + 'wood_heavymace'), empty('offhand')],
                    set='field_mail', color='#DDD3AD',
                    # Optional: Runic Skills' curated vanilla list gates drinking a potion at Fortune 4.
-                   functional=[slot('potion', 'utility', [c(M + 'potion', HEALING_NBT)], required=False)],
+                   functional=[slot('spell_focus', 'spell_focus', [ars_focus('Guiding Light',
+                       N + 'glyph_projectile', N + 'glyph_light'), irons_scroll(I + 'heal')], required=False),
+                       slot('potion', 'utility', [c(M + 'potion', HEALING_NBT)], required=False)],
                    supplies=[(M + 'candle', 2)]),
     'druid': dict(slots=[melee(J + 'iron_kama', E + 'wood_guisarme'), empty('offhand')],
                   set='wild_traveler', color='#657A42',
-                  functional=[slot('hoe', 'tool', [c(M + 'stone_hoe')], actions=['MINE', 'USE'])],
+                  functional=[slot('spell_focus', 'spell_focus', [ars_focus('Bountiful Touch',
+                      N + 'glyph_touch', N + 'glyph_harvest'), irons_scroll(I + 'root')], required=False),
+                      slot('hoe', 'tool', [c(M + 'stone_hoe')], actions=['MINE', 'USE'])],
                   supplies=[(M + 'wheat_seeds', 8), (M + 'bone_meal', 4)]),
     'sorcerer': dict(slots=[melee(E + 'wood_stylet'), empty('offhand')], set='traveler', color='#983E38',
+                     functional=[slot('spell_focus', 'spell_focus', [ars_focus('Arcane Bolt',
+                         N + 'glyph_projectile', N + 'glyph_harm'), irons_scroll(I + 'firebolt')], required=False)],
                      supplies=[(M + 'redstone', 8), (M + 'glass_bottle', 4)]),
     'warlock': dict(slots=[melee(E + 'stone_stylet', E + 'wood_stylet'), empty('offhand')], set='traveler',
-                    color='#443153', supplies=[(M + 'bone', 8), (M + 'black_candle', 2)]),
+                    color='#443153', functional=[slot('spell_focus', 'spell_focus', [ars_focus("Patron's Grasp",
+                        N + 'glyph_projectile', N + 'glyph_snare'), irons_scroll(I + 'shadow_slash')], required=False)],
+                    supplies=[(M + 'bone', 8), (M + 'black_candle', 2)]),
     'wizard': dict(slots=[melee(E + 'wood_stylet'), empty('offhand')], set='traveler', color='#354C82',
+                   functional=[slot('spell_focus', 'spell_focus', [irons_focus(I + 'magic_missile'),
+                       ars_focus('Arcane Excavation', N + 'glyph_projectile', N + 'glyph_break')], required=False)],
                    supplies=[(M + 'book', 3), (M + 'lapis_lazuli', 8)]),
     'artificer': dict(slots=[melee(E + 'wood_heavywarhammer'), empty('offhand')], set='padded', color='#8D5C3A',
                       functional=[slot('pickaxe', 'tool', [c(M + 'stone_pickaxe')])],
@@ -222,9 +269,9 @@ UPGRADES = {
     'bard': "Addon `steel_rapier` and coordinated puff-and-slash clothing.",
     'cleric': "Addon `steel_round_mace`.",
     'druid': "A kama or naginata to suit the style; keep real gathering tools.",
-    'sorcerer': "Light clothing and a defensive blade; real magic equipment comes from the spell mod's progression.",
-    'warlock': "Light clothing and a defensive blade; real magic equipment comes from the spell mod's progression.",
-    'wizard': "Light clothing and a defensive blade; real magic equipment comes from the spell mod's progression.",
+    'sorcerer': "Keep the starter focus while earning stronger glyphs, scrolls and spellbooks through the installed magic mod.",
+    'warlock': "Keep the pact-themed starter focus while earning stronger glyphs, scrolls and spellbooks through the installed magic mod.",
+    'wizard': "Upgrade the copper Iron's spellbook or novice Ars book through its native progression, adding capacity and stronger spells.",
     'artificer': "Epic Knights `blacksmith_hammer` (in `runicclasses:artificer_tools`).",
     'paladin': "Addon `steel_war_hammer` with a compatible shield, and earned plate or crusader armour.",
     'classless': "No set path.",
@@ -236,11 +283,25 @@ ARTIFICER_TOOLS = [E + 'wood_heavywarhammer', E + 'blacksmith_hammer']
 DRILL_EXTRA = [E + 'wood_shortsword', E + 'stone_shortsword', A + 'steel_arming_sword_type_xiii',
                J + 'wood_katana', J + 'iron_katana']
 
-PROFILES = {
+EQUIPMENT_PROFILES = {
     'base': {NS_EPIC},
     'addon': {NS_EPIC, NS_ADDON},
     'japanese': {NS_EPIC, NS_JAPANESE},
     'full': {NS_EPIC, NS_ADDON, NS_JAPANESE},
+}
+PROFILES = EQUIPMENT_PROFILES
+MAGIC_PROFILES = {
+    'none': set(),
+    'irons': {NS_IRONS},
+    'ars': {NS_ARS},
+    'irons_ars': {NS_IRONS, NS_ARS},
+}
+
+INSTRUMENT_PROFILES = {
+    'none': set(),
+    'genshin': {NS_GENSHIN},
+    'immersive': {NS_IMMERSIVE_MELODIES},
+    'genshin_immersive': {NS_GENSHIN, NS_IMMERSIVE_MELODIES},
 }
 
 
@@ -271,12 +332,17 @@ def fresh_levels(stats):
     return lambda skill: 8 if skill in stats else 1
 
 
-def expected(doc, profile, stats):
+def expected(doc, present, stats, roles=None, slot_ids=None, exclude_slot_ids=None):
     """The slot -> selected candidate a fresh member gets under the default configuration."""
     level = fresh_levels(stats)
-    present = PROFILES[profile]
     rows = []
     for bundle, s in all_slots(doc):
+        if roles is not None and s['role'] not in roles:
+            continue
+        if slot_ids is not None and s['id'] not in slot_ids:
+            continue
+        if exclude_slot_ids is not None and s['id'] in exclude_slot_ids:
+            continue
         if s['role'] == 'intentionally_empty':
             rows.append({'slot': s['id'], 'bundle': bundle, 'item': None, 'outcome': 'empty'})
             continue
@@ -299,7 +365,8 @@ def expected(doc, profile, stats):
                          'required': s['required']})
         else:
             rows.append({'slot': s['id'], 'bundle': bundle, 'item': chosen['item'], 'count': s['count'],
-                         'outcome': 'selected', 'nbt': chosen.get('nbt'), 'color': s.get('color')})
+                         'outcome': 'selected', 'nbt': chosen.get('nbt'), 'color': s.get('color'),
+                         'ars_spell': chosen.get('ars_spell'), 'irons_spells': chosen.get('irons_spells')})
     # An unresolved required bundle slot suppresses the bundle.
     dead = {r['bundle'] for r in rows if r['bundle'] and r['outcome'] == 'unresolved' and r.get('required')}
     for r in rows:
@@ -350,7 +417,7 @@ def check(docs, supplies_by_class, core):
                 if any(f in item for f in FORBIDDEN_FRAGMENTS):
                     errors.append('%s/%s: %s is an earned upgrade, not a starter item' % (cid, s['id'], item))
                 role_kind = {'melee': 'melee', 'ranged': 'ranged', 'shield': 'shield', 'armor': 'armor',
-                             'tool': 'tool', 'utility': 'utility'}[s['role']]
+                             'tool': 'tool', 'utility': 'utility', 'spell_focus': 'spell_focus'}[s['role']]
                 if info['kind'] != role_kind:
                     errors.append('%s/%s: %s is a %s in a %s slot' % (cid, s['id'], item, info['kind'], s['role']))
                 if s['role'] == 'armor' and info['slot'] != s.get('equipment_slot'):

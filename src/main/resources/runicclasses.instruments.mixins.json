@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.otectus.runicclasses.integration.instruments.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ImmersiveMelodiesNoteBroadcastMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -8,6 +8,8 @@ import com.otectus.runicclasses.data.ClassDataManager;
 import com.otectus.runicclasses.data.ClassDefinition;
 import com.otectus.runicclasses.data.ClassIds;
 import com.otectus.runicclasses.integration.treasurebags.TreasureBagsBridge;
+import com.otectus.runicclasses.equipment.LoadoutManager;
+import com.otectus.runicclasses.equipment.LoadoutResolver;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -69,6 +71,18 @@ final class StarterKits {
         return addon && japanese ? "full" : addon ? "addon" : japanese ? "japanese" : "base";
     }
 
+    static String magicProfile() {
+        boolean irons = ModList.get().isLoaded("irons_spellbooks");
+        boolean ars = ModList.get().isLoaded("ars_nouveau");
+        return irons && ars ? "irons_ars" : irons ? "irons" : ars ? "ars" : "none";
+    }
+
+    static String instrumentProfile() {
+        boolean genshin = ModList.get().isLoaded("genshinstrument");
+        boolean immersive = ModList.get().isLoaded("immersive_melodies");
+        return genshin && immersive ? "genshin_immersive" : genshin ? "genshin" : immersive ? "immersive" : "none";
+    }
+
     /** The thirteen classes and Classless. */
     static List<String> classIds() {
         return new ArrayList<>(expectedFile().getAsJsonObject("manifests").getAsJsonObject(profile()).keySet());
@@ -95,7 +109,18 @@ final class StarterKits {
     static Map<String, Integer> gear(String cid) {
         Map<String, Integer> out = new TreeMap<>();
         JsonArray rows = expectedFile().getAsJsonObject("manifests").getAsJsonObject(profile()).getAsJsonArray(cid);
+        JsonArray focuses = expectedFile().getAsJsonObject("focus_manifests").getAsJsonObject(magicProfile()).getAsJsonArray(cid);
+        JsonArray instruments = expectedFile().getAsJsonObject("instrument_manifests")
+                .getAsJsonObject(instrumentProfile()).getAsJsonArray(cid);
         for (JsonElement e : rows) {
+            JsonObject row = e.getAsJsonObject();
+            if ("selected".equals(row.get("outcome").getAsString())) out.merge(row.get("item").getAsString(), row.get("count").getAsInt(), Integer::sum);
+        }
+        for (JsonElement e : focuses) {
+            JsonObject row = e.getAsJsonObject();
+            if ("selected".equals(row.get("outcome").getAsString())) out.merge(row.get("item").getAsString(), row.get("count").getAsInt(), Integer::sum);
+        }
+        for (JsonElement e : instruments) {
             JsonObject row = e.getAsJsonObject();
             if ("selected".equals(row.get("outcome").getAsString())) out.merge(row.get("item").getAsString(), row.get("count").getAsInt(), Integer::sum);
         }
@@ -139,6 +164,15 @@ final class StarterKits {
         }
         failures.add(cid + " [" + profile() + ", " + (bagRoute(cid) ? "bag" : "items") + "]: " + String.join("; ", diffs)
                 + "; distinguishing items " + distinguishing(cid));
+    }
+
+    /** Command/transfer grants resolve against the opener, who need not have the bag's class Aptitudes. */
+    static void compareForPlayer(String cid, ServerPlayer player, Map<String, Integer> actual, List<String> failures) {
+        Map<String, Integer> wanted = new TreeMap<>(supplies(cid));
+        LoadoutResolver.resolve(LoadoutManager.snapshot().get(ClassIds.id(cid)), player,
+                        LoadoutResolver.Settings.fromConfig(), LoadoutManager.snapshot().revision())
+                .stacks().forEach(stack -> wanted.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), Integer::sum));
+        if (!actual.equals(wanted)) failures.add(cid + " [resolved for " + player.getGameProfile().getName() + "]: got " + actual + ", expected " + wanted);
     }
 
     /** Items in this class's kit that no other class's kit has. */

@@ -94,6 +94,37 @@
       ]
     },
     {
+      "id": "spell_focus",
+      "role": "spell_focus",
+      "count": 1,
+      "required": false,
+      "actions": [
+        "USE",
+        "EQUIP"
+      ],
+      "candidates": [
+        {
+          "item": "ars_nouveau:novice_spell_book",
+          "ars_spell": {
+            "name": "Guiding Light",
+            "recipe": [
+              "ars_nouveau:glyph_projectile",
+              "ars_nouveau:glyph_light"
+            ]
+          }
+        },
+        {
+          "item": "irons_spellbooks:scroll",
+          "irons_spells": [
+            {
+              "id": "irons_spellbooks:heal",
+              "level": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "potion",
       "role": "utility",
       "count": 1,

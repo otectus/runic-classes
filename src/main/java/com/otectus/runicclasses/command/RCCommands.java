@@ -385,7 +385,12 @@ public final class RCCommands {
                 + " from " + snapshot.sources().getOrDefault(id, "?") + ", class data revision " + ClassDataManager.server().revision()
                 + ", useAddon=" + settings.useAddon() + ", useJapaneseArmory=" + settings.useJapaneseArmory());
         lines.add("Installed: " + installed("magistuarmory") + ", " + installed("magistuarmoryaddon") + ", "
-                + installed("epic_knights__japanese_armory") + ", " + installed("treasurebags"));
+                + installed("epic_knights__japanese_armory") + ", " + installed("irons_spellbooks") + ", "
+                + installed("ars_nouveau") + ", " + installed("treasurebags"));
+        if ("bard".equals(id.getPath())) {
+            lines.add("Instrument mods: " + installed("genshinstrument") + ", " + installed("immersive_melodies")
+                    + ", " + installed("effectiveinstruments"));
+        }
         ClassDefinition classDef = ClassDataManager.server().byId(id);
         if (classDef != null && classDef.starterBag() != null) {
             LoadoutValidator.RouteInfo route = LoadoutValidator.route(source.getServer(), classDef);

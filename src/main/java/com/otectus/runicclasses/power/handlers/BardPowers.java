@@ -24,19 +24,28 @@ public final class BardPowers implements ClassModule {
         if (!(hit.melee || hit.projectile || hit.magic)) return;
         ServerPlayer p = hit.member;
         // The dispatcher stamps this hit as combat after the modules run, so this measures the lull before it.
-        if (hit.now - CombatMemory.of(p).lastCombatTick >= Powers.ticks(OPENING_VERSE, "idle_ticks", 200)
-                && Powers.trigger(p, OPENING_VERSE, hit.now, p)) {
-            int duration = Powers.ticks(OPENING_VERSE, "duration_ticks", 80);
-            for (LivingEntity ally : Combat.alliesNear(p, p.position(), Powers.value(OPENING_VERSE, "radius_blocks", 8.0), true)) {
-                ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 0));
-            }
-        }
+        triggerOpeningVerseAfterLull(p, hit.now);
         if (Powers.trigger(p, DISSONANCE, hit.now, hit.target)) {
             int duration = Powers.ticks(DISSONANCE, "duration_ticks", 80);
             for (LivingEntity enemy : Combat.enemiesNear(p, hit.target.position(), Powers.value(DISSONANCE, "radius_blocks", 4.0))) {
                 enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, duration, 0), p);
                 enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 0), p);
             }
+        }
+    }
+
+    /** Alternate opener from a newly started performance; it shares the hit trigger's lull and cooldown. */
+    public static void performanceStarted(ServerPlayer player, long now) {
+        triggerOpeningVerseAfterLull(player, now);
+    }
+
+    private static void triggerOpeningVerseAfterLull(ServerPlayer player, long now) {
+        if (now - CombatMemory.of(player).lastCombatTick < Powers.ticks(OPENING_VERSE, "idle_ticks", 200)
+                || !Powers.trigger(player, OPENING_VERSE, now, player)) return;
+        int duration = Powers.ticks(OPENING_VERSE, "duration_ticks", 80);
+        for (LivingEntity ally : Combat.alliesNear(player, player.position(),
+                Powers.value(OPENING_VERSE, "radius_blocks", 8.0), true)) {
+            ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 0));
         }
     }
 

@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.1.4] - 2026-12-04 - Rewritten class, perk, and power descriptions
+
+- **Class selection screen**: Replaced poetic class lore and generic "Class Perks" / "Class Powers" boilerplate with plain-English class overviews and concrete **Aptitudes & Starter Kit**, **Class Perks**, and **Class Powers** summaries for all thirteen classes and Classless.
+- **Perk and Power tooltips**: Audited all 78 Perks and 39 Powers against their Java handlers for consistent phrasing, standardized `Cooldown: Ns.` formatting, and clarified real behavior (including Monk's `Open Hand` bonus damage and empty off-hand requirements, Fighter's 3s `Battle Rhythm` window, Rogue's `Assassinate` melee/projectile scope, Bard's 1/s `Crescendo` performance beat counter, Sorcerer's 60s `Volatile Blood` window and `Arcane Upwelling` numbers, Warlock's `Patron's Shadow` origin, Artificer's non-armor scope on `Master Infuser`, and Paladin's allied-player scope on `Oathkeeper`).
+- **UI & grammar fixes**: Eliminated `"a Artificer"` phrasing in the Artificer display panel and class-applied chat message (`Class set to %s.`), and tightened the Class Orb tooltip.
+- **Documentation**: Regenerated `docs/classes.md` and `assets/runicclasses/lang/en_us.json` via `tools/generate_classes.py`.
+
+## [0.1.3] - 2026-11-29 - Bard instrument integrations
+
+- **Bard performances across instrument mods** ([`docs/equipment.md#bard-performances`](docs/equipment.md#bard-performances)): Genuine server-observed instrument playback now drives the Bard's performance abilities alongside combat:
+  - **Battle Hymn** stays active while performing on a valid instrument (refreshed by a 30-tick performance window).
+  - **Crescendo** advances on sustained performance beats (throttled to at most one beat every 20 ticks so chords and packet spam cannot rush the party heal).
+  - **Opening Verse** can open a fight when starting a performance after the 10-second combat lull, sharing its cooldown with the hit opener.
+- **Genshin Instruments 5.0**: Observes server-side `NoteSoundPlayedEvent` and `HeldNoteSoundPlayedEvent` (`ATTACK` phase only), verifying `InstrumentOpenProvider` and the held item or placed instrument block entity (within 8 blocks) against the player's `USE` eligibility.
+- **Immersive Melodies 0.8.5**: Supports both sheet playback (held instrument with active playback and non-empty `enabled_tracks`, ticked on the 10-tick cadence) and server-observed free-play (`NoteBroadcastRequest` observed by optional `runicclasses.instruments.mixins.json`, rejecting invalid tone/velocity or unheld instruments).
+- **Effective Instruments 1.6.0**: Enforces broken-instrument gating across Genshin, Immersive Melodies sheet playback, and Immersive Melodies free-play; routes IM free-play notes through EI's note service for durability wear without double-charging Genshin notes; and activates EI's mobile aura state during valid IM sheet or free-play performances.
+- **Vanilla Goat Horn**: Genuine use start (`LivingEntityUseItemEvent.Start` on `InstrumentItem`) drives the same Bard performance state; merely holding an instrument does not.
+- **Bard starter instrument chain & diagnostics**: `starter_loadouts/bard.json` prefers `immersive_melodies:lute`, falls back to `genshinstrument:windsong_lyre`, and ends with a Ponder `minecraft:goat_horn`. `/runicclasses equipment explain bard` reports the loaded instrument mods.
+- **Bard tooltips**: Updated Battle Hymn, Crescendo, and Opening Verse descriptions to reflect instrument performance triggers.
+- **Runic Skills compatibility**: Runic Skills 2.4.2 already leaves `immersive_melodies` and `genshinstrument` instruments ungated for `USE` under default configuration while respecting explicit pack locks, so no Runic Skills 2.4.3 update is required.
+
+## [0.1.2] - 2026-11-29 - Class starter kits
+
+- Five caster kits gain starting spells. With Ars Nouveau, Clerics can light a path, Druids can harvest crops, Sorcerers can fire Arcane Bolt and Warlocks can snare a target. Wizards prefer an Iron’s copper spellbook with level-one Magic Missile and can fall back to an Ars novice book with Projectile + Break. If Ars is absent, the other four caster kits can supply a level-one Iron’s scroll for healing, control or damage.
+- Runecraft RPG’s KubeJS bag generator now keeps the pack’s survival supplies and invokes the matching class equipment entry once in each of its fourteen tables. Previously its higher-priority tables supplied static weapons and skipped the entire outfit. Distribute the regenerated pack overrides alongside the mod update.
+- Runic Classes now requires Runic Skills 2.4.2, the correctly packaged release of the equipment-lock implementation used by these kits.
+
 ## [0.1.1] - 2026-11-27 - Epic Knights starter equipment; starter kits that arrive
 
 - **Starter equipment from the Epic Knights family** ([`docs/equipment.md`](docs/equipment.md)): Epic Knights

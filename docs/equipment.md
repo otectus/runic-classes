@@ -1,13 +1,14 @@
 # Starter equipment
 
-Every class (and Classless) starts with clothing, a weapon or bow, and a few working tools from the
+Each class and Classless draws its outfit and martial equipment from the
 **Epic Knights** family: Epic Knights (required), **Epic Knights: Addon** and **Epic Knights: Japanese
-Armory** (both optional, used automatically when installed). The per-class loadouts, with each fallback
+Armory** (both optional, used automatically when installed). Five caster classes also have optional
+spellbooks or scrolls. The per-class loadouts, with each fallback
 chain and the result for a fresh character, are generated into [`classes.md`](classes.md#starter-equipment)
 from `tools/equipment_catalog.py`.
 
 Tested baselines: Epic Knights 10.15, Addon 2.6, Japanese Armory 1.6.2 (CurseForge files 8931670,
-7667762, 5294116), with Architectury 9.2.14 and Cloth Config 11.1.136, and Runic Skills 2.4.1.
+7667762, 5294116), with Architectury 9.2.14 and Cloth Config 11.1.136, and Runic Skills 2.4.2.
 
 ## How a kit is built
 
@@ -97,7 +98,7 @@ Each slot lists candidates, preferred first. The first one that passes every che
 4. Runic Skills lets this player perform every action the slot lists (`ATTACK`, `USE`, `EQUIP`,
    `MINE`), through its stack-aware silent check. Nothing is exempted and no levels are granted.
 
-The chosen stack is a fresh, ordinary item: dyeable pieces take the class colour, the Bard's goat horn
+The chosen stack is a fresh, ordinary item: dyeable pieces take the class colour, the Bard's fallback goat horn
 carries `instrument: minecraft:ponder_goat_horn`, the Cleric's potion `Potion: minecraft:healing`. No
 attribute, durability or enchantment is changed. Pieces that are not dyeable (the kimono, the straw hat)
 keep their own textures.
@@ -109,6 +110,57 @@ if either cannot be given, neither is.
 When a required role cannot be filled the player is told once a minute ("Your starting outfit is ready,
 but this server's settings kept the Ranger's ranged weapon out of it ..."), the rest of the kit is still
 given, and the log names the slot and every skip reason.
+
+### Bard performances
+
+The Bard receives one portable instrument. With Immersive Melodies installed, try a lute. With
+Genshin Instruments, the next choice is a Windsong Lyre. The final choice is a vanilla goat horn
+with the Ponder call. Runic Skills checks the actual stack in candidate order (`USE` action); under
+Runic Skills 2.4.2's defaults these wooden instruments are ungated for a fresh Bard.
+
+Genuine server-validated performances on any supported instrument (Genshin Instruments 5.0,
+Immersive Melodies 0.8.5, or a vanilla Goat Horn) drive three Bard abilities through a shared
+30-tick performance window:
+
+- **Battle Hymn** stays active on the Bard and nearby allies while performing, just as it does in combat.
+- **Crescendo** advances on sustained performance beats (at most once per 20 ticks, so chords and rapid
+  note spam count as one beat per second) and shares the 10-count party heal with ally hits.
+- **Opening Verse** triggers when beginning a performance after 10 seconds out of combat, sharing its
+  internal cooldown with the combat hit opener.
+
+Server-side validation prevents spoofing and broken-item abuse:
+
+- **Vanilla Goat Horn**: only a genuine use start (`LivingEntityUseItemEvent.Start`) counts; holding a
+  horn never does.
+- **Genshin Instruments**: only `NoteSoundPlayedEvent` and `HeldNoteSoundPlayedEvent` (`ATTACK` phase)
+  from a server-verified `InstrumentOpenProvider` session whose held item or nearby block entity matches
+  the note metadata and passes Runic Skills `USE` eligibility count.
+- **Immersive Melodies**: sheet playback requires a held instrument with active playback (`playing=true`,
+  `start_time <= now`) and at least one enabled track; free-play notes are observed server-side via the
+  optional `NoteBroadcastRequest` mixin while holding an eligible instrument and passing valid MIDI bounds.
+- **Effective Instruments 1.6.0**: when installed, broken instruments (`EIDurability == 0`) are blocked
+  across Genshin, IM sheet playback, and IM free-play; IM free-play notes also consume durability and
+  activate Effective Instruments' mobile aura state alongside sheet playback, while Genshin notes keep
+  Effective Instruments' own single-charge durability path.
+
+### Starting spells
+
+The Wizard’s first choice is Iron’s copper spellbook with level-one Magic Missile. A Wizard starts
+with both Magic and Intelligence and qualifies for the copper book under the default locks. An Ars
+Nouveau novice book with **Arcane Excavation** (Projectile + Break) is the fallback.
+
+Four other classes prefer an Ars Nouveau novice book with a spell in its first slot. When the book is unavailable, each can receive a single level-one Iron’s scroll.
+
+| Class | Ars spell | First use | Iron’s scroll fallback |
+|---|---|---|---|
+| Cleric | Guiding Light · Projectile + Light | Light the path for the party | Heal |
+| Druid | Bountiful Touch · Touch + Harvest | Harvest ripe crops | Root |
+| Sorcerer | Arcane Bolt · Projectile + Harm | Attack from range | Firebolt |
+| Warlock | Patron’s Grasp · Projectile + Snare | Hold an enemy in place | Shadow Slash |
+
+The loadout describes an Ars preset using `ars_spell` (a name and ordered glyph recipe), or an Iron’s
+preset using `irons_spells` (spell IDs and levels). The resolver constructs the item before checking
+the opener’s eligibility. If no focus is available, the rest of the kit still rolls.
 
 ### Under default Runic Skills locks
 
@@ -201,10 +253,22 @@ equipment. To adopt the new kits:
 5. Keep each Treasure Bags type's `lootTable` pointing at the class's table.
 6. Run `/runicclasses equipment explain <class> <player>` to see which pack won each file.
 
-The Ultima pack's external KubeJS and Treasure Bags overrides live outside this repository and were not
-changed or inspected here; they need the steps above. An emptied `starting_inventory` gives nothing, and
-Silent Lib records nothing for it, so new players are not marked as earlier recipients (see "Players from
-before Runic Classes").
+### Runecraft RPG
+
+The pack generates its KubeJS overrides from `tools/treasurebags/catalog/class_kits.py` in the
+instance. Its previous tables omitted the equipment pool for all fourteen classes. The server could
+load all fourteen outfits and still hand out the old static weapons. The startup warning named
+`KubeJS Resource Pack [data]` as the source of each winning loot table.
+
+Keep the pack generator and its generated tables together when distributing the update. The pack
+supplies are 12 oak logs, 16 bread, 8 unlit torches, a firestick, 8 grass bandages, a backpack, an
+atlas, a calendar and a warp scroll, plus the class provisions. The equipment pool supplies armor,
+arms and class tools. Operators can check the loaded pack with `/runicclasses equipment validate`
+and inspect an individual selection with `/runicclasses equipment explain wizard <player>`.
+
+Restart the instance after replacing the mod jar. Unopened bags roll the updated table when opened.
+For a player who already opened an old kit, `/runicclasses bag give <player> <class> force` grants
+a complete replacement, including the survival supplies.
 
 ## Development profiles
 
@@ -213,7 +277,9 @@ selects the equipment mods (`none` drops the required Epic Knights to check Forg
 `-PtreasureBags=true` adds Treasure Bags 1.20.1-1.9.0 and Silent Lib 1.20.1-8.0.0 from `Dependencies/`
 (gitignored, the jars the Ultima pack ships). With it, `-PtreasureBagsDisabledGroups=runicclasses` puts the
 class bag types' group in Treasure Bags' own `disabledGroups`: the mod is installed but no class bag
-can be used. `-PironsSpells=true` adds Iron's Spells 3.16.3 and its dependencies, and `-PrunicRaces=true`
+can be used. `-PironsSpells=true` adds Iron's Spells 3.16.3 and its dependencies,
+`-ParsNouveau=true` adds Ars Nouveau 4.12.7, `-PinstrumentMods=genshin,melodies,effective` adds any
+subset of Genshin Instruments 5.0, Immersive Melodies 0.8.5 and Effective Instruments 1.6.0, and `-PrunicRaces=true`
 adds Runic Races from `libs/` (copy its jar there). The GameTests compare every kit with the manifest
 generated for whichever profile is loaded, through whichever route the server uses. Each run starts from a
 fresh `run/gametest/world`.

@@ -34,7 +34,7 @@ public final class LoadoutParser {
     public static final int MAX_SNBT_LENGTH = 1024;
     public static final int MAX_SNBT_DEPTH = 8;
     private static final Set<String> SLOT_KEYS = Set.of("id", "role", "count", "required", "actions", "equipment_slot", "color", "candidates");
-    private static final Set<String> CANDIDATE_KEYS = Set.of("item", "nbt", "empty");
+    private static final Set<String> CANDIDATE_KEYS = Set.of("item", "nbt", "empty", "ars_spell", "irons_spells");
 
     private LoadoutParser() {}
 
@@ -221,9 +221,69 @@ public final class LoadoutParser {
                 snbt = string(c, "nbt", cpath);
                 nbt = snbt(snbt, cpath + ".nbt");
             }
-            candidates.add(new LoadoutDefinition.Candidate(item, snbt, nbt, false));
+            LoadoutDefinition.ArsSpell arsSpell = c.has("ars_spell") ? arsSpell(c.get("ars_spell"), cpath + ".ars_spell") : null;
+            List<LoadoutDefinition.IronsSpell> ironsSpells = c.has("irons_spells")
+                    ? ironsSpells(c.get("irons_spells"), cpath + ".irons_spells") : List.of();
+            if (arsSpell != null && !ironsSpells.isEmpty()) {
+                throw new LoadoutException(cpath, "a candidate cannot carry both Ars and Iron's presets");
+            }
+            if ((arsSpell != null || !ironsSpells.isEmpty()) && snbt != null) {
+                throw new LoadoutException(cpath, "a magic preset uses its mod's serializer and cannot also provide nbt");
+            }
+            if (arsSpell != null && !"ars_nouveau".equals(item.getNamespace())) {
+                throw new LoadoutException(cpath + ".ars_spell", "requires an ars_nouveau item");
+            }
+            if (!ironsSpells.isEmpty() && !"irons_spellbooks".equals(item.getNamespace())) {
+                throw new LoadoutException(cpath + ".irons_spells", "requires an irons_spellbooks item");
+            }
+            if ((arsSpell != null || !ironsSpells.isEmpty()) && role != LoadoutDefinition.Role.SPELL_FOCUS) {
+                throw new LoadoutException(cpath, "magic presets belong in a spell_focus slot");
+            }
+            candidates.add(new LoadoutDefinition.Candidate(item, snbt, nbt, arsSpell, ironsSpells, false));
+        }
+        if (role == LoadoutDefinition.Role.SPELL_FOCUS
+                && candidates.stream().anyMatch(c -> c.arsSpell() == null && c.ironsSpells().isEmpty())) {
+            throw new LoadoutException(path + ".candidates", "every spell_focus candidate needs an Ars or Iron's preset");
         }
         return new LoadoutDefinition.Slot(id, role, count, required, List.copyOf(actions), equipmentSlot, color, List.copyOf(candidates));
+    }
+
+    private static LoadoutDefinition.ArsSpell arsSpell(JsonElement element, String path) {
+        JsonObject o = object(element, path);
+        for (String key : o.keySet()) if (!Set.of("name", "recipe").contains(key)) throw new LoadoutException(path + "." + key, "unknown field");
+        String name = string(o, "name", path);
+        if (name.isBlank() || name.length() > 64) throw new LoadoutException(path + ".name", "must be 1..64 characters");
+        JsonArray recipe = array(o, "recipe", path);
+        if (recipe.size() < 2 || recipe.size() > 10) throw new LoadoutException(path + ".recipe", "must contain 2..10 glyph ids");
+        List<ResourceLocation> parts = new ArrayList<>();
+        for (int i = 0; i < recipe.size(); i++) {
+            ResourceLocation id = location(primitiveString(recipe.get(i), path + ".recipe[" + i + "]"), path + ".recipe[" + i + "]");
+            if (!"ars_nouveau".equals(id.getNamespace()) || !id.getPath().startsWith("glyph_")) {
+                throw new LoadoutException(path + ".recipe[" + i + "]", "must be an ars_nouveau:glyph_* id");
+            }
+            parts.add(id);
+        }
+        return new LoadoutDefinition.ArsSpell(name, List.copyOf(parts));
+    }
+
+    private static List<LoadoutDefinition.IronsSpell> ironsSpells(JsonElement element, String path) {
+        if (!element.isJsonArray()) throw new LoadoutException(path, "must be an array");
+        JsonArray array = element.getAsJsonArray();
+        if (array.isEmpty() || array.size() > 6) throw new LoadoutException(path, "must contain 1..6 spells");
+        List<LoadoutDefinition.IronsSpell> out = new ArrayList<>();
+        Set<ResourceLocation> seen = new HashSet<>();
+        for (int i = 0; i < array.size(); i++) {
+            String entryPath = path + "[" + i + "]";
+            JsonObject o = object(array.get(i), entryPath);
+            for (String key : o.keySet()) if (!Set.of("id", "level").contains(key)) throw new LoadoutException(entryPath + "." + key, "unknown field");
+            ResourceLocation id = location(string(o, "id", entryPath), entryPath + ".id");
+            if (!"irons_spellbooks".equals(id.getNamespace())) throw new LoadoutException(entryPath + ".id", "must be an irons_spellbooks spell id");
+            if (!seen.add(id)) throw new LoadoutException(entryPath + ".id", id + " is listed twice");
+            int level = integer(o, "level", entryPath);
+            if (level < 1 || level > 10) throw new LoadoutException(entryPath + ".level", "must be 1..10");
+            out.add(new LoadoutDefinition.IronsSpell(id, level));
+        }
+        return List.copyOf(out);
     }
 
     /** Bounded SNBT: length, nesting depth and well-formedness. It only ever becomes the stack's tag. */

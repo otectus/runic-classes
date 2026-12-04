@@ -24,8 +24,9 @@ and `pack.mcmeta`. Never hard-code one elsewhere, this file included.
   `-PequipmentProfile=full|base|addon|japanese|none` (default `full`) and `-PtreasureBags=true` select the
   equipment runtime; the starter-kit tests compare against the manifest generated for the loaded profile,
   through the route the server uses. `-PtreasureBagsDisabledGroups=runicclasses` (Treasure Bags installed,
-  class bag types unavailable), `-PironsSpells=true` and `-PrunicRaces=true` (jar copied into `libs/`) add
-  setups. Each run deletes `run/gametest/world` first (login tests save player data, reload tests write a datapack)
+  class bag types unavailable), `-PironsSpells=true`, `-ParsNouveau=true` and `-PrunicRaces=true` (jar copied into `libs/`) add
+  setups. `-PinstrumentMods=genshin,melodies,effective` adds any subset of the three Bard integrations.
+  Each run deletes `run/gametest/world` first (login tests save player data, reload tests write a datapack)
 
 ## Structure
 ```
@@ -37,7 +38,8 @@ registry/      RCPerks / RCPowers register into Runic Skills' registries; RCItem
 kit/           KitDispatcher routes Forge events to the acting player's class modules; shared combat helpers
 perk/handlers/ power/handlers/   one module per class, implementing kit/ClassModule
 equipment/     starter loadouts (parser, manager, resolver, validator); loot/ the class_equipment loot entry
-integration/   runicskills (hook installer), irons (typed half loaded by name only), treasurebags (reflection)
+integration/   runicskills (hook installer), ars and irons (optional typed APIs), instruments (Genshin,
+               Immersive Melodies + optional mixin, Effective Instruments), treasurebags (reflection)
 client/        packet handlers, Skills-screen class badge; common code reaches it only through DistExecutor
 ```
 
@@ -45,7 +47,8 @@ client/        packet handlers, Skills-screen class badge; common code reaches i
 - Runic Skills (`runicskills_version`, mandatory) - hard-wired through its 2.4.0 hooks (`SkillCapHooks`,
   `ContentGateHooks`, `ProgressionHooks.levelUpDiscount`, `RespecEvent`); Runic Skills must never import this mod
 - Origins Forge (mandatory) - the class is the `runicclasses:class` layer, order 20
-- Iron's Spells (optional, compile-only) - only `integration/irons` names its types; every caster effect has a vanilla fallback
+- Iron's Spells and Ars Nouveau are optional at runtime. Their native starter-item serializers live in
+  `integration/irons` and `integration/ars`. Each bridge loads only when its mod is installed.
 - Treasure Bags (optional, no compile dependency) - the starter bag is a bag when present, plain items otherwise
 - Epic Knights (mandatory, runtime only; Addon and Japanese Armory optional) - starter equipment, resolved
   from the registry and tags, never imported (docs/equipment.md); dev runtime via `-PequipmentProfile`
@@ -55,7 +58,9 @@ client/        packet handlers, Skills-screen class badge; common code reaches i
 - Config: `ForgeConfigSpec` SERVER (behaviour switches, synced to clients) and COMMON (`debugLogging`); per-class
   numbers live only in `data/runicclasses/classes/*.json`, class Power tuning in Runic Skills' power overrides
 - Class Perk/Power paths must stay globally unique (`cls_<class>_<slug>`): Runic Skills keys caches by path
-- No mixins, no access transformers. Private vanilla fields go through `ObfuscationReflectionHelper` with SRG names
+- Immersive Melodies free-play is observed with an optional mixin (`runicclasses.instruments.mixins.json`)
+  on its native `NoteBroadcastRequest` handler. Private vanilla fields go through
+  `ObfuscationReflectionHelper` with SRG names.
 - A capability provider's `invalidate` installs a fresh `LazyOptional` before killing the old one:
   `PlayerList.respawn` removes the old body (invalidating its caps) before `PlayerEvent.Clone` copies them
 - A starter kit is recorded as given only after a successful `StarterBagService.deliver` (the legacy rule

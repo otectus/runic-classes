@@ -89,6 +89,37 @@
           "item": "magistuarmory:gambeson_boots"
         }
       ]
+    },
+    {
+      "id": "spell_focus",
+      "role": "spell_focus",
+      "count": 1,
+      "required": false,
+      "actions": [
+        "USE",
+        "EQUIP"
+      ],
+      "candidates": [
+        {
+          "item": "irons_spellbooks:copper_spell_book",
+          "irons_spells": [
+            {
+              "id": "irons_spellbooks:magic_missile",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "item": "ars_nouveau:novice_spell_book",
+          "ars_spell": {
+            "name": "Arcane Excavation",
+            "recipe": [
+              "ars_nouveau:glyph_projectile",
+              "ars_nouveau:glyph_break"
+            ]
+          }
+        }
+      ]
     }
   ],
   "bundles": []

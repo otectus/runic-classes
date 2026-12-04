@@ -75,6 +75,7 @@ public class KitDataReloadGameTest {
         ServerPlayer other;
         Map<String, Integer> memberKit;
         Map<String, Integer> otherKit;
+        Map<String, Integer> owedBefore;
     }
 
     @GameTest(template = EMPTY, batch = "kit_data_reload", timeoutTicks = 6000)
@@ -134,6 +135,7 @@ public class KitDataReloadGameTest {
             expect(!StarterBagService.silentLibFlag(run.owed), "an empty starting_inventory gives nothing, so Silent Lib records nothing");
         }
         Map<String, Integer> before = held(run.owed);
+        run.owedBefore = before;
         TestPlayers.completeOtherLayers(run.owed);
         int failed = StarterBagService.failedAttempts();
         TestPlayers.chooseViaOrigins(run.owed, "ranger");
@@ -198,7 +200,7 @@ public class KitDataReloadGameTest {
         long told = TestPlayers.chatWith(run.owed, "message.runicclasses.bag.granted") + TestPlayers.chatWith(run.owed, "message.runicclasses.kit.granted");
         expect(told == 1, "the player is told once, was told " + told + " time(s)");
         Map<String, Integer> want = spectral(StarterKits.kit("ranger"));
-        Map<String, Integer> got = openedSince(run.owed, Map.of());
+        Map<String, Integer> got = openedSince(run.owed, run.owedBefore);
         expect(got.equals(want), "the owed kit uses the corrected data: got " + got + ", expected " + want);
         Map<String, Integer> kept = held(run.owed);
         for (int i = 0; i < 5; i++) TestPlayers.periodicPass(run.owed);

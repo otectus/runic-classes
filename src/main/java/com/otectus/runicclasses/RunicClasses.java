@@ -6,7 +6,9 @@ import com.otectus.runicclasses.config.RCCommonConfig;
 import com.otectus.runicclasses.config.RCServerConfig;
 import com.otectus.runicclasses.data.ClassIds;
 import com.otectus.runicclasses.event.ClassLifecycleHandler;
+import com.otectus.runicclasses.equipment.StarterMagicItems;
 import com.otectus.runicclasses.integration.irons.IronsSpellsBridge;
+import com.otectus.runicclasses.integration.instruments.InstrumentIntegration;
 import com.otectus.runicclasses.integration.runicskills.RunicSkillsHooksInstaller;
 import com.otectus.runicclasses.kit.KitDispatcher;
 import com.otectus.runicclasses.kit.Kits;
@@ -66,6 +68,8 @@ public final class RunicClasses {
         forge.register(KitDispatcher.class);
         forge.addListener(RCCommands::register);
         IronsSpellsBridge.init();
+        InstrumentIntegration.init();
+        StarterMagicItems.init();
 
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.otectus.runicclasses.client.RCClient.init(modBus));
     }

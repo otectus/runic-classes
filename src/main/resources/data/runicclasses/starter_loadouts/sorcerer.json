@@ -89,6 +89,37 @@
           "item": "magistuarmory:gambeson_boots"
         }
       ]
+    },
+    {
+      "id": "spell_focus",
+      "role": "spell_focus",
+      "count": 1,
+      "required": false,
+      "actions": [
+        "USE",
+        "EQUIP"
+      ],
+      "candidates": [
+        {
+          "item": "ars_nouveau:novice_spell_book",
+          "ars_spell": {
+            "name": "Arcane Bolt",
+            "recipe": [
+              "ars_nouveau:glyph_projectile",
+              "ars_nouveau:glyph_harm"
+            ]
+          }
+        },
+        {
+          "item": "irons_spellbooks:scroll",
+          "irons_spells": [
+            {
+              "id": "irons_spellbooks:firebolt",
+              "level": 1
+            }
+          ]
+        }
+      ]
     }
   ],
   "bundles": []

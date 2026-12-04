@@ -63,6 +63,11 @@ public final class LoadoutValidator {
                         continue;
                     }
                     ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(c.item()));
+                    String magicProblem = StarterMagicItems.initialize(stack, c);
+                    if (magicProblem != null) {
+                        unavailable.add(where + ": " + magicProblem);
+                        continue;
+                    }
                     String misfit = LoadoutResolver.fit(def, slot, stack);
                     if (misfit != null) unavailable.add(where + ": does not fit the " + slot.role().key() + " slot: " + misfit);
                 }

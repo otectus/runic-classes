@@ -12,6 +12,7 @@ import com.otectus.runicclasses.equipment.LoadoutDefinition;
 import com.otectus.runicclasses.equipment.LoadoutManager;
 import com.otectus.runicclasses.equipment.LoadoutParser;
 import com.otectus.runicclasses.equipment.LoadoutResolver;
+import com.otectus.runicclasses.equipment.StarterMagicItems;
 import com.otectus.runicclasses.equipment.LoadoutValidator;
 import com.otectus.runicclasses.equipment.ResolvedLoadout;
 import com.otectus.runicclasses.state.ClassState;
@@ -29,7 +30,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -80,6 +80,18 @@ public class StarterEquipmentGameTest {
         return addon && japanese ? "full" : addon ? "addon" : japanese ? "japanese" : "base";
     }
 
+    static String magicProfile() {
+        boolean irons = ModList.get().isLoaded("irons_spellbooks");
+        boolean ars = ModList.get().isLoaded("ars_nouveau");
+        return irons && ars ? "irons_ars" : irons ? "irons" : ars ? "ars" : "none";
+    }
+
+    static String instrumentProfile() {
+        boolean genshin = ModList.get().isLoaded("genshinstrument");
+        boolean immersive = ModList.get().isLoaded("immersive_melodies");
+        return genshin && immersive ? "genshin_immersive" : genshin ? "genshin" : immersive ? "immersive" : "none";
+    }
+
     private static List<ItemStack> everything(ServerPlayer player) {
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack s : player.getInventory().items) if (!s.isEmpty()) out.add(s);
@@ -125,7 +137,11 @@ public class StarterEquipmentGameTest {
     }
 
     private static JsonArray rows(JsonObject file, String cid, String profile) {
-        return file.getAsJsonObject("manifests").getAsJsonObject(profile).getAsJsonArray(cid);
+        JsonArray rows = file.getAsJsonObject("manifests").getAsJsonObject(profile).getAsJsonArray(cid).deepCopy();
+        for (JsonElement focus : file.getAsJsonObject("focus_manifests").getAsJsonObject(magicProfile()).getAsJsonArray(cid)) rows.add(focus);
+        for (JsonElement instrument : file.getAsJsonObject("instrument_manifests")
+                .getAsJsonObject(instrumentProfile()).getAsJsonArray(cid)) rows.add(instrument);
+        return rows;
     }
 
     private static ServerPlayer member(GameTestHelper helper, String name, String cid) {
@@ -140,7 +156,7 @@ public class StarterEquipmentGameTest {
 
     /**
      * All fourteen first grants: exact item ids and counts (supplies included), the dye on every dyeable
-     * piece, the horn's instrument, and the one-time flags. With Treasure Bags the grant is a bag that
+     * piece, functional item data, and the one-time flags. With Treasure Bags the grant is a bag that
      * is then opened, so this is the wrapped route; without it, the direct route.
      */
     @GameTest(template = EMPTY, timeoutTicks = 200)
@@ -185,12 +201,68 @@ public class StarterEquipmentGameTest {
                         failures.add(cid + ": bad expected nbt " + ex);
                     }
                 }
+                if ((row.has("ars_spell") && !row.get("ars_spell").isJsonNull())
+                        || (row.has("irons_spells") && !row.get("irons_spells").isJsonNull())) {
+                    LoadoutDefinition.Candidate candidate = LoadoutManager.snapshot().get(ClassIds.id(cid)).allSlots().stream()
+                            .filter(slot -> slot.id().equals(row.get("slot").getAsString()))
+                            .flatMap(slot -> slot.candidates().stream())
+                            .filter(c -> c.item() != null && c.item().toString().equals(row.get("item").getAsString()))
+                            .findFirst().orElseThrow();
+                    String presetProblem = StarterMagicItems.verify(stack, candidate);
+                    if (presetProblem != null) failures.add(cid + ": " + row.get("item").getAsString() + " " + presetProblem);
+                }
             }
             // Re-picking never grants again.
             int bread = actual.getOrDefault("minecraft:bread", 0);
             TestPlayers.choose(player, "classless".equals(cid) ? "wizard" : "classless");
             TestPlayers.choose(player, cid);
             if (counts(everything(player)).getOrDefault("minecraft:bread", 0) != bread) failures.add(cid + ": a re-pick granted again");
+        }
+        expect(failures.isEmpty(), String.join("\n", failures));
+        helper.succeed();
+    }
+
+    /**
+     * Each authored Iron's fallback is more than the right item and NBT: a fresh member's real
+     * native cast entry point must pass Iron's checks and Runic Skills' SpellPreCastEvent gate.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void everyIronsStarterSpellPassesItsDayOneCastGate(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("irons_spellbooks")) {
+            helper.succeed();
+            return;
+        }
+        List<String> failures = new ArrayList<>();
+        for (String cid : List.of("cleric", "druid", "sorcerer", "warlock", "wizard")) {
+            ServerPlayer player = member(helper, "cast_" + cid, cid);
+            LoadoutDefinition def = LoadoutManager.snapshot().get(ClassIds.id(cid));
+            LoadoutDefinition.Candidate candidate = def.allSlots().stream()
+                    .flatMap(slot -> slot.candidates().stream())
+                    .filter(c -> !c.ironsSpells().isEmpty())
+                    .findFirst().orElse(null);
+            if (candidate == null || candidate.item() == null) {
+                failures.add(cid + ": no authored Iron's starter preset");
+                continue;
+            }
+            ItemStack focus = new ItemStack(BuiltInRegistries.ITEM.get(candidate.item()));
+            String initialization = StarterMagicItems.initialize(focus, candidate);
+            if (initialization != null) {
+                failures.add(cid + ": " + initialization);
+                continue;
+            }
+            net.minecraft.world.entity.monster.Zombie target = null;
+            if ("druid".equals(cid)) {
+                // Root's own pre-cast condition requires a living target; face one so this test
+                // isolates day-one affordability and Runic Skills' actual SpellPreCastEvent gate.
+                target = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(1, 2, 4));
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+            }
+            try {
+                String casting = com.otectus.runicclasses.gametest.integration.irons.IronsDayOneCast.verify(player, focus);
+                if (casting != null) failures.add(cid + ": " + casting);
+            } finally {
+                if (target != null) target.discard();
+            }
         }
         expect(failures.isEmpty(), String.join("\n", failures));
         helper.succeed();
@@ -305,8 +377,8 @@ public class StarterEquipmentGameTest {
                 expect(b.get(i).getTag() == null || !b.get(i).getTag().contains("runicclasses_test"), "tags are not shared");
             }
         }
-        ItemStack horn = one.stacks().stream().filter(s -> s.is(Items.GOAT_HORN)).findFirst().orElse(ItemStack.EMPTY);
-        expect(horn.isEmpty() || !horn.getTag().contains("runicclasses_test"), "the prototype was not mutated");
+        expect(one.stacks().stream().noneMatch(s -> s.getTag() != null && s.getTag().contains("runicclasses_test")),
+                "the prototypes were not mutated");
         expect(counts(everything(player)).equals(before) && state.starterBagGranted == granted, "resolution changed nothing");
         helper.succeed();
     }
@@ -329,6 +401,10 @@ public class StarterEquipmentGameTest {
         cases.put("{\"schema_version\":1,\"class\":\"runicclasses:fighter\",\"slots\":[" + slot.replace("magistuarmory:wood_shortsword", "minecraft:air") + "]}", "air");
         cases.put("{\"schema_version\":1,\"class\":\"runicclasses:fighter\",\"slots\":[],\"bundles\":[{\"id\":\"ranged\",\"slots\":[]}]}", "bundles[0].slots");
         cases.put("{\"schema_version\":1,\"class\":\"runicclasses:fighter\",\"slots\":[" + slot.replace("[\"ATTACK\"]", "[\"USE\"]") + "]}", "must check ATTACK");
+        String focus = "{\"id\":\"focus\",\"role\":\"spell_focus\",\"count\":1,\"required\":false,\"actions\":[\"USE\",\"EQUIP\"],\"candidates\":[{\"item\":\"minecraft:stick\"}]}";
+        cases.put("{\"schema_version\":1,\"class\":\"runicclasses:fighter\",\"slots\":[" + focus + "]}", "needs an Ars or Iron's preset");
+        cases.put("{\"schema_version\":1,\"class\":\"runicclasses:fighter\",\"slots\":[" + focus.replace("{\"item\":\"minecraft:stick\"}",
+                "{\"item\":\"minecraft:stick\",\"ars_spell\":{\"name\":\"x\",\"recipe\":[\"ars_nouveau:glyph_projectile\",\"ars_nouveau:glyph_harm\"]}}") + "]}", "requires an ars_nouveau item");
         List<String> failures = new ArrayList<>();
         for (Map.Entry<String, String> c : cases.entrySet()) {
             try {

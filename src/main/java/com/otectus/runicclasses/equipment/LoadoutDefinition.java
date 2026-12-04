@@ -26,7 +26,7 @@ public record LoadoutDefinition(ResourceLocation classId, Set<Constraint> constr
     public static final int SCHEMA_VERSION = 1;
 
     public enum Role {
-        MELEE, RANGED, SHIELD, ARMOR, TOOL, UTILITY, INTENTIONALLY_EMPTY;
+        MELEE, RANGED, SHIELD, ARMOR, TOOL, UTILITY, SPELL_FOCUS, INTENTIONALLY_EMPTY;
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -37,6 +37,7 @@ public record LoadoutDefinition(ResourceLocation classId, Set<Constraint> constr
             return switch (this) {
                 case MELEE -> List.of(LockAction.ATTACK);
                 case RANGED, UTILITY -> List.of(LockAction.USE);
+                case SPELL_FOCUS -> List.of(LockAction.USE, LockAction.EQUIP);
                 case SHIELD -> List.of(LockAction.USE, LockAction.EQUIP);
                 case ARMOR -> List.of(LockAction.EQUIP);
                 case TOOL -> List.of(LockAction.MINE);
@@ -58,10 +59,15 @@ public record LoadoutDefinition(ResourceLocation classId, Set<Constraint> constr
      * One authored option. Either an item (with optional functional SNBT, kept as text and parsed again
      * into a fresh tag for each stack) or the explicit bare-hands outcome.
      */
-    public record Candidate(@Nullable ResourceLocation item, @Nullable String snbt, @Nullable CompoundTag nbt, boolean empty) {
+    public record ArsSpell(String name, List<ResourceLocation> recipe) {}
+
+    public record IronsSpell(ResourceLocation id, int level) {}
+
+    public record Candidate(@Nullable ResourceLocation item, @Nullable String snbt, @Nullable CompoundTag nbt,
+                            @Nullable ArsSpell arsSpell, List<IronsSpell> ironsSpells, boolean empty) {
 
         public static Candidate bareHands() {
-            return new Candidate(null, null, null, true);
+            return new Candidate(null, null, null, null, List.of(), true);
         }
 
         /** A fresh copy of the functional tag, never the parsed instance. */
@@ -71,7 +77,10 @@ public record LoadoutDefinition(ResourceLocation classId, Set<Constraint> constr
         }
 
         public String describe() {
-            return empty ? "bare hands" : item + (snbt == null ? "" : " " + snbt);
+            if (empty) return "bare hands";
+            if (arsSpell != null) return item + " (Ars spell " + arsSpell.name() + ": " + arsSpell.recipe() + ")";
+            if (!ironsSpells.isEmpty()) return item + " (Iron's spells " + ironsSpells + ")";
+            return item + (snbt == null ? "" : " " + snbt);
         }
     }
 

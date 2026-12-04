@@ -121,6 +121,8 @@ public final class LoadoutResolver {
 
         CompoundTag functional = candidate.nbtCopy();
         if (functional != null) stack.getOrCreateTag().merge(functional);
+        String magicProblem = StarterMagicItems.initialize(stack, candidate);
+        if (magicProblem != null) return Attempt.skip(magicProblem);
         String note = "";
         if (slot.color() != null) {
             if (item instanceof DyeableLeatherItem dyeable) dyeable.setColor(stack, slot.color());

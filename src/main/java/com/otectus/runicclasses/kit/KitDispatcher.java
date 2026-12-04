@@ -1,6 +1,7 @@
 package com.otectus.runicclasses.kit;
 
 import com.otectus.runicclasses.RunicClasses;
+import com.otectus.runicclasses.integration.instruments.InstrumentIntegration;
 import com.otectus.runicclasses.registry.RCEffects;
 import com.otectus.runicclasses.service.ClassHelper;
 import com.otectus.runicskills.common.combat.DamageContext;
@@ -327,6 +328,12 @@ public final class KitDispatcher {
     }
 
     @SubscribeEvent
+    public static void onUseStarted(LivingEntityUseItemEvent.Start event) {
+        ServerPlayer member = member(event.getEntity());
+        if (member != null) InstrumentIntegration.itemUseStarted(member, event.getItem());
+    }
+
+    @SubscribeEvent
     public static void onFall(LivingFallEvent event) {
         ServerPlayer member = member(event.getEntity());
         if (member == null) return;
@@ -383,6 +390,7 @@ public final class KitDispatcher {
         long now = player.level().getGameTime();
         PerkAttributes.refresh(player);
         if (member(player) == null) return;
+        InstrumentIntegration.periodicTick(player, now);
         // Movement, sampled at this cadence, for the stand-still Perks (Stillness, Rooted).
         CombatMemory memory = CombatMemory.of(player);
         net.minecraft.world.phys.Vec3 pos = player.position();

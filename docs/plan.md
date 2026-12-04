@@ -6,7 +6,7 @@ Every claim about sibling projects below was read from source on this date. Path
 Later changes: the starter equipment was reworked around Epic Knights on 2026-11-17 ([`equipment.md`](equipment.md));
 the sections it supersedes say so where they stand. In 0.1.1 (2026-11-27) the kit's delivery, its one-time
 record and the legacy rule were reworked as well (`equipment.md`, "Delivery and the one-time grant"); §2.4 and
-§2.9 say where.
+§2.9 say where. Version 0.1.2 adds optional magic equipment and updates the Runecraft RPG bag overrides. Version 0.1.3 adds full Bard instrument integration for Effective Instruments, Genshin Instruments, and Immersive Melodies ([`equipment.md`](equipment.md#bard-performances)). See [starter equipment](equipment.md) for the current kits.
 
 Owner-confirmed requirements are treated as fixed and are restated in §2.0. Anything the code could not settle is an **open question** (collected in §7, referenced inline as `OQ-n`).
 

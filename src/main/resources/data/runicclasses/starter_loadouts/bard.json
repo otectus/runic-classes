@@ -100,7 +100,7 @@
       ]
     },
     {
-      "id": "horn",
+      "id": "instrument",
       "role": "utility",
       "count": 1,
       "required": true,
@@ -108,6 +108,12 @@
         "USE"
       ],
       "candidates": [
+        {
+          "item": "immersive_melodies:lute"
+        },
+        {
+          "item": "genshinstrument:windsong_lyre"
+        },
         {
           "item": "minecraft:goat_horn",
           "nbt": "{instrument:\"minecraft:ponder_goat_horn\"}"

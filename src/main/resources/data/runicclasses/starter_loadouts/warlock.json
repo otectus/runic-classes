@@ -92,6 +92,37 @@
           "item": "magistuarmory:gambeson_boots"
         }
       ]
+    },
+    {
+      "id": "spell_focus",
+      "role": "spell_focus",
+      "count": 1,
+      "required": false,
+      "actions": [
+        "USE",
+        "EQUIP"
+      ],
+      "candidates": [
+        {
+          "item": "ars_nouveau:novice_spell_book",
+          "ars_spell": {
+            "name": "Patron's Grasp",
+            "recipe": [
+              "ars_nouveau:glyph_projectile",
+              "ars_nouveau:glyph_snare"
+            ]
+          }
+        },
+        {
+          "item": "irons_spellbooks:scroll",
+          "irons_spells": [
+            {
+              "id": "irons_spellbooks:shadow_slash",
+              "level": 1
+            }
+          ]
+        }
+      ]
     }
   ],
   "bundles": []

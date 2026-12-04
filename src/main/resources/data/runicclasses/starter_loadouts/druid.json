@@ -97,6 +97,37 @@
       ]
     },
     {
+      "id": "spell_focus",
+      "role": "spell_focus",
+      "count": 1,
+      "required": false,
+      "actions": [
+        "USE",
+        "EQUIP"
+      ],
+      "candidates": [
+        {
+          "item": "ars_nouveau:novice_spell_book",
+          "ars_spell": {
+            "name": "Bountiful Touch",
+            "recipe": [
+              "ars_nouveau:glyph_touch",
+              "ars_nouveau:glyph_harvest"
+            ]
+          }
+        },
+        {
+          "item": "irons_spellbooks:scroll",
+          "irons_spells": [
+            {
+              "id": "irons_spellbooks:root",
+              "level": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "hoe",
       "role": "tool",
       "count": 1,

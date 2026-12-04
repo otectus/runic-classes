@@ -1,6 +1,7 @@
 package com.otectus.runicclasses.perk.handlers;
 
 import com.otectus.runicclasses.kit.ClassModule;
+import com.otectus.runicclasses.kit.BardPerformance;
 import com.otectus.runicclasses.kit.Combat;
 import com.otectus.runicclasses.kit.CombatMemory;
 import com.otectus.runicclasses.kit.EffectDurations;
@@ -63,7 +64,8 @@ public final class BardPerks implements ClassModule {
 
     @Override
     public void tick(ServerPlayer member, long now) {
-        if (!Perks.on(member, BATTLE_HYMN) || !Combat.inCombat(member, now)) return;
+        if (!Perks.on(member, BATTLE_HYMN)
+                || (!Combat.inCombat(member, now) && !BardPerformance.active(member, now))) return;
         for (LivingEntity ally : Combat.alliesNear(member, member.position(), Perks.v(BATTLE_HYMN, 0), true)) {
             ally.addEffect(new MobEffectInstance(RCEffects.BATTLE_HYMN.get(), 40, 0, true, false, true));
         }
@@ -80,6 +82,15 @@ public final class BardPerks implements ClassModule {
     @Override
     public void allyHit(ServerPlayer member, LivingEntity ally, Hit hit) {
         if (!Perks.on(member, CRESCENDO) || ally.distanceTo(member) > Perks.v(CRESCENDO, 0)) return;
+        contributeCrescendo(member);
+    }
+
+    /** A validated performance beat shares the existing hit counter and the existing Perk gate. */
+    public static void performanceBeat(ServerPlayer member) {
+        if (Perks.on(member, CRESCENDO)) contributeCrescendo(member);
+    }
+
+    private static void contributeCrescendo(ServerPlayer member) {
         CombatMemory memory = CombatMemory.of(member);
         if (memory.increment("crescendo") < 10) return;
         memory.reset("crescendo");

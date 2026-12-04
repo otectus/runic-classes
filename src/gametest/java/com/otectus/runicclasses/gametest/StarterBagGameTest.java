@@ -216,13 +216,13 @@ public class StarterBagGameTest {
             List<String> failures = new ArrayList<>();
             Map<String, Integer> before = held(player);
             TestPlayers.completeOtherLayers(player);
-            // Before any class: the Wizard kit, whose every piece is ungated, so it is the same for anyone.
+            // Before any class: optional focus candidates resolve against this opener's actual Aptitudes.
             StarterKits.Ran give = StarterKits.run(server, "runicclasses bag give op_path wizard");
             expect(give.result() == 1 && give.keys().contains("commands.runicclasses.bag.success"), "bag give: " + give);
             ClassState state = RCCapabilities.get(player);
             expect(state.starterBagGranted && "runicclasses:wizard".equals(state.starterBagClass) && state.pendingBagClass.isEmpty(),
                     "the command records the grant like a first choice");
-            StarterKits.compare("wizard", receive(player, before, "wizard", failures), failures);
+            StarterKits.compareForPlayer("wizard", player, receive(player, before, "wizard", failures), failures);
 
             Map<String, Integer> afterGive = held(player);
             TestPlayers.chooseViaOrigins(player, "ranger");

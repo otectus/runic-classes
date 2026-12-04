@@ -33,6 +33,7 @@ minecraft {
     runs {
         configureEach {
             workingDirectory project.file('run')
+            args '--mixin.config', 'runicclasses.instruments.mixins.json'
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
             // Runic Skills, Origins and Apoli ship SRG refmaps; remap them for the Mojang-mapped dev runtime.
@@ -113,13 +114,29 @@ def disabledBagGroups = (findProperty('treasureBagsDisabledGroups') ?: '').toStr
         .collect { it.trim() }.findAll { !it.isEmpty() }
 //   -PironsSpells=true    adds Iron's Spells 3.16.3 and its mandatory dependencies (the caster branches)
 def withIrons = (findProperty('ironsSpells') ?: 'false').toString().toBoolean()
+def withArs = (findProperty('arsNouveau') ?: 'false').toString().toBoolean()
 //   -PrunicRaces=true     adds Runic Races (heritage and race layers before the class layer) from
 //                         libs/runic_races-<runicraces_test_version>.jar, copied from ../runic-races/build/libs
 def withRunicRaces = (findProperty('runicRaces') ?: 'false').toString().toBoolean()
+// A comma-separated set lets GameTests exercise each provider independently and together.
+def instrumentCoordinates = [
+    genshin: "curse.maven:genshin-instruments-848761:${genshinstruments_file}",
+    melodies: "curse.maven:immersive-melodies-904471:${immersive_melodies_file}",
+    effective: "curse.maven:effective-instruments-1466704:${effectiveinstruments_file}"
+]
+def instrumentMods = (findProperty('instrumentMods') ?: '').toString().tokenize(',').collect { it.trim() }
+if (!instrumentCoordinates.keySet().containsAll(instrumentMods)) {
+    throw new GradleException("instrumentMods accepts genshin, melodies and effective; got ${instrumentMods}")
+}
+
 logger.lifecycle("Runic Classes runtime profile: equipment=${equipmentProfile}, treasureBags=${withTreasureBags}"
-        + (disabledBagGroups ? " (disabled groups ${disabledBagGroups})" : '') + ", ironsSpells=${withIrons}, runicRaces=${withRunicRaces}")
+        + (disabledBagGroups ? " (disabled groups ${disabledBagGroups})" : '') + ", ironsSpells=${withIrons}, arsNouveau=${withArs}, runicRaces=${withRunicRaces}, instruments=${instrumentMods}")
 
 dependencies {
+    instrumentCoordinates.each { name, coordinate ->
+        compileOnly fg.deobf(coordinate)
+        if (name in instrumentMods) runtimeOnly fg.deobf(coordinate)
+    }
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
     // Runic Skills 2.4.0+ carries the hooks this mod installs. libs/ is filled by tools/sync_runicskills_lib.py.
@@ -147,6 +164,16 @@ dependencies {
         runtimeOnly fg.deobf('curse.maven:irons-spells-n-spellbooks-855414:8680180')
         runtimeOnly fg.deobf('maven.modrinth:irons-lib:1.20.1-2.1.0')
         runtimeOnly fg.deobf('dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20')
+    }
+    compileOnly fg.deobf('curse.maven:ars-nouveau-401955:6688854')
+    // Native book types implement the Curios and GeckoLib interfaces.
+    compileOnly fg.deobf('maven.modrinth:geckolib:aC5KMoNg')
+    compileOnly fg.deobf('maven.modrinth:curios:5.14.1+1.20.1')
+    if (withArs) {
+        runtimeOnly fg.deobf('curse.maven:ars-nouveau-401955:6688854')
+        runtimeOnly fg.deobf('maven.modrinth:patchouli:1.20.1-85-forge')
+    }
+    if (withIrons || withArs) {
         runtimeOnly fg.deobf('maven.modrinth:geckolib:aC5KMoNg')
         runtimeOnly fg.deobf('maven.modrinth:curios:5.14.1+1.20.1')
     }
@@ -192,6 +219,7 @@ tasks.named('processResources', ProcessResources).configure {
 tasks.named('jar', Jar).configure {
     manifest {
         attributes([
+                'MixinConfigs'            : 'runicclasses.instruments.mixins.json',
                 'Specification-Title'     : mod_id,
                 'Specification-Vendor'    : mod_authors,
                 'Specification-Version'   : '1',

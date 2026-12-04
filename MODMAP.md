@@ -26,13 +26,16 @@ com.otectus.runicclasses.client                      3 files
 com.otectus.runicclasses.command                     1 file
 com.otectus.runicclasses.config                      2 files
 com.otectus.runicclasses.data                        7 files
-com.otectus.runicclasses.equipment                   10 files
+com.otectus.runicclasses.equipment                   11 files
 com.otectus.runicclasses.event                       1 file
-com.otectus.runicclasses.integration.irons           2 files
+com.otectus.runicclasses.integration.ars             1 file
+com.otectus.runicclasses.integration.instruments     4 files
+com.otectus.runicclasses.integration.instruments.mixin 1 file
+com.otectus.runicclasses.integration.irons           3 files
 com.otectus.runicclasses.integration.runicskills     1 file
 com.otectus.runicclasses.integration.treasurebags    1 file
 com.otectus.runicclasses.item                        1 file
-com.otectus.runicclasses.kit                         14 files
+com.otectus.runicclasses.kit                         15 files
 com.otectus.runicclasses.loot                        1 file
 com.otectus.runicclasses.network                     3 files
 com.otectus.runicclasses.perk.handlers               13 files
@@ -90,11 +93,13 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 
 
+
+
 ## Current focus
 
-0.1.1: Epic Knights starter equipment and the starter-kit delivery rework (docs/equipment.md), on
-Runic Skills 2.4.1. Not yet installed in the Ultima instance, which still runs 0.1.0; Ultima's own bag
-overrides still need the migration in docs/equipment.md.
+0.1.3 adds full Bard instrument integration for Effective Instruments 1.6.0, Genshin Instruments 5.0,
+and Immersive Melodies 0.8.5 (including sheet playback, server-observed free play, and broken-instrument
+gating), alongside the 0.1.2 optional caster starter equipment. See [Bard performances](docs/equipment.md#bard-performances).
 
 ## Roadmap
 
@@ -102,7 +107,7 @@ overrides still need the migration in docs/equipment.md.
 
 ## Decisions
 
-- Starter equipment is the Epic Knights family only (no Spartan, no provider switch). Items are named by id
+- Epic Knights provides the martial equipment and clothing. Items are named by id
   in `tools/equipment_catalog.py` and resolved from the registry and tags; no Epic Knights class is
   imported (two-handedness is read reflectively in `equipment/Handedness`).
 - Runic Skills stays authoritative: the resolver asks `canUseItemSilent` per slot action, grants no
@@ -126,10 +131,6 @@ overrides still need the migration in docs/equipment.md.
 
 _Bugs you know about but have not fixed, with the symptom and any lead._
 
-- `runicskills_version_range` is `[2.4.1,)`, which admits Runic Skills' published 2.4.1 jar. Its own
-  CHANGELOG (2.4.2 entry) says that jar was never reobfuscated and crashes every client and server at
-  startup; 2.4.2 is the same content built correctly. Raising the range to `[2.4.2,)` would turn the crash
-  into a clear dependency error.
 - Class records that 0.1.0's death defect already altered (see CHANGELOG 0.1.1) are not repaired: extra
   starter kits, and free class levels recorded as zero. Affected players (the Ultima instance) need a
   manual review.

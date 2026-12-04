@@ -27,17 +27,17 @@ budget by the same amount, so a class decides *where* you grow, not *how far*.
 | **Monk** | Dexterity, Endurance | Breath | Tonfa (or bare hands); straw hat and kimono |
 | **Rogue** | Dexterity, Fortune | Edgework | Kunai or stiletto; charcoal travelling clothes |
 | **Ranger** | Dexterity, Wisdom | The Long Watch | Longbow and 16 arrows; green travelling clothes |
-| **Bard** | Intelligence, Fortune | Cadence | Short sword; fancy hat and purple puff-and-slash; a goat horn |
-| **Cleric** | Wisdom, Magic | Rites | Heavy mace; ivory field mail; candles, and a healing potion if your skills allow drinking one |
-| **Druid** | Magic, Endurance | The Green Covenant | Kama or guisarme; moss-green clothes; a hoe, seeds and bone meal |
-| **Sorcerer** | Magic, Constitution | Wild Vein | Stiletto; deep-red travelling clothes; redstone and bottles |
-| **Warlock** | Magic, Fortune | The Bargain | Stiletto; dark-violet travelling clothes; bones and black candles |
-| **Wizard** | Intelligence, Magic | The Study | Stiletto; indigo travelling clothes; books and lapis |
+| **Bard** | Intelligence, Fortune | Cadence | Short sword, fancy hat and purple puff-and-slash. A lute, Windsong Lyre or goat horn for performances |
+| **Cleric** | Wisdom, Magic | Rites | Heavy mace, ivory armor and candles. Guiding Light illuminates a distant spot |
+| **Druid** | Magic, Endurance | The Green Covenant | Kama or guisarme, moss-green clothes and farming tools. Bountiful Touch harvests ripe crops |
+| **Sorcerer** | Magic, Constitution | Wild Vein | Stiletto, deep-red travelling clothes and Arcane Bolt for a ranged attack |
+| **Warlock** | Magic, Fortune | The Bargain | Stiletto, dark-violet clothes and black candles. Patron’s Grasp snares a target |
+| **Wizard** | Intelligence, Magic | The Study | Indigo travelling clothes, stiletto, books and lapis. A copper spellbook opens with Magic Missile |
 | **Artificer** | Intelligence, Tinkering | Infusions | Heavy war hammer; copper-dyed gambeson; a pickaxe, copper and redstone |
 | **Paladin** | Constitution, Wisdom | The Oath | Heavy war hammer and kite shield; pale-gold field mail |
 | **Classless** | — | your own road | Short sword and a plain tunic, and no class grants |
 
-The first-listed Aptitude governs the class Powers.
+The first-listed Aptitude governs the class Powers. The spellbook entries assume the relevant magic mods are installed and your character meets the item requirements. The Wizard can also receive an Ars Nouveau novice book with Arcane Excavation.
 
 ## Dressed for the part
 
@@ -60,6 +60,7 @@ The gear works with the class:
   trigger on a real block with their Epic Knights shields.
 - The **Artificer**'s Spring Trap works with their war hammer as well as real tools.
 - The **Ranger**'s longbow fires ordinary arrows that every Ranger effect recognises.
+- The **Bard**'s Battle Hymn, Crescendo, and Opening Verse respond to real performances on **Immersive Melodies** instruments (both sheet melodies and free-play), **Genshin Instruments**, or a vanilla Goat Horn, honoring **Effective Instruments** auras and broken-instrument wear.
 
 The kit is a **one-time grant** at your first class choice. With **Treasure Bags** installed it arrives as a
 class bag you open yourself; without it, or if the server has switched the class bags off, straight into
@@ -88,7 +89,7 @@ normal cap returns to it. The starter kit is never given twice.
 
 ---
 
-**Requires:** Minecraft 1.20.1 · Forge · **Runic Skills 2.4.1+** · **Origins (Forge) 1.10+** ·
+**Requires:** Minecraft 1.20.1 · Forge · **Runic Skills 2.4.2+** · **Origins (Forge) 1.10+** ·
 **Epic Knights 10.15+** (with Architectury and Cloth Config).
 **Optional:** Runic Races · Epic Knights: Addon 2.6+ · Epic Knights: Japanese Armory 1.6.2+ · Treasure Bags ·
-Iron's Spells 'n Spellbooks 3.16.3+.
+Iron's Spells 'n Spellbooks 3.16.3+ · Ars Nouveau · Genshin Instruments · Immersive Melodies · Effective Instruments.
