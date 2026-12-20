@@ -32,29 +32,37 @@ Controls player-driven class changes using the **Class Orb** (`runicclasses:clas
 
 ### `[starterBag]`
 
-Controls how **Classless** interacts with the one-time starter kit grant.
+Controls starter provisions/supplies and how **Classless** interacts with the one-time starter grant.
 
 | Key | Type & Range | Default | Effect |
 | :--- | :--- | :---: | :--- |
-| `classlessGetsUniversalBag` | `boolean` (`true` / `false`) | `true` | `true`: First confirming **Classless** awards `runicclasses:bags/classless` (**Wayfarer's Knapsack**) and consumes the one-time grant so switching to a class later awards no second kit.<br>`false`: Confirming **Classless** awards no starter kit and keeps the one-time grant pending until the player selects one of the 13 classes. |
+| `enabled` | `boolean` (`true` / `false`) | `true` | Master switch for starter supplies and optional extras (food, tools, spell focus, instruments). Essential starter gear is controlled separately by `starterEquipment.enabled`. |
+| `classlessGetsUniversalBag` | `boolean` (`true` / `false`) | `true` | `true`: First confirming **Classless** grants the Wayfarer kit and consumes the one-time grant so switching to a class later awards no second kit.<br>`false`: Confirming **Classless** grants nothing and preserves the one-time grant for the player's first playable class. |
 
 ### `[starterEquipment]`
 
-Controls whether default starter loadouts include candidates from optional Epic Knights extensions. Both settings affect **future** kit resolutions and unopened Treasure Bags only—owned items, crafting recipes, and the extension mods themselves are untouched.
+Controls direct delivery of essential starter weapons and armor sets, overflow policy, operator recovery, and optional legacy candidates.
 
 | Key | Type & Range | Default | Effect |
 | :--- | :--- | :---: | :--- |
-| `useAddon` | `boolean` (`true` / `false`) | `true` | Allows starter loadouts to select `magistuarmoryaddon` candidates (straw hats, fancy hats, tunics, chained gambeson, puff-and-slash). `false` skips directly to the next candidate. |
-| `useJapaneseArmory` | `boolean` (`true` / `false`) | `true` | Allows starter loadouts to select `epic_knights__japanese_armory` candidates (tonfa, kimono, kunai, kama). `false` skips them; a Monk who already owns a tonfa keeps full Monk synergy via `#runicclasses:monk_weapons`. |
+| `enabled` | `boolean` (`true` / `false`) | `true` | Master switch for direct delivery of each class's unique starter weapon and 4-piece armor set. Setting `false` skips new essentials for newly confirmed players while preserving pending receipts. |
+| `autoEquipEmpty` | `boolean` (`true` / `false`) | `true` | `true`: auto-equip starter armor into empty legal armor slots and place the weapon in an empty hotbar slot without switching selection. `false`: insert into main inventory first. |
+| `overflow` | `SAFE_DROP` / `HOLD` | `SAFE_DROP` | `SAFE_DROP`: drop overflow on a verified safe loaded floor (owner-targeted, finite lifespan; falls back to `HOLD` on hazards). `HOLD`: store overflow in pending mailbox for `/runicclasses equipment claim`. |
+| `policy` | `ONCE` / `ADMIN_RECOVERY` | `ONCE` | `ONCE`: one starter entitlement per player UUID per save. `ADMIN_RECOVERY`: also allows one audited level-3 operator slot recovery per UUID. |
+| `deliveryMode` | `NATIVE` / `LEGACY` | `NATIVE` | `NATIVE`: deliver Runic Classes' unique 5-piece starter sets directly. `LEGACY`: explicit operator opt-in for schema-1 Epic Knights candidates delivered directly. |
+| `includeLegacyShield` | `boolean` (`true` / `false`) | `false` | Optional: permit one verified legacy shield for Fighter/Paladin via the extras route when installed and weapon handedness allows. |
+| `useAddon` | `boolean` (`true` / `false`) | `true` | Allows legacy/optional starter loadouts to select `magistuarmoryaddon` candidates. |
+| `useJapaneseArmory` | `boolean` (`true` / `false`) | `true` | Allows legacy/optional starter loadouts to select `epic_knights__japanese_armory` candidates. |
 
 ### `[progression]`
 
-Controls how Runic Classes interacts with Runic Skills' global level cap and earned-level budgets (`SkillCapHooks`).
+Controls how Runic Classes interacts with Runic Skills' global level cap, earned-level budgets (`SkillCapHooks`), and optional survival tuning.
 
 | Key | Type & Range | Default | Effect |
 | :--- | :--- | :---: | :--- |
-| `classFreeLevelsExtendGlobalCap` | `boolean` (`true` / `false`) | `true` | `true`: Adds the player's actual granted free levels (`grantPrimary + grantSecondary`, up to `14` under defaults) to their global skill level budget so a class member keeps the same number of purchasable levels as a Classless player.<br>`false`: Leaves the global budget unchanged (free starting levels consume part of the global cap). |
+| `classFreeLevelsExtendGlobalCap` | `boolean` (`true` / `false`) | `true` | `true`: Adds the player's actual granted free levels (`grantPrimary + grantSecondary`, up to `14` under defaults) to their global skill level budget.<br>`false`: Leaves the global budget unchanged. |
 | `classFreeLevelsCountAsEarned` | `boolean` (`true` / `false`) | `false` | `false`: Subtracts granted free class levels from Runic Skills' `earnedLevelAdjust` hook so starting at level `8` does **not** accelerate Power Point budgets or `perksPerGlobalLevel` caps.<br>`true`: Counts free starting class levels toward earned global levels. |
+| `survivalBalanceProfile` | `boolean` (`true` / `false`) | `false` | Optional experimental survival tuning (off by default): caps Warlock Crown healing at 9 HP per cast. |
 
 ---
 

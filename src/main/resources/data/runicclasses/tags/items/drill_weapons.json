@@ -30,6 +30,9 @@
     {
       "id": "epic_knights__japanese_armory:iron_katana",
       "required": false
-    }
+    },
+    "runicclasses:line_sword",
+    "runicclasses:vow_brand",
+    "runicclasses:cleft_hatchet"
   ]
 }

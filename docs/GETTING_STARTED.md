@@ -1,13 +1,11 @@
 # Getting Started with Runic Classes
 
-**Runic Classes** (`runicclasses`, version `0.1.5`) adds a character class selection layer (`runicclasses:class`, Origins layer order `20`) to the Runic mod suite on **Minecraft 1.20.1 (Forge)**. After selecting a heritage and race (if **Runic Races** is installed), you pick one of **13 playable classes** or stay **Classless**.
+**Runic Classes** (`runicclasses`, version `0.2.0`) adds **13 playable RPG classes** plus **Classless** to **Minecraft 1.20.1 (Forge)**. It runs **standalone on native Forge 1.20.1** (with a built-in class chooser, single-track XP progression screen, bespoke class emblems, and unique starter weapons and armor sets) and seamlessly upgrades to the Origins `runicclasses:class` layer (`order 20`) and **Runic Skills** Aptitudes, Perks, and Powers whenever those mods are installed.
 
-Every class is **purely positive**—no class imposes drawbacks—and wires directly into **Runic Skills**:
-- Your class's **two Aptitudes start at level `8`** instead of `1`, and **both of their level caps rise by `+8`** (`32 -> 40` under default Runic Skills settings).
-- Your **global skill level budget extends by the free levels granted** (by default, up to `+14`), so a class shapes *where* you specialize rather than taking away purchasable levels.
-- **Six exclusive class Perks** unlock under those two Aptitudes (two active from level `8`, four earnable at `16`, `16`, `24`, and `36`).
-- **Three exclusive class Powers** (one Mark, one Seal, and one Crown) join your Powers screen.
-- Your **first confirmed class** grants a **one-time starter kit** of dyed Epic Knights gear, supplies, and optional spellbooks or instruments.
+Every class is **purely positive**—no class imposes drawbacks:
+- **With Runic Skills installed:** Your class's **two Aptitudes start at level `8`** instead of `1`, **both level caps rise by `+8`** (`32 -> 40` under defaults), your **global skill level budget extends by the free levels granted** (up to `+14`), and you gain **6 exclusive class Perks** plus **3 exclusive class Powers** (Mark, Seal, Crown).
+- **Standalone (without Runic Skills):** Runic Classes runs its own single-track class level (`1..40`) fueled by vanilla XP (`Y` by default, or `/runicclasses progress`), unlocking all 6 Perks and all 3 Powers at the same progression thresholds.
+- **Unique Starter Equipment:** Your **first confirmed choice** delivers a **one-time starter entitlement** consisting of your class's **unique starter weapon + coordinated 4-piece armor set** (`70` custom items total, Level-1 usable with zero stat locks), plus optional supplies, spellbooks, or instruments.
 
 ---
 
@@ -15,19 +13,19 @@ Every class is **purely positive**—no class imposes drawbacks—and wires dire
 
 | Platform / Target | Mod Version | Minecraft | Forge Version | Java |
 | :--- | :--- | :--- | :--- | :--- |
-| **Minecraft 1.20.1 Forge** | `0.1.5` | `1.20.1` | `47.0.0+` (built on `47.4.23`) | Java 17 |
+| **Minecraft 1.20.1 Forge** | `0.2.0` | `1.20.1` | `47.0.0+` (built on `47.4.23`) | Java 17 |
 
-### Mandatory & Optional Dependencies
+### Optional Integrations (Zero Hard Mod Dependencies)
 
 | Mod | Side | Status | Role |
 | :--- | :--- | :--- | :--- |
-| **Runic Skills** (`runicskills` `2.4.2+`) | Both | **Mandatory** | Provides the 10 Aptitudes, cap/budget hooks, Perk & Power registries, and item eligibility checks |
-| **Origins (Forge)** (`origins` `1.10+`) | Both | **Mandatory** | Provides the `runicclasses:class` selection layer (order `20`) and class selection GUI |
-| **Epic Knights: Armor and Weapons** (`magistuarmory` `10.15+`) | Both | **Mandatory** | Supplies starter weapons, shields, and dyeable outfits (requires **Architectury API** `9.2.14+` and **Cloth Config** `11.1.136+`) |
+| **Runic Skills** (`runicskills` `2.4.2+`) | Both | Optional | Replaces native single-track progression with Runic Skills' 10 Aptitudes, cap/budget hooks, Perk & Power registries, and item eligibility checks |
+| **Origins (Forge)** (`origins` `1.10+`) | Both | Optional | Replaces the native Forge class chooser with the `runicclasses:class` selection layer (order `20`) and Origins UI |
+| **Origins GUI+** (`originsguiplus`) | Client | Optional | Renders Runic Classes' bespoke `runicclasses:emblem_<class>` icons cleanly in enhanced Origins screens |
+| **Better Combat** (`bettercombat`) | Both | Optional | Applies bespoke weapon swing presets (`data/runicclasses/weapon_attributes/*.json`) to all 14 starter weapons |
+| **Epic Knights: Armor and Weapons** (`magistuarmory` `10.15+`) | Both | Optional | Adds extra Epic Knights candidates and legacy compatibility when `starterEquipment.policy = LEGACY_EPICKNIGHTS` or `PACK_OVERRIDE` |
 | **Runic Races** (`runic_races`) | Both | Optional | Adds heritage (order `0`) and race (order `10`) layers before Class (`20`), plus the Heritage Orb |
-| **Epic Knights: Addon** (`magistuarmoryaddon` `2.6+`) | Both | Optional | Preferred outfit pieces (straw hats, fancy hats, tunics, chained gambeson, puff-and-slash) when present |
-| **Epic Knights: Japanese Armory** (`epic_knights__japanese_armory` `1.6.2+`) | Both | Optional | Preferred Monk tonfa & kimono, Rogue kunai, and Druid kama when present |
-| **Treasure Bags** (`treasurebags` + **Silent Lib**) | Both | Optional | Wraps starter kits into class-colored Treasure Bags instead of delivering loose items |
+| **Treasure Bags** (`treasurebags` + **Silent Lib**) | Both | Optional | Wraps **supplies and extras** into class-colored Treasure Bags while your core 5-piece starter gear is still delivered directly |
 | **Iron's Spells 'n Spellbooks** (`irons_spellbooks` `3.16.3+`) | Both | Optional | Activates full spellcasting branches for caster Perks/Powers and Wizard's Copper Spellbook / starter scrolls |
 | **Ars Nouveau** (`ars_nouveau`) | Both | Optional | Supplies pre-inscribed Novice Spell Books for Cleric, Druid, Sorcerer, Warlock, and fallback Wizard |
 | **Immersive Melodies** (`immersive_melodies` `0.8.5+`) | Both | Optional | Supplies the Bard's preferred starting Lute (`immersive_melodies:lute`) and sheet/free-play performance tracking |
@@ -35,21 +33,22 @@ Every class is **purely positive**—no class imposes drawbacks—and wires dire
 | **Effective Instruments** (`effectiveinstruments` `1.6.0+`) | Both | Optional | Applies broken-instrument gating, durability wear, and mobile auras to Bard instrument performances |
 
 > [!NOTE]
-> Every caster Perk and Power includes a vanilla fallback (buff durations, potion refunds/amplification, enchanting XP refunds, or magic-damage scaling), and Bards fall back to a vanilla **Goat Horn** (`Ponder`). You never lose a playable class when optional mods are omitted.
+> Every caster Perk and Power includes a vanilla fallback (buff durations, exact potion refunds/amplification, paid enchanting XP refunds, or magic-damage scaling), and Bards fall back to a vanilla **Goat Horn** (`Ponder`). You never lose a playable class when optional mods are omitted.
 
 ---
 
 ## Controls, Interface & the Class Orb
 
-Runic Classes adds **no custom keybinds** of its own; it uses Origins' and Runic Skills' screens alongside one item and one sneak-interaction:
+When **Origins** and **Runic Skills** are installed, Runic Classes uses their screens (`O` and `Y`). In **standalone Forge** mode, Runic Classes opens its own class chooser on first join and provides `/runicclasses choose` / `/runicclasses progress` alongside the Class Orb:
 
 | Feature / Control | How to Use | Notes |
 | :--- | :--- | :--- |
-| **View Class Screen** | Press Origins' *View Origin* key (default `O`) | Cycles through your active Origins layers to review your class overview |
-| **Skills Screen & Class Badge** | Press Runic Skills' *Open Skills* key (default `Y`) | Displays a top-left **Class Badge** showing your class icon, class name in class color, and Class Orb hint |
-| **Powers Screen** | Click the **Runic Powers** button in the Skills screen (`Y`, Runic Skills `2.4.7+`) or press *Open Powers Panel* (`key.runicskills.open_powers`, unbound by default) | Opens Runic Powers (from `2.4.7+`, use the texture-backed top-right button in Skills or bind the key in **Options -> Controls -> Key Binds**) to equip your class Mark, Seal, and Crown |
-| **Class Orb** (`runicclasses:class_orb`) | **Right-click** while holding the orb | Clears your class layer and re-opens **Choose your Class** (consumed in Survival; kept in Creative) |
+| **View / Choose Class** | Origins *View Origin* key (`O`), or standalone `/runicclasses choose` (first join opens automatically) | Displays bespoke class emblems, stats, Perks, Powers, and starter equipment previews |
+| **Skills / Native Progress Screen** | Runic Skills *Open Skills* key (`Y`), or standalone native class progress screen (`/runicclasses progress`) | Shows your bespoke **Class Badge**, Aptitude/class levels, Perk toggles, and Power slots |
+| **Powers Screen** | Click **Runic Powers** in Skills (`Y`, Runic Skills `2.4.7+`), press *Open Powers Panel*, or use the standalone Native Progress screen | Equip your class Mark, Seal, and Crown |
+| **Class Orb** (`runicclasses:class_orb`) | **Right-click** while holding the orb | Clears your class and re-opens class selection (consumed in Survival; kept in Creative) |
 | **Paladin: Laying of Hands** | **Sneak + Right-click** an injured ally with an empty main hand | Heals the targeted ally for `4` health (`60s` cooldown) once Paladin is active |
+| **Claim Held Starter Gear** | `/runicclasses equipment claim` | Claims any starter items held in escrow when your inventory was full under `overflowPolicy = HOLD` |
 
 ### Crafting the Class Orb
 
@@ -69,14 +68,14 @@ Using a **Class Orb** swaps **only your class**—your heritage and race (Runic 
 
 ![Choose your Class selection screen showing the Barbarian class preview, Aptitudes, and Starter Kit](/screenshots/docs/runic-classes/barbarian-class-selection.webp "Browse all 13 combat and utility classes with full 3D previews and Aptitude cap bonuses.")
 
-1. **Choose your Heritage, Race, and Class on first join.**
-   When you enter a new world, Origins chains your pending layers in order: Heritage (`0`) -> Race (`10`) -> **Choose your Class (`20`)**. Pick any of the **13 classes** to specialize immediately, or choose **Classless** to start with no grants and keep your options open.
+1. **Choose your Class on first join.**
+   With **Origins** installed (plus **Runic Races**), Origins chains Heritage (`0`) -> Race (`10`) -> **Choose your Class (`20`)**. In **standalone Forge**, Runic Classes opens its built-in class selection screen directly. Pick any of the **13 classes** or **Classless**.
 
-2. **Collect your one-time starter kit.**
-   Half a second (`10` ticks) after confirming your first eligible class, your starter kit arrives. If **Treasure Bags** is installed and enabled for `runicclasses`, right-click your colored **Kit Bag** to open it; otherwise, the common supplies, class provisions, dyed Epic Knights outfit, weapon, and optional magic focus or instrument go straight into your inventory. If your inventory is full, leftover items drop at your feet locked to you with no despawn timer.
+2. **Collect your one-time starter equipment & supplies.**
+   Half a second (`10` ticks) after confirming your first eligible choice, your **5-piece unique starter gear** (weapon + 4-piece outfit, plus 16 arrows for Ranger) is delivered directly into your inventory—never locked behind a bag or Level-1 stat gate. Common supplies and optional extras (spellbooks, instruments, shields, pack provisions) arrive alongside them (wrapped in a colored **Treasure Bag** when Treasure Bags is installed and active). If your inventory is full, leftover stacks either drop safely at your feet (`SAFE_DROP`, owner-locked with a 10-minute lifespan) or enter escrow (`HOLD`, recoverable anytime via `/runicclasses equipment claim`).
 
-3. **Equip your kit and verify what you can wield.**
-   Your kit automatically picks the highest-priority item in each slot that your starting Aptitudes allow under Runic Skills' locks. Hold **`Shift`** over upgraded items you find later (like an Iron Kunai or Chained Gambeson Boots) to see which Aptitude levels they require.
+3. **Equip your kit immediately at Level 1.**
+   Every Runic Classes starter weapon and armor piece is registered in `data/runicskills/tags/items/auto_gate/excluded.json` and guaranteed usable at Level 1. Hold **`Shift`** over upgraded gear you find later to see which Aptitude levels it requires under Runic Skills.
 
 4. **Open the Skills screen (`Y`) and inspect your starting grants.**
    Check your top-left **Class Badge** and open either of your two class Aptitudes—they are already at **level `8`** with a raised cap (`40` by default). Your first **two class Perks** (the level `8` slots) are automatically toggled on unless your server limits active perks (`maxActivePerks`).

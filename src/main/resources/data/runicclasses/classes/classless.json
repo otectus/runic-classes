@@ -2,7 +2,7 @@
   "id": "runicclasses:classless",
   "origin": "runicclasses:classless",
   "icon": {
-    "item": "minecraft:compass"
+    "item": "runicclasses:emblem_classless"
   },
   "color": "#BFA46A",
   "starter_bag": {

@@ -18,8 +18,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Wizard Powers. Mark: Studied Strike (remembers up to 64 kinds of creature in the class state, so the
- * study survives relog); Seal: Recitation; Crown: Grand Working.
+ * Wizard Powers. Mark: Studied Strike; Seal: Recitation; Crown: Grand Working.
+ * Verifies equipped status before consuming Grand Working (HIGH-03) and requires a genuinely
+ * refundable spell cooldown before starting Recitation's cooldown (HIGH-08).
  */
 public final class WizardPowers implements ClassModule {
 
@@ -39,7 +40,7 @@ public final class WizardPowers implements ClassModule {
         }
         if (!IronsSpellsBridge.active()) {
             CombatMemory memory = CombatMemory.of(p);
-            if (memory.consume("grand_working_ready", hit.now)) {
+            if (Powers.ready(p, GRAND_WORKING) && memory.consume("grand_working_ready", hit.now)) {
                 hit.addPercent(1.0);
             } else {
                 arm(p, memory, hit.now);
@@ -51,7 +52,7 @@ public final class WizardPowers implements ClassModule {
     public void spellCast(ServerPlayer member, SpellCast cast) {
         CombatMemory memory = CombatMemory.of(member);
         long now = member.level().getGameTime();
-        if (memory.consume("grand_working_ready", now)) {
+        if (Powers.ready(member, GRAND_WORKING) && memory.consume("grand_working_ready", now)) {
             cast.addLevels(Powers.ticks(GRAND_WORKING, "levels", 2));
             cast.makeFree();
             return;
@@ -59,7 +60,6 @@ public final class WizardPowers implements ClassModule {
         arm(member, memory, now);
     }
 
-    /** Five casts (or, without spells, five magic hits) within the window arm the next one. */
     private static void arm(ServerPlayer p, CombatMemory memory, long now) {
         if (!Powers.ready(p, GRAND_WORKING)) return;
         int count = memory.recordWithin("grand_working", now, Powers.ticks(GRAND_WORKING, "window_ticks", 300));
@@ -79,8 +79,12 @@ public final class WizardPowers implements ClassModule {
         long now = member.level().getGameTime();
         String spell = IronsSpellsBridge.spellIdOf(source);
         if (IronsSpellsBridge.active()) {
-            if (spell != null && Powers.ready(member, RECITATION) && Powers.startCooldown(member, RECITATION, now)
-                    && IronsSpellsBridge.refundCooldown(member, spell, Powers.value(RECITATION, "refund_fraction", 0.5))) {
+            double fraction = Powers.value(RECITATION, "refund_fraction", 0.5);
+            // Verify a refundable cooldown exists BEFORE starting Recitation's cooldown (HIGH-08).
+            if (spell != null && Powers.ready(member, RECITATION)
+                    && IronsSpellsBridge.hasRefundableCooldown(member, spell, fraction)
+                    && Powers.startCooldown(member, RECITATION, now)
+                    && IronsSpellsBridge.refundCooldown(member, spell, fraction)) {
                 Powers.proc(member, RECITATION, victim);
             }
         } else if (Powers.trigger(member, RECITATION, now, member)) {

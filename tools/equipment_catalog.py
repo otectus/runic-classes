@@ -1,12 +1,15 @@
 """The starter-equipment catalog: one source for the loadout JSON, the equipment tags this mod owns,
-the generated documentation and the expected default manifests the GameTests compare against.
+the generated documentation, LegacyStarterCatalog.java, and the expected default manifests the
+GameTests compare against.
 
-Imported by generate_classes.py; stdlib only. Every item id here was checked against the pinned
-releases (Epic Knights 10.15, Epic Knights: Addon 2.6, Japanese Armory 1.6.2): their registrations,
-language files and, for the numbers in ITEMS, their weapon and armour configs and item classes.
-docs/equipment.md explains the rules; the handoff that specified them is not shipped.
+Imported by generate_classes.py; stdlib only. Native starter items come from tools/starter_catalog.py.
+Legacy Epic Knights / Addon / Japanese Armory entries are preserved under LEGACY_LOADOUTS for the
+explicit starterEquipment.deliveryMode=LEGACY operator opt-in and legacy profile tests.
 """
 
+import starter_catalog as SC
+
+R = 'runicclasses:'
 E = 'magistuarmory:'
 A = 'magistuarmoryaddon:'
 J = 'epic_knights__japanese_armory:'
@@ -16,6 +19,7 @@ N = 'ars_nouveau:'
 G = 'genshinstrument:'
 IM = 'immersive_melodies:'
 
+NS_RC = 'runicclasses'
 NS_EPIC = 'magistuarmory'
 NS_ADDON = 'magistuarmoryaddon'
 NS_JAPANESE = 'epic_knights__japanese_armory'
@@ -37,20 +41,10 @@ ROLE_ACTIONS = {
     'spell_focus': ['USE', 'EQUIP'],
 }
 ROLES = tuple(ROLE_ACTIONS) + ('intentionally_empty',)
-TIER_ORDER = {'wood': 0, 'cloth': 0, 'stone': 1, 'copper': 2, 'iron': 2, 'none': 0}
+TIER_ORDER = {'starter': 0, 'wood': 0, 'cloth': 0, 'stone': 1, 'copper': 2, 'iron': 2, 'none': 0}
 
-# What each candidate is, from the pinned upstream sources. kind: melee / ranged / shield / tool /
-# utility / armor (with its slot and baseline defence). two_handed: Epic Knights' weapon config level.
-# gate: the requirement Runic Skills 2.4.1 generates for it under its default configuration
-# (discovered Epic Knights locks with the 2.4.1 material evidence, plus the curated vanilla list), so
-# the generator can state which candidate a fresh character actually receives. The GameTests check
-# these against the live game; a wrong entry fails there.
 ITEMS = {
-    # Epic Knights weapons. Wood tier copies Tiers.WOOD and is ungated. Stone copies Tiers.STONE,
-    # which Runic Skills normally auto-gates (Strength 2 + Dexterity 2 on shortswords, Strength 4 on
-    # the rest); Runic Classes ships data/runicclasses/runicskills/gates/starter_stone_weapons.json so
-    # fresh characters both receive and can wield their stone starter weapon (matching vanilla stone
-    # weapons) while keeping the wood variant as fallback if an operator overrides locks via config.
+    # Legacy Epic Knights weapons (used in LEGACY mode & optional shield).
     E + 'stone_lochaberaxe': dict(kind='melee', tier='stone', two_handed=1),
     E + 'wood_lochaberaxe': dict(kind='melee', tier='wood', two_handed=1),
     E + 'stone_shortsword': dict(kind='melee', tier='stone'),
@@ -66,16 +60,11 @@ ITEMS = {
     E + 'longbow': dict(kind='ranged', tier='wood'),
     E + 'wood_heatershield': dict(kind='shield', tier='wood'),
     E + 'wood_kiteshield': dict(kind='shield', tier='wood'),
-    # Japanese Armory: its own tiers, matched to vanilla by repair material (Runic Skills 2.4.1): the
-    # tonfa is planks (wood, ungated); the kunai is iron ("kunai" is a weapon keyword: Strength 8 +
-    # Dexterity 6); the kama matches no keyword and takes the automatic gate (Strength 4).
+    # Legacy Japanese Armory.
     J + 'wood_tonfa': dict(kind='melee', tier='wood'),
     J + 'iron_kunai': dict(kind='melee', tier='iron', gate={'strength': 8, 'dexterity': 6}),
     J + 'iron_kama': dict(kind='melee', tier='iron', gate={'strength': 4}),
-    # Clothing: defence in its own slot, toughness. Cloth pieces are no stronger than leather in their
-    # slot, which is ungated; the Addon's chained gambeson carries 0.2 toughness, so its boots ("boots"
-    # is an armour keyword) take diamond's discovered gate. The chestplate's id matches no keyword and
-    # takes the automatic gate (Endurance 7).
+    # Legacy clothing.
     E + 'coif': dict(kind='armor', slot='head', tier='cloth', defense=1),
     E + 'gambeson_chestplate': dict(kind='armor', slot='chest', tier='cloth', defense=3),
     E + 'pantyhose': dict(kind='armor', slot='legs', tier='cloth', defense=1),
@@ -98,23 +87,27 @@ ITEMS = {
     M + 'stone_hoe': dict(kind='tool', tier='stone'),
     M + 'stone_pickaxe': dict(kind='tool', tier='stone'),
     M + 'goat_horn': dict(kind='utility', tier='none'),
-    # Portable wooden instruments. Runic Skills 2.4.2 has no rule for either namespace/item class,
-    # so USE is ungated. Effective Instruments 1.6.0 maps the Lute to the mobile Traveler's Hum
-    # (Luck) aura and the Windsong Lyre to Zephyr's Blessing (Speed), without registering an item.
+    # Portable wooden instruments.
     IM + 'lute': dict(kind='utility', tier='wood'),
     G + 'windsong_lyre': dict(kind='utility', tier='wood'),
     M + 'potion': dict(kind='utility', tier='none', gate={'fortune': 4}),
     M + 'arrow': dict(kind='utility', tier='none'),
-    # Entry magic implements from the installed pack. Iron's copper chassis is the lowest reviewed
-    # book in Runic Skills 2.4.2 (Magic 8 / Intelligence 5); Ars' novice book has no item gate.
-    # Their preset spells are initialized through each mod's serializer at resolution time.
+    # Entry magic implements.
     I + 'copper_spell_book': dict(kind='spell_focus', tier='copper', gate={'magic': 8, 'intelligence': 5}),
     I + 'scroll': dict(kind='spell_focus', tier='none', gate={'magic': 6}),
     N + 'novice_spell_book': dict(kind='spell_focus', tier='none'),
 }
 
-# Never in a starter grant (earned upgrades only): steel Addon weapons, diamond and netherite gear,
-# Japanese Armory's shinobi and samurai sets, the tetsubo.
+# Register all 70 native Runic Classes starter items (zero gate: excluded in runicskills auto_gate).
+for _sp in SC.ALL:
+    ITEMS[R + _sp.weapon_id] = dict(
+        kind='ranged' if _sp.weapon_kind == 'bow' else 'melee',
+        tier='starter',
+        two_handed=1 if _sp.is_two_handed_bc else 0,
+    )
+    for _slot_name, _aid, _def in zip(('head', 'chest', 'legs', 'feet'), _sp.armor_ids, _sp.defense):
+        ITEMS[R + _aid] = dict(kind='armor', slot=_slot_name, tier='starter', defense=_def)
+
 FORBIDDEN_FRAGMENTS = ('steel_', 'diamond', 'netherite', 'shinobi', 'samurai', 'tetsubo')
 MAX_DEFAULT_DEFENSE = 8
 
@@ -155,8 +148,8 @@ def melee(*items):
     return slot('primary', 'melee', [c(i) for i in items])
 
 
-def shield(item):
-    return slot('shield', 'shield', [c(item)])
+def shield(item, required=True):
+    return slot('shield', 'shield', [c(item)], required=required)
 
 
 def ars_focus(name, *recipe):
@@ -171,7 +164,7 @@ def irons_scroll(spell, level=1):
     return c(I + 'scroll', irons_spells=[{'id': spell, 'level': level}])
 
 
-# Clothing sets: (head, chest, legs, feet), each an ordered candidate list or None for a bare slot.
+# Legacy Epic Knights clothing sets (preserved for LEGACY mode).
 SETS = {
     'padded': ([E + 'coif'], [E + 'gambeson_chestplate'], [E + 'pantyhose'], [E + 'gambeson_boots']),
     'traveler': ([E + 'coif'], [A + 'tunic', E + 'gambeson_chestplate'], [E + 'pantyhose'],
@@ -207,7 +200,7 @@ def outfit(set_name, color):
     return out
 
 
-# Starter stone weapons exempted via data/runicclasses/runicskills/gates/starter_stone_weapons.json.
+# Starter stone weapons exempted via data/runicclasses/runicskills/gates/starter_stone_weapons.json (legacy opt-in).
 STARTER_STONE_WEAPONS = [
     E + 'stone_lochaberaxe',
     E + 'stone_shortsword',
@@ -217,8 +210,8 @@ STARTER_STONE_WEAPONS = [
     E + 'stone_heavywarhammer',
 ]
 
-# class -> (primary/offhand slots, outfit set, dye colour, functional slots, bundles, constraints, ordinary supplies)
-LOADOUTS = {
+# Legacy schema-1 Epic Knights armory loadouts (used when starterEquipment.deliveryMode=LEGACY).
+LEGACY_LOADOUTS = {
     'barbarian': dict(slots=[melee(E + 'stone_lochaberaxe', E + 'wood_lochaberaxe'), empty('offhand')],
                       set='barbarian', color='#6B4935', supplies=[(M + 'cooked_beef', 6)]),
     'fighter': dict(slots=[melee(E + 'stone_shortsword', E + 'wood_shortsword'), shield(E + 'wood_heatershield')],
@@ -235,11 +228,10 @@ LOADOUTS = {
                    supplies=[]),
     'bard': dict(slots=[melee(E + 'stone_shortsword', E + 'wood_shortsword'), empty('offhand')], set='performer', color='#E6D7BA',
                  functional=[slot('instrument', 'utility', [c(IM + 'lute'), c(G + 'windsong_lyre'),
-                                                            c(M + 'goat_horn', HORN_NBT)])],
+                                                            c(M + 'goat_horn', HORN_NBT)], required=False)],
                  supplies=[(M + 'cookie', 8)]),
     'cleric': dict(slots=[melee(E + 'stone_heavymace', E + 'wood_heavymace'), empty('offhand')],
                    set='field_mail', color='#DDD3AD',
-                   # Optional: Runic Skills' curated vanilla list gates drinking a potion at Fortune 4.
                    functional=[slot('spell_focus', 'spell_focus', [ars_focus('Guiding Light',
                        N + 'glyph_projectile', N + 'glyph_light'), irons_scroll(I + 'heal')], required=False),
                        slot('potion', 'utility', [c(M + 'potion', HEALING_NBT)], required=False)],
@@ -271,45 +263,99 @@ LOADOUTS = {
                       color='#A28B65', supplies=[]),
 }
 
+# Optional legacy shields permitted for Fighter / Paladin only when starterEquipment.includeLegacyShield=true.
+OPTIONAL_LEGACY_SHIELDS = {
+    'fighter': E + 'wood_heatershield',
+    'paladin': E + 'wood_kiteshield',
+}
+
+
+def _build_native_loadouts():
+    native = {}
+    for sp in SC.ALL:
+        leg = LEGACY_LOADOUTS[sp.slug]
+        if sp.weapon_kind == 'bow':
+            primary_slots = [empty('offhand')]
+            bundles = [{
+                'id': 'ranged',
+                'slots': [
+                    slot('primary', 'ranged', [c(R + sp.weapon_id)], actions=['USE', 'ATTACK', 'TAKE']),
+                    slot('ammunition', 'utility', [c(M + 'arrow')], count=SC.RANGER_ARROW_COUNT, actions=['USE', 'TAKE']),
+                ],
+            }]
+        else:
+            primary_slots = [
+                slot('primary', 'melee', [c(R + sp.weapon_id)], actions=['ATTACK', 'USE', 'TAKE']),
+                empty('offhand'),
+            ]
+            bundles = []
+        armor_slots = [
+            slot(sid, 'armor', [c(R + aid)], equipment_slot=sid, actions=['EQUIP', 'USE', 'TAKE'])
+            for sid, aid in zip(('head', 'chest', 'legs', 'feet'), sp.armor_ids)
+        ]
+        native[sp.slug] = dict(
+            slots=primary_slots + armor_slots,
+            functional=list(leg.get('functional', [])),
+            bundles=bundles,
+            constraints=list(leg.get('constraints', [])),
+            supplies=list(leg['supplies']),
+            set_id=sp.set_id,
+            native=True,
+        )
+    return native
+
+
+# Default bundled loadouts: native unique starter weapon + 4-piece armor set + optional extras.
+LOADOUTS = _build_native_loadouts()
+
 # Earned upgrades and datapack alternatives, documented only: never granted on level-up or re-pick.
 UPGRADES = {
-    'barbarian': "Addon `steel_battleaxe` or `steel_daneaxe`; Japanese Armory `iron_tetsubo`.",
-    'fighter': "Addon `steel_arming_sword_type_xiii` with a compatible shield; or a Japanese Armory katana with "
-               "samurai armour and an empty off hand.",
-    'monk': "The tonfa and kimono stay valid. A katana is not a Monk weapon and never counts as an unarmed strike.",
-    'rogue': "Japanese Armory `iron_wakizashi` and the shinobi set once its real defence and requirements fit.",
-    'ranger': "The longbow, travel clothing and a small sidearm. A shuriken is not a bow.",
-    'bard': "Addon `steel_rapier` and coordinated puff-and-slash clothing.",
-    'cleric': "Addon `steel_round_mace`.",
-    'druid': "A kama or naginata to suit the style; keep real gathering tools.",
-    'sorcerer': "Keep the starter focus while earning stronger glyphs, scrolls and spellbooks through the installed magic mod.",
-    'warlock': "Keep the pact-themed starter focus while earning stronger glyphs, scrolls and spellbooks through the installed magic mod.",
-    'wizard': "Upgrade the copper Iron's spellbook or novice Ars book through its native progression, adding capacity and stronger spells.",
-    'artificer': "Epic Knights `blacksmith_hammer` (in `runicclasses:artificer_tools`).",
-    'paladin': "Addon `steel_war_hammer` with a compatible shield, and earned plate or crusader armour.",
+    'barbarian': "Immersive Smithing / Epic Knights iron & steel axes, or Japanese Armory `iron_tetsubo`.",
+    'fighter': "Crafted arming swords with a shield, or a Japanese Armory katana with an empty off hand.",
+    'monk': "Light crafted clothing and Monk-tagged weapons. A katana is not a Monk weapon.",
+    'rogue': "Crafted daggers / Japanese Armory `iron_wakizashi` and tanned light armor.",
+    'ranger': "Crafted longbows, fletched arrows, and weatherproof travel gear.",
+    'bard': "Crafted rapiers, tailored performer coats, and upgraded musical instruments.",
+    'cleric': "Crafted maces, consecrated iron/steel armor, and earned spellbooks.",
+    'druid': "Crafted sickles or kamas, real gathering tools, and earned nature focuses.",
+    'sorcerer': "Earned spellbooks, scrolls, and arcane robes through the installed magic mod.",
+    'warlock': "Earned pact spellbooks, scrolls, and dark tanned armor.",
+    'wizard': "Upgraded Iron's spellbooks or Ars Nouveau spellbooks through native progression.",
+    'artificer': "Epic Knights `blacksmith_hammer` (in `runicclasses:artificer_tools`) and smithed tools.",
+    'paladin': "Crafted warhammers or longswords with a shield and earned plate armor.",
     'classless': "No set path.",
 }
 
-# Tags this mod owns. Explicit optional entries only: no namespace sweeps.
+# Tags this mod owns. Required native Runic Classes entries + optional third-party entries.
+NATIVE_MONK_WEAPONS = [R + 'reed_tonfa']
+NATIVE_ARTIFICER_TOOLS = [R + 'rivet_mallet']
+NATIVE_DRILL_WEAPONS = [R + 'line_sword', R + 'vow_brand', R + 'cleft_hatchet']
+
 MONK_WEAPONS = [J + 'wood_tonfa']
 ARTIFICER_TOOLS = [E + 'wood_heavywarhammer', E + 'stone_heavywarhammer', E + 'blacksmith_hammer']
 DRILL_EXTRA = [E + 'wood_shortsword', E + 'stone_shortsword', A + 'steel_arming_sword_type_xiii',
                J + 'wood_katana', J + 'iron_katana']
 
 EQUIPMENT_PROFILES = {
+    'none': {NS_RC},
+    'base': {NS_RC, NS_EPIC},
+    'addon': {NS_RC, NS_EPIC, NS_ADDON},
+    'japanese': {NS_RC, NS_EPIC, NS_JAPANESE},
+    'full': {NS_RC, NS_EPIC, NS_ADDON, NS_JAPANESE},
+}
+PROFILES = EQUIPMENT_PROFILES
+LEGACY_PROFILES = {
     'base': {NS_EPIC},
     'addon': {NS_EPIC, NS_ADDON},
     'japanese': {NS_EPIC, NS_JAPANESE},
     'full': {NS_EPIC, NS_ADDON, NS_JAPANESE},
 }
-PROFILES = EQUIPMENT_PROFILES
 MAGIC_PROFILES = {
     'none': set(),
     'irons': {NS_IRONS},
     'ars': {NS_ARS},
     'irons_ars': {NS_IRONS, NS_ARS},
 }
-
 INSTRUMENT_PROFILES = {
     'none': set(),
     'genshin': {NS_GENSHIN},
@@ -323,7 +369,10 @@ def namespace(item):
 
 
 def loadout_json(cid, spec):
-    slots = list(spec['slots']) + outfit(spec['set'], spec['color']) + list(spec.get('functional', []))
+    if spec.get('native'):
+        slots = list(spec['slots']) + list(spec.get('functional', []))
+    else:
+        slots = list(spec['slots']) + outfit(spec['set'], spec['color']) + list(spec.get('functional', []))
     out = {'schema_version': SCHEMA_VERSION, 'class': 'runicclasses:' + cid}
     if spec.get('constraints'):
         out['constraints'] = list(spec['constraints'])
@@ -380,7 +429,6 @@ def expected(doc, present, stats, roles=None, slot_ids=None, exclude_slot_ids=No
             rows.append({'slot': s['id'], 'bundle': bundle, 'item': chosen['item'], 'count': s['count'],
                          'outcome': 'selected', 'nbt': chosen.get('nbt'), 'color': s.get('color'),
                          'ars_spell': chosen.get('ars_spell'), 'irons_spells': chosen.get('irons_spells')})
-    # An unresolved required bundle slot suppresses the bundle.
     dead = {r['bundle'] for r in rows if r['bundle'] and r['outcome'] == 'unresolved' and r.get('required')}
     for r in rows:
         if r['bundle'] in dead and r['outcome'] == 'selected':
@@ -390,7 +438,7 @@ def expected(doc, present, stats, roles=None, slot_ids=None, exclude_slot_ids=No
 
 
 def check(docs, supplies_by_class, core):
-    """The transparent starter-scope checks that replace the old 5 +/- 1 bag value band."""
+    """Transparent starter-scope checks for both native and legacy loadouts."""
     errors = []
     for item, _ in core:
         if any(item in {cand.get('item') for _, s in all_slots(d) for cand in s.get('candidates', [])} for d in docs.values()):

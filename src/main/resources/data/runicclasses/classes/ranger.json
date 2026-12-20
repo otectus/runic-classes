@@ -2,7 +2,7 @@
   "id": "runicclasses:ranger",
   "origin": "runicclasses:ranger",
   "icon": {
-    "item": "minecraft:bow"
+    "item": "runicclasses:emblem_ranger"
   },
   "color": "#4F7A3A",
   "stats": {

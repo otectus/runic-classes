@@ -10,9 +10,11 @@ Runic Classes targets **Minecraft 1.20.1 (Forge)** (`mod_id: runicclasses`). All
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | **Minecraft** | `minecraft` | `1.20.1` (`[1.20.1,1.21)`) | Both | **Required** | — |
 | **Minecraft Forge** | `forge` | `47.4.23` (`[47,)`) | Both | **Required** | Java `17` |
-| **Runic Skills** | `runicskills` | `2.4.2+` (`[2.4.2,)`) | Both | **Required** | Provides 2.4.0+ addon hooks (`SkillCapHooks`, `ContentGateHooks`, `ProgressionHooks`, `RespecEvent`) and Epic Knights tier locks (`2.4.1+`) |
-| **Origins (Forge)** | `origins` | `1.10+` (`[1.10,)`) | Both | **Required** | Also requires **Apoli** and **Calio** (`origins-forge-1.10.0.9-all`) |
-| **Epic Knights: Armor and Weapons** | `magistuarmory` | `10.15+` (`[10.15,)`) | Both | **Required** | Also requires **Architectury API** (`9.2.14+`) and **Cloth Config** (`11.1.136+`) |
+| **Runic Skills** | `runicskills` | `2.4.2+` (`2.4.2` & `2.4.9` tested) | Both | Optional | When present, owns Aptitude floors/caps, Perks, Powers, and equipment gates; standalone native progression runs when absent |
+| **Origins (Forge)** | `origins` | `1.10+` (`1.10.0.9-all` tested) | Both | Optional | When present, owns the `runicclasses:class` selection layer; native Forge chooser runs when absent |
+| **Epic Knights: Armor and Weapons** | `magistuarmory` | `10.15+` when installed | Both | Optional | Optional legacy armory opt-in (`deliveryMode=LEGACY`) and optional Fighter/Paladin shields (`includeLegacyShield`) |
+| **Better Combat** | `bettercombat` | Any (`1.8.6` tested) | Both | Optional | Data-only `weapon_attributes/*.json` for all 14 starter weapons; zero Java class dependency |
+| **Runecraft Core** | `runecraftcore` | `0.3.0+` | Both | Optional | All 6+1 binary/reflective callers preserved; `StarterPolicy` normalizes pack overlays cleanly |
 | **Runic Races** | `runic_races` | Any (`[0,)`) | Both | Optional | Loads before Class layer (`AFTER` ordering); Heritage & Race layers run first |
 | **Epic Knights: Addon** | `magistuarmoryaddon` | `2.6+` when installed | Both | Optional | Preferred outfit candidates (`useAddon = true`); Forge rejects versions below `2.6` if installed |
 | **Epic Knights: Japanese Armory** | `epic_knights__japanese_armory` | `1.6.2+` when installed | Both | Optional | Preferred Monk tonfa/kimono, Rogue kunai, and Druid kama (`useJapaneseArmory = true`); rejects `< 1.6.2` if installed |
@@ -27,10 +29,12 @@ Runic Classes targets **Minecraft 1.20.1 (Forge)** (`mod_id: runicclasses`). All
 
 ## Client & Server Sync Behavior
 
-- **Network channel:** `runicclasses:main`, protocol version `"1"`. Both client and server must install the mod (`side="BOTH"` in `mods.toml`).
-- **Server-authoritative sync:**
-  - `S2CClassDefinitionsSync`: Syncs the server's validated `data/runicclasses/classes/*.json` snapshot and revision on login (`PlayerLoggedInEvent`) and datapack reload (`OnDatapackSyncEvent`), ensuring clients display server-tuned Perk levels and tooltip numbers rather than local jar defaults.
-  - `S2CClassStateSync`: Syncs the player's `ClassState` capability (`appliedClass`, grants, cap bonuses, studied entity types, repick timestamps, bag flags) on login, respawn, dimension change, and every reconcile change.
+- **Network channel:** `runicclasses:main`, protocol version `"2"`. Both client and server must install the mod (`side="BOTH"` in `mods.toml`).
+- **Server-authoritative sync (strict byte/count/rate bounds):**
+  - `S2CClassDefinitionsSync` (packet 1): Syncs the server's validated `data/runicclasses/classes/*.json` snapshot, session ID, and revision (<= 256 files, <= 64 KiB/entry, <= 512 KiB total).
+  - `S2CClassStateSync` (packet 0): Syncs the player's bounded presentation `ClassState` (<= 32 KiB) with session ID, revision, and selection epoch.
+  - `S2CNativeView` (packet 2) & `C2SClassAction` (packet 3, <= 256 bytes, rate-limited 4/s): Drive standalone Forge native class selection and progression with server-issued nonces.
+  - `S2CLoadoutPreview` (packet 4): NBT-free bounded starter preview projection (<= 14 classes × 12 slots).
   - `runicclasses-server.toml`: Automatically synced by Forge to connecting clients so `SkillCapHooks` and `RunicSkillsScreen` evaluate matching cap and budget rules on both sides.
 
 ---

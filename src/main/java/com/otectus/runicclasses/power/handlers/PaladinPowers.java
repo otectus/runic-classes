@@ -13,7 +13,10 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 
-/** Paladin Powers. Mark: Righteous Blow; Seal: Aegis; Crown: Avatar of the Oath. */
+/**
+ * Paladin Powers. Mark: Righteous Blow; Seal: Aegis; Crown: Avatar of the Oath.
+ * Verifies the protected victim belongs to the Paladin or a true ally (HIGH-05).
+ */
 public final class PaladinPowers implements ClassModule {
 
     static final String RIGHTEOUS_BLOW = "cls_paladin_righteous_blow";
@@ -25,8 +28,8 @@ public final class PaladinPowers implements ClassModule {
         if (!(hit.melee || hit.projectile || hit.magic)) return;
         long window = Powers.ticks(RIGHTEOUS_BLOW, "window_ticks", 100);
         CombatMemory memory = CombatMemory.of(hit.member);
-        // "First hit": once per enemy per window, then the enemy must wound someone again.
-        if (!CombatMemory.woundedRecently(hit.target, hit.now, window) || hit.now - memory.lastOn("righteous", hit.target) <= window) return;
+        if (!CombatMemory.woundedAllyRecently(hit.member, hit.target, hit.now, window)
+                || hit.now - memory.lastOn("righteous", hit.target) <= window) return;
         if (Powers.trigger(hit.member, RIGHTEOUS_BLOW, hit.now, hit.target)) {
             memory.markOn("righteous", hit.target, hit.now);
             hit.addPercent(Powers.value(RIGHTEOUS_BLOW, "damage_bonus", 0.25));
@@ -52,14 +55,13 @@ public final class PaladinPowers implements ClassModule {
         if (!hit.crossesBelow(Powers.value(AVATAR, "health_threshold", 0.25)) || !Powers.trigger(p, AVATAR, hit.now, p)) return;
         int duration = Powers.ticks(AVATAR, "duration_ticks", 160);
         CombatMemory.of(p).open("avatar", hit.now + duration);
-        Deferred.later(() -> {
-            if (p.isAlive()) p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, 2));
-        });
+        Deferred.forPlayer(p, live -> live.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, 2)));
     }
 
     @Override
     public void outgoingFinal(FinalHit hit) {
-        if (!(hit.attacker instanceof ServerPlayer p) || !CombatMemory.of(p).isOpen("avatar", hit.now)) return;
+        if (!(hit.attacker instanceof ServerPlayer p) || hit.amount() <= 0.0f) return;
+        if (!Powers.ready(p, AVATAR) || !CombatMemory.of(p).isOpen("avatar", hit.now)) return;
         float heal = (float) Powers.value(AVATAR, "heal", 2.0);
         LivingEntity nearest = null;
         double best = Double.MAX_VALUE;

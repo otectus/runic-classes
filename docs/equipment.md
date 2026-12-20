@@ -1,117 +1,52 @@
 # Starter equipment
 
-> For a player-oriented overview of starter kits and gear synergies, see [Starter Kits & Equipment](STARTER_KITS.md). For inline JSON schemas and datapack examples, see [Pack Authors](PACK_AUTHORS.md).
+> For a player-oriented overview of starter kits and gear synergies, see [Starter Kits & Equipment](STARTER_KITS.md).
+> For existing-world migration, grant journal recovery, and legacy bag conversion, see [Starter Migration & Recovery Guide](starter-migration.md).
+> For inline JSON schemas and datapack examples, see [Pack Authors](PACK_AUTHORS.md).
 
-Each class and Classless draws its outfit and martial equipment from the
-**Epic Knights** family: Epic Knights (required), **Epic Knights: Addon** and **Epic Knights: Japanese
-Armory** (both optional, used automatically when installed). Five caster classes also have optional
-spellbooks or scrolls. The per-class loadouts, with each fallback
-chain and the result for a fresh character, are generated into [`classes.md`](classes.md#starter-equipment)
-from `tools/equipment_catalog.py`.
+In `0.2.0`, every playable class and Classless owns its own **unique native early-game weapon and
+coordinated four-piece wearable armor set** (70 registered items + 14 bespoke class emblems), with zero
+required dependency on Epic Knights. Optional mods (Epic Knights, Addon, Japanese Armory, Iron's Spells,
+Ars Nouveau, Immersive Melodies, Genshin Instruments, Effective Instruments, Treasure Bags) integrate
+cleanly when installed. The per-class stats and loadouts are generated into
+[`classes.md`](classes.md#starter-equipment) from `tools/starter_catalog.py` and `tools/equipment_catalog.py`.
 
-Tested baselines: Epic Knights 10.15, Addon 2.6, Japanese Armory 1.6.2 (CurseForge files 8931670,
-7667762, 5294116), with Architectury 9.2.14 and Cloth Config 11.1.136, and Runic Skills 2.4.2.
+## One Equipment Route (`StarterPolicy` & `StarterGrantService`)
 
-## How a kit is built
+Starter delivery is split cleanly into two server-authoritative tracks backed by the overworld
+`runicclasses_grants` journal:
 
-A starter bag is still the gift loot table `runicclasses:bags/<class>`: the common supplies (oak logs x12,
-bread x16, torches x8, string x4), the class supplies, and one fixed pool:
+1. **Essential starter gear (direct delivery only)**:
+   - Each class's weapon + four armor pieces (plus 16 ordinary arrows for Ranger) are delivered directly by
+     `StarterGrantService` on first eligible confirmation — never via opening a bag.
+   - `StarterPolicy` normalizes raw datapack `starter_loadouts/<class>.json` snapshots in `NATIVE` mode so
+     pack overrides (such as Runecraft Core's Druid/Artificer flint tool overlays) keep their custom tools
+     and optional focuses while still delivering and previewing the unique native 5-piece outfits.
+   - Setting `starterEquipment.deliveryMode = LEGACY` explicitly opts into the preserved schema-1 Epic
+     Knights armory candidates (`LegacyStarterCatalog`), still delivered directly.
+2. **Supplies & optional extras (`runicclasses:bags/<class>` + `runicclasses:class_equipment`)**:
+   - The gift loot table `runicclasses:bags/<class>` carries survival supplies and one fixed
+     `runicclasses:class_equipment` pool.
+   - `ClassEquipmentLootEntry` now emits **only eligible optional extras** (gathering tools, spell focuses,
+     potions, musical instruments, and optional verified legacy shields when `includeLegacyShield = true`)
+     and **never emits** any of the core 5 pieces or Ranger arrows.
+   - `SupplyPlan` structurally validates the winning loot table before issuing a Treasure Bag or loose roll,
+     rejecting tables with duplicate `class_equipment` entries or direct native starter-gear injection.
 
-```json
-{ "name": "class_equipment", "rolls": 1, "bonus_rolls": 0,
-  "entries": [ { "type": "runicclasses:class_equipment", "class": "runicclasses:fighter" } ] }
-```
+## Delivery, Overflow & Level-1 Eligibility
 
-That entry resolves `data/runicclasses/starter_loadouts/<class>.json` at the moment the table is rolled:
-when the bag is granted directly (no Treasure Bags, or its bag type is missing or disabled), or when a
-Treasure Bags bag is opened. Both routes roll the same table, with the player as `this_entity` and the
-player's luck, so they give the same equipment for the same class, player and configuration.
-
-- The class is fixed in the entry. A Fighter bag opened by a Wizard is still the Fighter kit, but the
-  Wizard's own Runic Skills levels decide which candidates can be used.
-- An unopened bag made before an update, a reload or a config change uses the data in force when it is
-  opened. Opened bags and items already received never change.
-- Equipment is never granted again on re-pick, death, login or reload (see "Delivery and the one-time
-  grant" below). `/runicclasses bag give ... force` stays operator-only.
-- Rolled without a player (a pack rolling the table for a mob, say), the entry gives no equipment and
-  logs once; the supplies still roll.
-
-### Delivery and the one-time grant
-
-The kit is granted on the server at the first confirmed, eligible class: any class, or Classless while
-`classlessGetsUniversalBag` is true. With it false, Classless gets nothing and keeps the grant, and the
-first named class gets its own kit. The kit arrives at the next ten-tick check after the Origins confirm.
-A player who joins and has not chosen yet costs nothing: no attempt, no sync.
-
-- With Treasure Bags installed, the kit is one bag when the class's bag type is loaded and opens the
-  class's loot table. Otherwise, and always without Treasure Bags, it is that loot table's own items.
-  When Treasure Bags is installed but the bag cannot be used, the log says why: the type is missing,
-  unreadable or in a group listed in Treasure Bags' `disabledGroups`, it opens a different table, or the
-  bag item is missing. A bag rolls the table when it is opened, so one quiet roll first makes sure it
-  opens to something.
-- Items go into the main inventory, topping up stacks already there. Whatever does not fit is dropped at
-  the player's feet, can be picked up by that player only, and does not despawn. A Treasure Bags bag that
-  is opened into a full inventory drops the rest its own way.
-- The grant is recorded as given only when the kit or a usable bag was handed over, by the first choice and by
-  `/runicclasses bag give` alike. If the loot table is missing, was rejected by Minecraft, rolls nothing
-  or fails, nothing is given or recorded. The kit stays owed for the class the player first qualified
-  with, even if they change class meanwhile, and the player and the log are told once. It is tried again
-  after the next `/reload` or at the player's next login, so broken data costs one roll, one log line
-  and one message rather than one every check. `/runicclasses info <player>` shows an owed kit and its
-  last problem; `/runicclasses diagnostics` counts the players still owed one.
-- Nothing is put into a dead player's inventory: a kit owed at death arrives at the respawn.
-- The record (`ClassState`) survives death, the End's return, dimension changes, relogs, restarts,
-  re-picks, `/runicclasses reset` and reloads.
-
-### Players from before Runic Classes
-
-Treasure Bags' universal spawn bag is given by Silent Lib at login and recorded in the player's persisted
-data (`PlayerPersisted.silentlib.SpawnItemsGiven`, key `treasurebags.starting_inventory`). A player who
-already has that record when Runic Classes first sees them gets no class kit, and `info` shows the grant
-as `legacy`.
-
-Runic Classes reads the record at a player's first login before Silent Lib's own login handler runs,
-because Silent Lib records a new player's bag during that same login, before any class can be chosen. A
-new player on a server that keeps Treasure Bags' default `starting_inventory` therefore receives Treasure
-Bags' own spawn bag at login and their class kit at the class confirm. A pack that wants only the class
-kit empties `treasurebags:starting_inventory`, as Ultima does. Silent Lib 8.0.0 records nothing for a
-login table that gives nothing, so an emptied table marks no one as a prior recipient.
-
-Saves written by 0.1.0 (`ClassState` schema 1) carry no such reading. Their records stand unchanged. A
-0.1.0 player who has not yet received a kit is judged by the Silent Lib record as it stands at their first
-login on 0.1.1 or later; anyone who joined under 0.1.0 had Silent Lib's own first grant before that login,
-so this is 0.1.0's rule for them. With Treasure Bags installed, 0.1.0 also recorded as `legacy` every new
-player who joined while `starting_inventory` was not emptied. Their saved data cannot tell them apart from
-a real earlier recipient, so the record is kept. To give one of them their class kit, run
-`/runicclasses bag give <player> <class> force`: `force` hands out an extra kit and leaves the record as
-it is.
-
-### Candidate resolution
-
-Each slot lists candidates, preferred first. The first one that passes every check is given:
-
-1. the `starterEquipment` switch for its mod is on;
-2. the item is registered (an absent mod, or an item disabled in Epic Knights' or the Addon's own
-   config, is skipped; a missing item from an installed mod is reported as a warning);
-3. it really fits the slot: the right armour slot, Forge's shield-block action for a shield, a projectile
-   weapon for a bow, a working digging tool for a tool, a weapon for a melee slot; a two-handed weapon
-   (by the installed Epic Knights weapon config) is refused in a kit that has a shield; the Monk's
-   `light_armor` constraint refuses any piece at iron's defence or above for its slot;
-4. Runic Skills lets this player perform every action the slot lists (`ATTACK`, `USE`, `EQUIP`,
-   `MINE`), through its stack-aware silent check. Nothing is exempted and no levels are granted.
-
-The chosen stack is a fresh, ordinary item: dyeable pieces take the class colour, the Bard's fallback goat horn
-carries `instrument: minecraft:ponder_goat_horn`, the Cleric's potion `Potion: minecraft:healing`. No
-attribute, durability or enchantment is changed. Pieces that are not dyeable (the kimono, the straw hat)
-keep their own textures.
-
-A slot can also be `intentionally_empty` (the Barbarian's bare chest), and the Monk's primary ends in
-`{"empty": true}`, bare hands, which is a success. Ranger's longbow and its 16 arrows are one `bundle`:
-if either cannot be given, neither is.
-
-When a required role cannot be filled the player is told once a minute ("Your starting outfit is ready,
-but this server's settings kept the Ranger's ranged weapon out of it ..."), the rest of the kit is still
-given, and the log names the slot and every skip reason.
+- **Auto-equip**: When `starterEquipment.autoEquipEmpty = true`, armor equips into empty legal armor slots
+  and the weapon goes into an empty hotbar slot without changing hotbar selection. Occupied/cursed slots
+  and offhand/Curios are never overwritten.
+- **Overflow**: `SAFE_DROP` verifies a safe loaded floor (away from fire, lava, void, portals, and solid
+  obstruction) and spawns owner-targeted drops with normal finite lifespan; unsafe floors or `HOLD` retain
+  the remainder in `ClassState.remaining` for `/runicclasses equipment claim`.
+- **Zero-lock at Level 1**: All 70 native gear IDs are listed literally in
+  `data/runicskills/tags/items/auto_gate/excluded.json`. `/runicclasses equipment verify [player]` audits
+  all 70 items + arrows against genuine Level-1 Runic Skills gates and scans resolved recipes for zero
+  crafting/smelting/salvage loopholes.
+- **Better Combat**: All 14 starter weapons ship data-only `data/runicclasses/weapon_attributes/<weapon>.json`
+  files inheriting curated Better Combat parents without referencing any Better Combat Java class.
 
 ### Bard performances
 

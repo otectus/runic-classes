@@ -1,36 +1,30 @@
 package com.otectus.runicclasses.client;
 
-import com.otectus.runicclasses.data.ClassDataManager;
-import com.otectus.runicclasses.data.ClassDefinition;
-import com.otectus.runicclasses.data.ClassIds;
-import com.otectus.runicclasses.state.ClassState;
-import com.otectus.runicclasses.state.RCCapabilities;
 import com.otectus.runicskills.client.screen.RunicSkillsScreen;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.common.MinecraftForge;
 
 /**
- * A small class badge in the corner of Runic Skills' Skills screen: the class icon and name, and a
- * tooltip naming the Class Orb. Added through {@code ScreenEvent.Init.Post}, the same injection Runic
- * Races uses for its Back button, so Runic Skills is not edited for it. Informational only: re-picking
- * is item-gated, so there is no button here.
+ * Class badge shown in the top-left corner of Runic Skills' screen.
+ * Loaded reflectively by {@link RCClient} ONLY when Runic Skills is installed.
+ * Uses {@link ClassIconCache} so rendering does zero per-frame ItemStack or Tooltip allocations (LOW-03).
  */
 public final class SkillsScreenClassBadge extends AbstractWidget {
 
+    private static final int MAX_WIDTH = 128;
+
     private SkillsScreenClassBadge(int x, int y) {
-        super(x, y, 96, 18, Component.empty());
+        super(x, y, MAX_WIDTH, 18, Component.empty());
         this.active = false;
+    }
+
+    public static void register() {
+        MinecraftForge.EVENT_BUS.addListener(SkillsScreenClassBadge::attach);
     }
 
     static void attach(ScreenEvent.Init.Post event) {
@@ -41,26 +35,13 @@ public final class SkillsScreenClassBadge extends AbstractWidget {
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
-        ClassState state = RCCapabilities.get(mc.player);
-        ClassDefinition def = null;
-        if (state != null && state.hasAppliedClass()) {
-            def = ClassDataManager.client().byId(ResourceLocation.tryParse(state.appliedClass));
+        ClassIconCache.BadgePresentation pres = ClassIconCache.badgeForLocalPlayer();
+        graphics.renderItem(pres.icon(), getX(), getY());
+        Component label = ClassText.elide(mc.font, pres.name(), getWidth() - 22);
+        graphics.drawString(mc.font, label, getX() + 20, getY() + 5, pres.color(), true);
+        if (getTooltip() != pres.tooltip()) {
+            setTooltip(pres.tooltip());
         }
-        Component name = def == null
-                ? Component.translatable("screen.runicclasses.badge.classless")
-                : Component.translatable("origin." + ClassIds.MOD_ID + "." + def.path() + ".name");
-        ItemStack icon = new ItemStack(iconOf(def));
-        graphics.renderItem(icon, getX(), getY());
-        int color = def == null ? 0xBFA46A : def.color();
-        graphics.drawString(mc.font, name, getX() + 20, getY() + 5, color, true);
-        setTooltip(Tooltip.create(Component.translatable("screen.runicclasses.badge.class", name)
-                .append("\n").append(Component.translatable("screen.runicclasses.badge.hint").withStyle(ChatFormatting.GRAY))));
-    }
-
-    private static Item iconOf(ClassDefinition def) {
-        if (def == null || def.iconItem() == null) return Items.COMPASS;
-        Item item = ForgeRegistries.ITEMS.getValue(def.iconItem());
-        return item == null || item == Items.AIR ? Items.COMPASS : item;
     }
 
     @Override

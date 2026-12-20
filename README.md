@@ -1,110 +1,100 @@
 # Runic Classes
 
-The class layer of the Runic suite for Minecraft 1.20.1 Forge. After choosing a heritage and a race
-(Runic Races), a player chooses one of thirteen classes, or stays Classless. A class is hard-wired into
-Runic Skills:
+Standalone-capable Forge 1.20.1 RPG class mod and the class layer of the Runecraft RPG / Runic suite.
+Choose one of **thirteen playable classes**, or stay **Classless**, with bespoke class emblems, unique
+early-game starter weapons and four-piece armor sets, 78 class Perks, and 39 class Powers.
 
-- its two Aptitudes start at level 8, and their caps rise by 8;
-- six class Perks appear under those Aptitudes in the Skills screen, for members only (two are active
-  from the start, four unlock at 16, 16, 24 and 36);
-- a class Runic Mark, Seal and Crown join the Powers screen, for members only, under every normal
-  Runic Skills gate, slot and Power Point rule;
-- the first confirmed class (Classless too, unless `classlessGetsUniversalBag` is off) grants a one-time
-  starter kit: supplies, Epic Knights clothing and arms, class tools and optional caster spellbooks, as one Treasure
-  Bags bag when a usable one exists and as loose items otherwise ([`docs/equipment.md`](docs/equipment.md)).
+## Standalone Forge vs. Runic Suite
 
-Classes are purely positive: no class has a drawback. The free starting levels extend the global level
-budget by the same amount, so a class shapes where a player specialises, not how far.
+Runic Classes operates cleanly in **every host combination** (`origins`, `runicskills`, and `magistuarmory`
+are all optional dependencies):
 
-## Classes
+- **Full Runic Suite (Origins + Runic Skills)**:
+  - Registers the `runicclasses:class` Origins layer (order 20, after Runic Races' heritage and race layers).
+  - Wires directly into Runic Skills: primary & secondary Aptitudes start at level 8 (+8 caps), 6 class Perks
+    appear under those Aptitudes (2 starting, 4 unlocking at 16/16/24/36), and 3 class Powers (Mark, Seal,
+    Crown) follow normal Runic Skills gates, slots, and Power Points.
+- **Standalone Bare Forge (no Origins, no Runic Skills)**:
+  - Opens a native Forge class chooser on first eligible login (reopenable via `/runicclasses select` while
+    unchosen, `/runicclasses choose`, or a Class Orb).
+  - Runs a single-track class progression (`/runicclasses progress`): permanent earned rank starts at 1
+    (effective rank 8 for a playable class, capped at 36), promotions cost 2 vanilla XP levels with
+    hundredths-of-a-level Bard/Wizard discount credit, perks unlock at 8/8/16/16/24/36, and Mark/Seal/Crown
+    unlock in order at 13/21/29.
+- **Mixed Hosts (Origins-only or Runic Skills-only)**:
+  - Each subsystem independently delegates to Origins or Runic Skills when present and uses the native
+    fallback when absent.
 
-| Class | Primary (governs Powers) | Secondary | Craft |
-|---|---|---|---|
-| Barbarian | Strength | Constitution | Fury |
-| Fighter | Strength | Endurance | Drill |
-| Monk | Dexterity | Endurance | Breath |
-| Rogue | Dexterity | Fortune | Edgework |
-| Ranger | Dexterity | Wisdom | The Long Watch |
-| Bard | Intelligence | Fortune | Cadence |
-| Cleric | Wisdom | Magic | Rites |
-| Druid | Magic | Endurance | The Green Covenant |
-| Sorcerer | Magic | Constitution | Wild Vein |
-| Warlock | Magic | Fortune | The Bargain |
-| Wizard | Intelligence | Magic | The Study |
-| Artificer | Intelligence | Tinkering | Infusions |
-| Paladin | Constitution | Wisdom | The Oath |
-| Classless | - | - | no class grants |
+## Classes & Unique Starter Equipment
 
-Lore and each class's starter kit: [`docs/classes.md`](docs/classes.md). Every Perk and Power with its
-numbers: the in-game tooltips, or `data/runicclasses/classes/*.json`.
+Every class choice receives its own bespoke 16×16 emblem, unique starter weapon, and coordinated 4-piece
+armor set (total defense 5–8, toughness 0, enchantability 5, vanilla anvil repair, zero auto-gate lock at
+Level 1, and Better Combat data-only weapon attributes):
+
+| Class | Primary / Secondary | Craft | Starter Weapon | Starter Armor Set (Def) |
+|---|---|---|---|---|
+| Barbarian | Strength / Constitution | Fury | Cleft Hatchet | Red Crag (1/3/2/1 · 7) |
+| Fighter | Strength / Endurance | Drill | Line Sword | Watch Line (1/3/2/2 · 8) |
+| Monk | Dexterity / Endurance | Breath | Reed Tonfa | Still Water (1/2/2/1 · 6, light) |
+| Rogue | Dexterity / Fortune | Edgework | Gutter Dirk | Gloam (1/2/2/1 · 6) |
+| Ranger | Dexterity / Wisdom | The Long Watch | Hazel Bow (+16 arrows) | Hedge Watch (1/3/2/1 · 7) |
+| Bard | Intelligence / Fortune | Cadence | Tuning Foil | Waysong (1/2/2/1 · 6) |
+| Cleric | Wisdom / Magic | Rites | Vesper Mace | Vigil (1/3/2/1 · 7) |
+| Druid | Magic / Endurance | The Green Covenant | Bramble Hook | Fen Bark (1/2/2/1 · 6) |
+| Sorcerer | Magic / Constitution | Wild Vein | Cinder Rod | Wild Spark (1/2/1/1 · 5) |
+| Warlock | Magic / Fortune | The Bargain | Tithe Fang | Dusk Pact (1/2/2/1 · 6) |
+| Wizard | Intelligence / Magic | The Study | Margin Staff | Inkward (1/2/1/1 · 5) |
+| Artificer | Intelligence / Tinkering | Infusions | Rivet Mallet | Kiln Hand (1/3/2/1 · 7) |
+| Paladin | Constitution / Wisdom | The Oath | Vow Brand | Sun Gate (1/3/2/1 · 7) |
+| Classless | — | Wayfarer | Mile Club | Wayfarer (1/2/1/1 · 5) |
+
+Lore, full perk/power summaries, and starter loadouts: [`docs/classes.md`](docs/classes.md).
 
 ## Documentation
 
-- [Documentation Hub](docs/README.md) — Index of all player, server-owner, and pack-author guides.
-- [Getting Started](docs/GETTING_STARTED.md) — Requirements, controls, Class Orb recipe, and first-10-minutes walkthrough.
-- [Playable Classes](docs/CLASSES.md) · [Perks & Powers](docs/PERKS_AND_POWERS.md) · [Starter Kits & Equipment](docs/STARTER_KITS.md) · [FAQ](docs/FAQ.md)
-- [Commands](docs/COMMANDS.md) · [Configuration](docs/CONFIGURATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Pack Authors](docs/PACK_AUTHORS.md)
+- [Documentation Hub](docs/README.md) · [Getting Started](docs/GETTING_STARTED.md)
+- [Playable Classes](docs/CLASSES.md) · [Perks & Powers](docs/PERKS_AND_POWERS.md) · [Starter Kits & Equipment](docs/STARTER_KITS.md)
+- [Starter Equipment Architecture](docs/equipment.md) · [Migration & Recovery Guide](docs/starter-migration.md) · [Release Verification](docs/release-verification.md)
+- [Commands](docs/COMMANDS.md) · [Configuration](docs/CONFIGURATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Pack Authors](docs/PACK_AUTHORS.md) · [FAQ](docs/FAQ.md)
 
-## Requirements
+## Requirements & Optional Integrations
 
-- Runic Skills 2.4.2 or later (the class hooks, and Epic Knights gear gated like its vanilla equivalent),
-  Origins Forge 1.10 or later, Epic Knights 10.15 or later (with its Architectury and Cloth Config).
-- Optional equipment extensions: Epic Knights: Addon 2.6+ and Epic Knights: Japanese Armory 1.6.2+, used
-  by the default kits when installed. Forge still refuses an installed version below those minimums.
-- Optional: Runic Races (heritage and race come first), Treasure Bags (the starter bag is a bag rather
-  than loose items), Iron's Spells 'n Spellbooks 3.16.3+ (caster abilities and starting spellbooks),
-  and Ars Nouveau (novice spellbooks). The default outfits and supplies work with either magic mod absent.
+- **Required**: Minecraft `1.20.1`, Forge `47.4.23+`, Java `17`.
+- **Optional Core Hosts**: Origins Forge `1.10+`, Runic Skills `2.4.2+` (verified on `2.4.2` and `2.4.9`), Runic Races.
+- **Optional Content & RPG Mods**: Runecraft Core `0.3.0+`, Origins GUI+, Better Combat (data-only),
+  Treasure Bags + Silent Lib, Iron's Spells 'n Spellbooks `3.16.3+`, Ars Nouveau, Genshin Instruments
+  (`5.0` and `5.2+`), Immersive Melodies, Effective Instruments, Epic Knights + Addon + Japanese Armory
+  (legacy opt-in & optional shields).
 
-A Bard also uses optional instrument integrations. With Immersive Melodies installed the starting
-instrument is a lute. Genshin Instruments supplies the Windsong Lyre as the next choice, and the
-vanilla fallback is a Ponder goat horn. Genuine server-verified performances on these instruments
-(including Immersive Melodies sheet playback and free-play) drive **Battle Hymn**, **Crescendo**,
-and **Opening Verse**, while **Effective Instruments** applies configured auras, durability wear,
-and broken-instrument gating. See [Bard performances](docs/equipment.md#bard-performances).
+## Changing Class & Starter Grant Policy
 
-## Changing class
-
-Use a **Class Orb**: it re-opens the class screen and nothing else (heritage and race have Runic Races'
-Heritage Orb). The swap is wholesale: the old class's free levels, cap raises, Perks and Powers leave and
-the new class's arrive; purchased levels stay, except that a level above the normal cap returns to it.
-The starter kit is never granted again. Recipe: amethyst shards in the corners, lapis on three sides, an
-ender pearl below and a book in the middle (datapack-overridable).
-
-## Configuration and data
-
-`runicclasses-server.toml`: `allowRepick`, `repickCooldownTicks`, `classlessGetsUniversalBag`,
-`classFreeLevelsExtendGlobalCap`, `classFreeLevelsCountAsEarned`, `starterEquipment.useAddon`,
-`starterEquipment.useJapaneseArmory`. `runicclasses-common.toml`:
-`debugLogging`.
-
-Every per-class number (stats, start level, cap bonus, Perk gate levels and magnitudes) and which starter
-bag the class gets are in `data/runicclasses/classes/<class>.json`, validated at reload: a broken edit is rejected and the previous
-data stays live. Class Power cooldowns and magnitudes use Runic Skills' Power overrides
-(`data/runicclasses/powers/<power>.json`). Starter bags are `data/runicclasses/loot_tables/bags/<class>.json`
-with Treasure Bags types in `data/runicclasses/treasurebags_types/<class>_kit.json`; their equipment is
-`data/runicclasses/starter_loadouts/<class>.json` (see [`docs/equipment.md`](docs/equipment.md), including
-how to migrate a pack's bag override).
+- Craft a **Class Orb** to switch classes. Swaps remove old free levels, cap raises, Perks, Powers, and
+  attribute modifiers cleanly while preserving purchased levels (subject to normal caps) and live cooldown
+  debts.
+- **One starter entitlement per UUID per save**: essential 5-piece starter gear is delivered directly via
+  `StarterGrantService` backed by the overworld `runicclasses_grants` journal; supplies and optional pack
+  extras arrive via `runicclasses:bags/<class>`. Switching classes, dying, relogging, or resetting never
+  grants a second starter kit.
 
 ## Commands
 
-`/runicclasses info [player]`, and for operators `choose [player]`, `set <player> <class>`,
-`reset <player>`, `bag give <player> [class] [force]`, `validate`, `diagnostics`,
-`equipment explain <class> <player>`, `equipment validate`. Anyone may run
-`equipment preview <class>` for themselves. `bag give` hands over the named class's kit, or without a
-class the kit the player is owed (else their chosen class's); with `force` it gives an extra kit and leaves
-the one-time record as it is. `info` shows whether a player's kit was given (or recorded as `legacy`), or
-is still owed and why.
+- **Player (level 0)**: `/runicclasses info`, `/runicclasses select` (unchosen native mode),
+  `/runicclasses progress`, `/runicclasses equipment preview <class>`, `/runicclasses equipment claim`.
+- **Operator (level 2)**: `info <player>`, `choose [player]`, `set <player> <class>`, `reset <player>`,
+  `bag give <player> [class] [force]`, `validate`, `diagnostics`, `equipment explain <class> <player>`,
+  `equipment validate`, `equipment verify [player]`.
+- **Senior Operator (level 3)**: `equipment convert <player> <class>` (one-time legacy unopened bag
+  conversion), `equipment recover <player> <sequence> <token> <slots> <reason>` (requires
+  `starterEquipment.policy=ADMIN_RECOVERY`).
 
-## Building
+## Building & Testing
 
-Build `../runic-skills` first, then `python3 tools/sync_runicskills_lib.py`; place the Origins, Apoli,
-Calio and Additional Entity Attributes jars in `Dependencies/` (plus Treasure Bags and Silent Lib for
-`-PtreasureBags=true`). Epic Knights and its extensions come from Curse Maven;
-`-PequipmentProfile=full|base|addon|japanese|none` picks which are in the dev runtime (default `full`).
-`-PtreasureBagsDisabledGroups=runicclasses` (with Treasure Bags), `-PironsSpells=true`, `-ParsNouveau=true` and
-`-PrunicRaces=true` (Runic Races jar copied into `libs/`) add the other GameTest setups.
-`-PinstrumentMods=genshin,melodies,effective` enables all three Bard integrations for testing.
-Supply any subset of those names to exercise a particular combination.
-`./gradlew build`, `./gradlew test`, `./gradlew runGameTestServer`. Class data, starter loadouts, bag
-tables, lang and the registration table are generated by `tools/generate_classes.py` (equipment from
-`tools/equipment_catalog.py`); icons by `tools/generate_icons.py`.
+```bash
+python3 tools/generate_classes.py --check
+python3 tools/generate_icons.py --check
+python3 tools/generate_starter_assets.py --check
+python3 tools/validate_starters.py --strict
+./gradlew clean test build
+./gradlew runGameTestServer -PwithOrigins=false -PwithSkills=false -PequipmentProfile=none
+./gradlew runGameTestServer -PequipmentProfile=full
+```

@@ -40,11 +40,20 @@
     {
       "file": "STARTER_KITS.md",
       "slug": "runic-classes-starter-kits",
-      "title": "Runic Classes: Starter Kits & Epic Knights Equipment",
+      "title": "Runic Classes: Starter Kits & Unique Equipment",
       "nav_title": "Starter Kits & Equipment",
       "section": "players",
       "order": 4,
-      "summary": "How one-time starter kits resolve dyed Epic Knights gear, Treasure Bags vs loose items, Runic Skills locks, and caster spell focuses."
+      "summary": "How one-time starter kits deliver unique class weapons and 4-piece outfits directly, separate supplies/extras, handle Treasure Bags, and enforce Level-1 usability."
+    },
+    {
+      "file": "starter-migration.md",
+      "slug": "runic-classes-starter-migration",
+      "title": "Runic Classes: Existing World Migration (0.1.x to 0.2.0)",
+      "nav_title": "Starter Migration",
+      "section": "pack-makers",
+      "order": 12,
+      "summary": "Schema 3 capability migration, overworld grant journal, starterEquipment.policy options, and safe conversion or recovery commands for existing worlds."
     },
     {
       "file": "COMMANDS.md",

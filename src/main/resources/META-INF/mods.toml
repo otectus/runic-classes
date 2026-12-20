@@ -24,23 +24,25 @@ versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
 
-# The class layer is an Origins layer.
+# Optional: when Origins is installed, class selection uses the runicclasses:class Origins layer.
+# When absent, Runic Classes provides its native class chooser screen.
 [[dependencies.${mod_id}]]
 modId="origins"
-mandatory=true
+mandatory=false
 versionRange="${origins_version_range}"
 ordering="AFTER"
 side="BOTH"
 
-# Class Perks and Powers register into Runic Skills' registries; 2.4.0 carries the hooks installed here.
+# Optional: when Runic Skills is installed, class Perks/Powers register into Runic Skills and
+# Aptitude grants/caps hook into its progression. When absent, Runic Classes runs native progression.
 [[dependencies.${mod_id}]]
 modId="runicskills"
-mandatory=true
+mandatory=false
 versionRange="${runicskills_version_range}"
 ordering="AFTER"
 side="BOTH"
 
-# Nothing in Runic Races is called; ordering only guarantees the heritage and race layers exist first.
+# Optional: ordering ensures heritage and race layers precede the class layer when present.
 [[dependencies.${mod_id}]]
 modId="runic_races"
 mandatory=false
@@ -48,7 +50,7 @@ versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
-# The starter bag is a Treasure Bags bag when the mod is present, plain items otherwise.
+# Optional: starter supplies wrap in a Treasure Bags bag when present, plain items otherwise.
 [[dependencies.${mod_id}]]
 modId="treasurebags"
 mandatory=false
@@ -56,7 +58,7 @@ versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
-# Caster Perks and Powers have an Iron's Spells branch; every one has a vanilla fallback.
+# Optional: caster Perks and Powers use their Iron's Spells branches when present, vanilla fallbacks otherwise.
 [[dependencies.${mod_id}]]
 modId="irons_spellbooks"
 mandatory=false
@@ -64,17 +66,15 @@ versionRange="[1.20.1-3.16.3,)"
 ordering="AFTER"
 side="BOTH"
 
-# Starter equipment is built around Epic Knights (docs/equipment.md); its items are resolved from the
-# registry at grant time, never named in code. 10.15 is the tested baseline.
+# Optional: legacy starter equipment profiles and optional shields use Epic Knights when present.
 [[dependencies.${mod_id}]]
 modId="magistuarmory"
-mandatory=true
+mandatory=false
 versionRange="${epicknights_version_range}"
 ordering="AFTER"
 side="BOTH"
 
-# Optional: its clothing is preferred in the default loadouts when installed. Forge still rejects an
-# installed version outside this range.
+# Optional: Epic Knights Addon items for legacy starter profiles when installed.
 [[dependencies.${mod_id}]]
 modId="magistuarmoryaddon"
 mandatory=false
@@ -82,8 +82,7 @@ versionRange="${epicknights_addon_version_range}"
 ordering="AFTER"
 side="BOTH"
 
-# Optional: the Monk's tonfa and kimono, the Rogue's kunai and the Druid's kama when installed. Forge
-# still rejects an installed version outside this range.
+# Optional: Japanese Armory items for legacy starter profiles and Monk/Drill tags when installed.
 [[dependencies.${mod_id}]]
 modId="epic_knights__japanese_armory"
 mandatory=false

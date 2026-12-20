@@ -1,5 +1,6 @@
 package com.otectus.runicclasses.perk.handlers;
 
+import com.otectus.runicclasses.equipment.ClassEquipmentTags;
 import com.otectus.runicclasses.kit.ClassModule;
 import com.otectus.runicclasses.kit.CombatMemory;
 import com.otectus.runicclasses.kit.Hit;
@@ -14,7 +15,7 @@ import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import net.minecraftforge.event.entity.player.CriticalHitEvent;
 import net.minecraftforge.eventbus.api.Event;
 
-/** Fighter (Strength / Endurance) — Drill. */
+/** Fighter (Strength / Endurance) — Drill. Uses isolated Battle Rhythm streak fields (HIGH-03). */
 public final class FighterPerks implements ClassModule {
 
     public static final String WEAPON_DRILL = "cls_fighter_weapon_drill";
@@ -22,10 +23,8 @@ public final class FighterPerks implements ClassModule {
     static final String RIPOSTE = "cls_fighter_riposte";
     static final String BATTLE_RHYTHM = "cls_fighter_battle_rhythm";
     static final String CHAMPION = "cls_fighter_champion";
-    // Armor Mastery is an attribute (PerkAttributes); Quartermaster is a Runic Skills wear contributor (Kits).
 
-    /** Swords, axes, spears and the catalog's Epic Knights blades; packs extend {@code runicclasses:drill_weapons}. */
-    public static final TagKey<Item> DRILL_WEAPONS = com.otectus.runicclasses.equipment.ClassEquipmentTags.DRILL_WEAPONS;
+    public static final TagKey<Item> DRILL_WEAPONS = ClassEquipmentTags.DRILL_WEAPONS;
 
     @Override
     public void outgoing(Hit hit) {
@@ -42,14 +41,14 @@ public final class FighterPerks implements ClassModule {
             hit.addPercent(Perks.pct(RIPOSTE, 1));
         }
         if (Perks.on(p, BATTLE_RHYTHM)) {
-            if (hit.target.getUUID().equals(memory.streakTarget) && hit.now - memory.streakLastTick <= 60) {
-                memory.streakCount++;
+            if (hit.target.getUUID().equals(memory.battleRhythmTarget) && hit.now - memory.battleRhythmLastTick <= 60) {
+                memory.battleRhythmCount++;
             } else {
-                memory.streakTarget = hit.target.getUUID();
-                memory.streakCount = 1;
+                memory.battleRhythmTarget = hit.target.getUUID();
+                memory.battleRhythmCount = 1;
             }
-            memory.streakLastTick = hit.now;
-            if (memory.streakCount % 3 == 0) hit.addPercent(Perks.pct(BATTLE_RHYTHM, 0));
+            memory.battleRhythmLastTick = hit.now;
+            if (memory.battleRhythmCount % 3 == 0) hit.addPercent(Perks.pct(BATTLE_RHYTHM, 0));
         }
     }
 

@@ -8,19 +8,18 @@ import net.minecraftforge.fml.ModList;
 import javax.annotation.Nullable;
 
 /**
- * Iron's Spells 'n Spellbooks, without its types. Class modules call these; when the mod is absent
- * every call is a no-op answering "not available" and the module takes its vanilla fallback
- * (docs/plan.md 2.8: every caster Perk and Power works without a magic mod). The typed half,
- * {@link IronsSpellsEvents}, is loaded by name only when the mod is present, so this class's constant
- * pool never names an Iron's Spells class.
+ * Iron's Spells 'n Spellbooks optional bridge.
+ * Exposes one unified {@link #active()} decision for attributes, casts, and refunds (MED-04),
+ * and separates full-mana no-ops from absent bridge fallbacks (HIGH-08).
  */
 public final class IronsSpellsBridge {
 
     public static final String MOD_ID = "irons_spellbooks";
 
-    /** The typed operations, installed by {@link IronsSpellsEvents#install()}. */
     public interface Impl {
         boolean addManaFraction(ServerPlayer player, double fraction);
+
+        boolean hasRefundableCooldown(ServerPlayer player, String spellId, double fraction);
 
         boolean refundCooldown(ServerPlayer player, String spellId, double fraction);
 
@@ -29,6 +28,8 @@ public final class IronsSpellsBridge {
     }
 
     private static volatile Impl impl;
+    private static volatile boolean degraded;
+    private static volatile String failureReason = "";
     private static Boolean loaded;
 
     private IronsSpellsBridge() {}
@@ -42,14 +43,17 @@ public final class IronsSpellsBridge {
         return cached;
     }
 
-    /** Wires the typed listeners when Iron's Spells is installed. */
     public static void init() {
         if (!isLoaded()) return;
         try {
             Class.forName("com.otectus.runicclasses.integration.irons.IronsSpellsEvents").getMethod("install").invoke(null);
+            degraded = false;
+            failureReason = "";
             RunicClasses.LOGGER.info("Iron's Spells found: caster class Perks and Powers use their spell branches.");
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             impl = null;
+            degraded = true;
+            failureReason = e.toString();
             RunicClasses.LOGGER.error("Iron's Spells is installed but its class bridge failed to load; caster classes use their vanilla fallbacks.", e);
         }
     }
@@ -58,14 +62,28 @@ public final class IronsSpellsBridge {
         impl = implementation;
     }
 
-    /** True when the spell branches are live (the mod is present and the bridge loaded). */
     public static boolean active() {
         return impl != null;
+    }
+
+    public static boolean isDegraded() {
+        return degraded;
+    }
+
+    public static String status() {
+        if (active()) return "active";
+        if (degraded) return "degraded (" + failureReason + ")";
+        return "absent";
     }
 
     public static boolean addManaFraction(ServerPlayer player, double fraction) {
         Impl current = impl;
         return current != null && current.addManaFraction(player, fraction);
+    }
+
+    public static boolean hasRefundableCooldown(ServerPlayer player, @Nullable String spellId, double fraction) {
+        Impl current = impl;
+        return current != null && spellId != null && current.hasRefundableCooldown(player, spellId, fraction);
     }
 
     public static boolean refundCooldown(ServerPlayer player, String spellId, double fraction) {

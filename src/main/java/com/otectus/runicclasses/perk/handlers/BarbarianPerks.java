@@ -22,7 +22,6 @@ public final class BarbarianPerks implements ClassModule {
     static final String STUBBORN_RENEWAL = "cls_barbarian_stubborn_renewal";
     static final String UNSTOPPABLE = "cls_barbarian_unstoppable";
     static final String TITANS_FURY = "cls_barbarian_titans_fury";
-    // Thick Hide is an attribute (PerkAttributes).
 
     @Override
     public void outgoing(Hit hit) {
@@ -43,9 +42,7 @@ public final class BarbarianPerks implements ClassModule {
         if (Perks.on(p, STUBBORN_RENEWAL) && hit.crossesBelow(Perks.pct(STUBBORN_RENEWAL, 0)) && Perks.ready(p, STUBBORN_RENEWAL)) {
             Perks.startCooldown(p, STUBBORN_RENEWAL, Perks.ticks(STUBBORN_RENEWAL, 2));
             int duration = Perks.ticks(STUBBORN_RENEWAL, 1);
-            Deferred.later(() -> {
-                if (p.isAlive()) p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, 0));
-            });
+            Deferred.forPlayer(p, live -> live.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, 0)));
         }
     }
 

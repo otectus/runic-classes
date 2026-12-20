@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "runicclasses:item/fen_bark_leggings"
+  }
+}

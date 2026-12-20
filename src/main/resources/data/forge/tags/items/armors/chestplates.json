@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "runicclasses:red_crag_chestplate",
+    "runicclasses:watch_line_chestplate",
+    "runicclasses:still_water_chestplate",
+    "runicclasses:gloam_chestplate",
+    "runicclasses:hedge_watch_chestplate",
+    "runicclasses:waysong_chestplate",
+    "runicclasses:vigil_chestplate",
+    "runicclasses:fen_bark_chestplate",
+    "runicclasses:wild_spark_chestplate",
+    "runicclasses:dusk_pact_chestplate",
+    "runicclasses:inkward_chestplate",
+    "runicclasses:kiln_hand_chestplate",
+    "runicclasses:sun_gate_chestplate",
+    "runicclasses:wayfarer_chestplate"
+  ]
+}

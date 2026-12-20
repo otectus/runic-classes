@@ -8,14 +8,13 @@
       "count": 1,
       "required": true,
       "actions": [
-        "ATTACK"
+        "ATTACK",
+        "USE",
+        "TAKE"
       ],
       "candidates": [
         {
-          "item": "magistuarmory:stone_heavywarhammer"
-        },
-        {
-          "item": "magistuarmory:wood_heavywarhammer"
+          "item": "runicclasses:rivet_mallet"
         }
       ]
     },
@@ -29,13 +28,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "head",
-      "color": "#8D5C3A",
       "candidates": [
         {
-          "item": "magistuarmory:coif"
+          "item": "runicclasses:kiln_hand_helmet"
         }
       ]
     },
@@ -45,13 +45,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "chest",
-      "color": "#8D5C3A",
       "candidates": [
         {
-          "item": "magistuarmory:gambeson_chestplate"
+          "item": "runicclasses:kiln_hand_chestplate"
         }
       ]
     },
@@ -61,13 +62,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "legs",
-      "color": "#8D5C3A",
       "candidates": [
         {
-          "item": "magistuarmory:pantyhose"
+          "item": "runicclasses:kiln_hand_leggings"
         }
       ]
     },
@@ -77,13 +79,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "feet",
-      "color": "#8D5C3A",
       "candidates": [
         {
-          "item": "magistuarmory:gambeson_boots"
+          "item": "runicclasses:kiln_hand_boots"
         }
       ]
     },

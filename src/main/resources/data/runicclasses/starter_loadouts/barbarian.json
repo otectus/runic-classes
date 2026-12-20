@@ -8,14 +8,13 @@
       "count": 1,
       "required": true,
       "actions": [
-        "ATTACK"
+        "ATTACK",
+        "USE",
+        "TAKE"
       ],
       "candidates": [
         {
-          "item": "magistuarmory:stone_lochaberaxe"
-        },
-        {
-          "item": "magistuarmory:wood_lochaberaxe"
+          "item": "runicclasses:cleft_hatchet"
         }
       ]
     },
@@ -25,11 +24,37 @@
     },
     {
       "id": "head",
-      "role": "intentionally_empty"
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP",
+        "USE",
+        "TAKE"
+      ],
+      "equipment_slot": "head",
+      "candidates": [
+        {
+          "item": "runicclasses:red_crag_helmet"
+        }
+      ]
     },
     {
       "id": "chest",
-      "role": "intentionally_empty"
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP",
+        "USE",
+        "TAKE"
+      ],
+      "equipment_slot": "chest",
+      "candidates": [
+        {
+          "item": "runicclasses:red_crag_chestplate"
+        }
+      ]
     },
     {
       "id": "legs",
@@ -37,13 +62,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "legs",
-      "color": "#6B4935",
       "candidates": [
         {
-          "item": "magistuarmory:pantyhose"
+          "item": "runicclasses:red_crag_leggings"
         }
       ]
     },
@@ -53,13 +79,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "feet",
-      "color": "#6B4935",
       "candidates": [
         {
-          "item": "magistuarmory:gambeson_boots"
+          "item": "runicclasses:red_crag_boots"
         }
       ]
     }

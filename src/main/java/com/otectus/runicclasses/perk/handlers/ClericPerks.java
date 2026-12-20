@@ -2,6 +2,7 @@ package com.otectus.runicclasses.perk.handlers;
 
 import com.otectus.runicclasses.kit.ClassModule;
 import com.otectus.runicclasses.kit.Combat;
+import com.otectus.runicclasses.kit.CombatMemory;
 import com.otectus.runicclasses.kit.EffectDurations;
 import com.otectus.runicclasses.kit.Hit;
 import com.otectus.runicclasses.kit.Perks;
@@ -12,6 +13,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.ThrowablePotionItem;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
@@ -52,15 +54,27 @@ public final class ClericPerks implements ClassModule {
 
     @Override
     public void heal(ServerPlayer member, LivingHealEvent event) {
-        // A drunk Instant Health heals inside finishUsingItem, while the potion is still the use item.
-        if (Perks.on(member, MENDING_TOUCH) && member.isUsingItem()) {
+        // Mending Touch (MED-04): amplify ONLY the instant-health potion finish heal (remaining ticks == 0,
+        // drinkable PotionItem with Instant Health, matching expected instant heal amount, once per drink tick).
+        if (Perks.on(member, MENDING_TOUCH) && member.isUsingItem() && member.getUseItemRemainingTicks() <= 0) {
             ItemStack using = member.getUseItem();
-            if (using.getItem() instanceof PotionItem && PotionUtils.getMobEffects(using).stream()
-                    .anyMatch(e -> e.getEffect() == MobEffects.HEAL)) {
-                event.setAmount(event.getAmount() * (float) (1.0 + Perks.pct(MENDING_TOUCH, 0)));
+            if (using.getItem() instanceof PotionItem && !(using.getItem() instanceof ThrowablePotionItem)) {
+                MobEffectInstance healEffect = PotionUtils.getMobEffects(using).stream()
+                        .filter(e -> e.getEffect() == MobEffects.HEAL)
+                        .findFirst().orElse(null);
+                if (healEffect != null) {
+                    float expectedInstant = (float) Math.max(4 << healEffect.getAmplifier(), 4);
+                    long now = member.level().getGameTime();
+                    CombatMemory memory = CombatMemory.of(member);
+                    if (memory.lastMendingDrinkTick != now && Math.abs(event.getAmount() - expectedInstant) < 0.01f) {
+                        memory.lastMendingDrinkTick = now;
+                        event.setAmount(event.getAmount() * (float) (1.0 + Perks.pct(MENDING_TOUCH, 0)));
+                    }
+                }
             }
         }
-        if (Perks.on(member, SANCTUARY) && member.getHealth() < member.getMaxHealth() * Perks.pct(SANCTUARY, 0)
+        if (Perks.on(member, SANCTUARY) && event.getAmount() > 0.0f
+                && member.getHealth() < member.getMaxHealth() * Perks.pct(SANCTUARY, 0)
                 && Perks.ready(member, SANCTUARY)) {
             Perks.startCooldown(member, SANCTUARY, Perks.ticks(SANCTUARY, 2));
             member.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, Perks.ticks(SANCTUARY, 1), 0));

@@ -174,7 +174,10 @@ public class ClassAuditGameTest {
             }
             for (ResourceLocation power : def.powers().all()) {
                 Power p = RCPowers.get(power.getPath());
-                if (cap.isPowerEquipped(p) || cap.powerCooldowns.containsKey(power.getPath())) failures.add(cid + ": " + power + " is still equipped or cooling down");
+                if (cap.isPowerEquipped(p)) failures.add(cid + ": " + power + " is still equipped after swap");
+                if (!cap.powerCooldowns.containsKey(power.getPath())) {
+                    failures.add(cid + ": " + power + " lost live cooldown debt on swap (HIGH-03)");
+                }
             }
             List<String> stale = classModifiers(player);
             if (!stale.isEmpty()) failures.add(cid + ": attribute modifiers outlived the class " + stale + " (had " + modifiers + ")");
@@ -233,14 +236,15 @@ public class ClassAuditGameTest {
         state.pendingBagClass = "runicclasses:paladin";
         state.legacyAudited = true;
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        S2CClassStateSync.encode(new S2CClassStateSync(state.serializeNBT()), buf);
+        S2CClassStateSync.encode(new S2CClassStateSync(1L, 1, state.selectionEpoch, state.serializeClientNBT()), buf);
         ClassState copy = new ClassState();
         copy.deserializeNBT(S2CClassStateSync.decode(buf).state());
-        expect(copy.serializeNBT().equals(state.serializeNBT()), "the state survives the wire");
+        expect(copy.appliedClass.equals(state.appliedClass) && copy.pendingBagClass.equals(state.pendingBagClass)
+                && copy.legacyAudited == state.legacyAudited, "the presentation state survives the wire");
 
         var snapshot = ClassDataManager.server();
         FriendlyByteBuf defs = new FriendlyByteBuf(Unpooled.buffer());
-        S2CClassDefinitionsSync.encode(new S2CClassDefinitionsSync(snapshot.rawJson(), snapshot.revision()), defs);
+        S2CClassDefinitionsSync.encode(new S2CClassDefinitionsSync(1L, snapshot.rawJson(), snapshot.revision()), defs);
         S2CClassDefinitionsSync back = S2CClassDefinitionsSync.decode(defs);
         expect(back.revision() == snapshot.revision() && back.raw().equals(snapshot.rawJson()), "the definitions survive the wire");
         for (Map.Entry<ResourceLocation, String> entry : back.raw().entrySet()) {
@@ -293,7 +297,8 @@ public class ClassAuditGameTest {
             helper.succeed();   // with spells, Surge and Volatile Blood use their spell branch
             return;
         }
-        ServerPlayer sorcerer = TestPlayers.fresh(helper, "surge_p");
+        ServerPlayer sorcerer = TestPlayers.online(helper, "surge_p");
+        sorcerer.setGameMode(GameType.SURVIVAL);
         TestPlayers.completeOtherLayers(sorcerer);
         RCCapabilities.get(sorcerer).starterBagGranted = true;
         TestPlayers.choose(sorcerer, "sorcerer");
@@ -310,20 +315,37 @@ public class ClassAuditGameTest {
                 def.startLevel(), def.capBonus(), List.copyOf(certain), def.powers(), def.starterBag()));
         ThrownPotion potion = new ThrownPotion(helper.getLevel(), sorcerer);
         try {
-            CombatMemory.of(sorcerer).open("volatile_blood", helper.getLevel().getGameTime() + 1200);
-            potion.setItem(PotionUtils.setPotion(new ItemStack(Items.SPLASH_POTION), Potions.REGENERATION));
+            long now = helper.getLevel().getGameTime();
+            ItemStack thrownStack = PotionUtils.setPotion(new ItemStack(Items.SPLASH_POTION), Potions.REGENERATION);
+            CombatMemory.of(sorcerer).open("volatile_blood", now + 1200);
+            // Record genuine paid potion throw receipt and consume stack from hand (HIGH-08).
+            sorcerer.setItemInHand(InteractionHand.MAIN_HAND, thrownStack.copy());
+            com.otectus.runicclasses.kit.UseReceipt.recordPotionThrowStart(sorcerer, InteractionHand.MAIN_HAND, thrownStack.copy());
+            sorcerer.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            potion.setItem(thrownStack.copy());
             helper.getLevel().addFreshEntity(potion);
             int inFlight = PotionUtils.getMobEffects(potion.getItem()).get(0).getAmplifier();
             Deferred.drain();
             ItemStack refund = sorcerer.getInventory().items.stream().filter(s -> s.is(Items.SPLASH_POTION)).findFirst().orElse(ItemStack.EMPTY);
             expect(inFlight == 1, "Volatile Blood makes the potion in flight one level stronger, amplifier " + inFlight);
-            expect(!refund.isEmpty(), "Surge at 100% refunds the potion");
+            expect(!refund.isEmpty(), "Surge at 100% refunds the paid potion");
             List<MobEffectInstance> effects = PotionUtils.getMobEffects(refund);
             expect(!effects.isEmpty() && effects.stream().allMatch(e -> e.getAmplifier() == 0) && PotionUtils.getCustomEffects(refund).isEmpty(),
                     "the refund is the potion as thrown, not the stronger copy: " + effects);
+
+            // An unreceipted throw (no paid consumption) must NOT refund a second potion (HIGH-08).
+            sorcerer.getInventory().clearContent();
+            ThrownPotion freePotion = new ThrownPotion(helper.getLevel(), sorcerer);
+            freePotion.setItem(thrownStack.copy());
+            helper.getLevel().addFreshEntity(freePotion);
+            Deferred.drain();
+            freePotion.discard();
+            expect(sorcerer.getInventory().countItem(Items.SPLASH_POTION) == 0,
+                    "Surge must not refund an unreceipted / free thrown potion");
         } finally {
             potion.discard();
             RCPerks.applyTunables(def);
+            TestPlayers.logOut(sorcerer);
         }
         helper.succeed();
     }
@@ -335,6 +357,12 @@ public class ClassAuditGameTest {
         TestPlayers.completeOtherLayers(ranger);
         RCCapabilities.get(ranger).starterBagGranted = true;
         TestPlayers.choose(ranger, "ranger");
+        SkillCapability rcap = SkillCapability.get(ranger);
+        for (Skill each : RegistrySkills.getCachedValues()) rcap.setSkillLevel(each, 20);
+        rcap.setSkillLevel(RegistrySkills.DEXTERITY.get(), PowerEligibility.governingSkillRequirement(PowerTier.CROWN));
+        rcap.equipPower(RCPowers.get("cls_ranger_second_arrow"));
+        rcap.equipPower(RCPowers.get("cls_ranger_pin"));
+        rcap.equipPower(RCPowers.get("cls_ranger_volley_of_the_watch"));
         long now = helper.getLevel().getGameTime();
         CombatMemory memory = CombatMemory.of(ranger);
         memory.open("volley_armed", now + 600);

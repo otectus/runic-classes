@@ -13,17 +13,22 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 
 import javax.annotation.Nullable;
+import java.util.UUID;
 
-/** Sorcerer Powers. Mark: Sparkvein; Seal: Cascade; Crown: Arcane Upwelling. */
+/**
+ * Sorcerer Powers. Mark: Sparkvein; Seal: Cascade; Crown: Arcane Upwelling.
+ * Distinguishes active Iron's bridge (including full mana) from absent bridge before granting Haste (HIGH-08).
+ */
 public final class SorcererPowers implements ClassModule {
 
     static final String SPARKVEIN = "cls_sorcerer_sparkvein";
@@ -37,7 +42,6 @@ public final class SorcererPowers implements ClassModule {
         if (hit.target.getHealth() >= hit.target.getMaxHealth() && Powers.trigger(p, SPARKVEIN, hit.now, hit.target)) {
             hit.addPercent(Powers.value(SPARKVEIN, "damage_bonus", 0.15));
         }
-        // Without spells, Arcane Upwelling counts magic hits instead of casts.
         if (!IronsSpellsBridge.active() && Powers.ready(p, ARCANE_UPWELLING) && countSurge(p)) surge(p, hit.target, hit.now);
     }
 
@@ -62,30 +66,31 @@ public final class SorcererPowers implements ClassModule {
         float damage = (float) Powers.value(ARCANE_UPWELLING, "lightning_damage", 6.0);
         float heal = (float) Powers.value(ARCANE_UPWELLING, "heal", 4.0);
         double radius = Powers.value(ARCANE_UPWELLING, "radius_blocks", 4.0);
-        Deferred.later(() -> {
-            if (!p.isAlive()) return;
+        UUID targetId = target == null ? null : target.getUUID();
+        Deferred.forPlayer(p, live -> {
             switch (roll) {
                 case 0 -> {
-                    if (target == null || !target.isAlive() || !(p.level() instanceof ServerLevel level)) return;
+                    if (targetId == null || !(live.level() instanceof ServerLevel level)) return;
+                    Entity found = level.getEntity(targetId);
+                    if (!(found instanceof LivingEntity liveTarget) || !liveTarget.isAlive()) return;
                     LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
                     if (bolt != null) {
-                        bolt.moveTo(target.getX(), target.getY(), target.getZ());
+                        bolt.moveTo(liveTarget.getX(), liveTarget.getY(), liveTarget.getZ());
                         bolt.setVisualOnly(true);
                         level.addFreshEntity(bolt);
                     }
-                    Combat.secondaryHurt(p, target, p.damageSources().indirectMagic(p, p), damage);
+                    Combat.secondaryHurt(live, liveTarget, live.damageSources().indirectMagic(live, live), damage);
                 }
-                case 1 -> p.heal(heal);
+                case 1 -> live.heal(heal);
                 default -> {
-                    for (LivingEntity enemy : Combat.enemiesNear(p, p.position(), radius)) {
-                        enemy.knockback(1.2, p.getX() - enemy.getX(), p.getZ() - enemy.getZ());
+                    for (LivingEntity enemy : Combat.enemiesNear(live, live.position(), radius)) {
+                        enemy.knockback(1.2, live.getX() - enemy.getX(), live.getZ() - enemy.getZ());
                     }
                 }
             }
         });
     }
 
-    /** What the Sorcerer is looking at within 24 blocks, else the nearest enemy within 8. */
     @Nullable
     private static LivingEntity lookTarget(ServerPlayer p) {
         Vec3 eye = p.getEyePosition();
@@ -109,7 +114,10 @@ public final class SorcererPowers implements ClassModule {
     @Override
     public void kill(ServerPlayer member, LivingEntity victim, DamageSource source) {
         if (!Combat.isMagic(source) || !Powers.trigger(member, CASCADE, member.level().getGameTime(), member)) return;
-        if (!IronsSpellsBridge.addManaFraction(member, Powers.value(CASCADE, "mana_fraction", 0.20))) {
+        // Separate active mana bridge from absent bridge: full mana does NOT grant Haste II (HIGH-08).
+        if (IronsSpellsBridge.active()) {
+            IronsSpellsBridge.addManaFraction(member, Powers.value(CASCADE, "mana_fraction", 0.20));
+        } else {
             member.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, Powers.ticks(CASCADE, "duration_ticks", 80), 1));
         }
     }

@@ -23,26 +23,30 @@ Machine-generated map of this mod. Read this first when picking the project up.
 
 ```
 com.otectus.runicclasses                             1 file
-com.otectus.runicclasses.client                      3 files
+com.otectus.runicclasses.client                      8 files
 com.otectus.runicclasses.command                     1 file
 com.otectus.runicclasses.config                      2 files
 com.otectus.runicclasses.data                        7 files
-com.otectus.runicclasses.equipment                   11 files
+com.otectus.runicclasses.equipment                   16 files
 com.otectus.runicclasses.event                       1 file
+com.otectus.runicclasses.host                        12 files
 com.otectus.runicclasses.integration.ars             1 file
 com.otectus.runicclasses.integration.instruments     6 files
 com.otectus.runicclasses.integration.instruments.mixin 1 file
 com.otectus.runicclasses.integration.irons           3 files
-com.otectus.runicclasses.integration.runicskills     1 file
+com.otectus.runicclasses.integration.origins         2 files
+com.otectus.runicclasses.integration.runicskills     4 files
 com.otectus.runicclasses.integration.treasurebags    1 file
 com.otectus.runicclasses.item                        1 file
-com.otectus.runicclasses.kit                         15 files
+com.otectus.runicclasses.item.starter                8 files
+com.otectus.runicclasses.kit                         17 files
 com.otectus.runicclasses.loot                        1 file
-com.otectus.runicclasses.network                     3 files
+com.otectus.runicclasses.mixin                       3 files
+com.otectus.runicclasses.network                     6 files
 com.otectus.runicclasses.perk.handlers               13 files
 com.otectus.runicclasses.power.handlers              13 files
 com.otectus.runicclasses.registry                    5 files
-com.otectus.runicclasses.service                     4 files
+com.otectus.runicclasses.service                     9 files
 com.otectus.runicclasses.state                       2 files
 ```
 
@@ -78,19 +82,21 @@ _No datagen providers detected — assets and data JSON are hand-written._
 |---|---|
 | blockstates | 0 |
 | block models | 0 |
-| item models | 1 |
+| item models | 88 |
 | block textures | 0 |
-| item textures | 1 |
+| item textures | 88 |
 | recipes | 1 |
 | block loot tables | 0 |
 | block tags | 2 |
-| item tags | 4 |
+| item tags | 7 |
 | biome modifiers | 0 |
 | lang files | en_us.json |
 
 Run `check_mod.py` for a full consistency check (missing models, lang keys, textures).
 
 <!-- MODMAP:AUTO:END — everything below is hand-maintained and preserved -->
+
+
 
 
 

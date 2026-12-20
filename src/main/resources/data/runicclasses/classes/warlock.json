@@ -2,7 +2,7 @@
   "id": "runicclasses:warlock",
   "origin": "runicclasses:warlock",
   "icon": {
-    "item": "minecraft:ender_eye"
+    "item": "runicclasses:emblem_warlock"
   },
   "color": "#6B3FA0",
   "stats": {

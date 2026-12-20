@@ -8,14 +8,13 @@
       "count": 1,
       "required": true,
       "actions": [
-        "ATTACK"
+        "ATTACK",
+        "USE",
+        "TAKE"
       ],
       "candidates": [
         {
-          "item": "magistuarmory:stone_heavymace"
-        },
-        {
-          "item": "magistuarmory:wood_heavymace"
+          "item": "runicclasses:vesper_mace"
         }
       ]
     },
@@ -29,13 +28,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "head",
-      "color": "#DDD3AD",
       "candidates": [
         {
-          "item": "magistuarmory:coif"
+          "item": "runicclasses:vigil_helmet"
         }
       ]
     },
@@ -45,16 +45,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "chest",
-      "color": "#DDD3AD",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:chained_gambeson"
-        },
-        {
-          "item": "magistuarmory:gambeson_chestplate"
+          "item": "runicclasses:vigil_chestplate"
         }
       ]
     },
@@ -64,13 +62,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "legs",
-      "color": "#DDD3AD",
       "candidates": [
         {
-          "item": "magistuarmory:pantyhose"
+          "item": "runicclasses:vigil_leggings"
         }
       ]
     },
@@ -80,16 +79,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "feet",
-      "color": "#DDD3AD",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:chained_gambeson_boots"
-        },
-        {
-          "item": "magistuarmory:gambeson_boots"
+          "item": "runicclasses:vigil_boots"
         }
       ]
     },

@@ -2,7 +2,7 @@
   "id": "runicclasses:rogue",
   "origin": "runicclasses:rogue",
   "icon": {
-    "item": "minecraft:tripwire_hook"
+    "item": "runicclasses:emblem_rogue"
   },
   "color": "#4B5263",
   "stats": {

@@ -114,63 +114,32 @@ public final class StarterBagService {
      * @return whether the state changed (the caller syncs only then)
      */
     static boolean maybeGrant(ServerPlayer player, ClassState state, @Nullable ClassDefinition current) {
-        if (state.starterBagGranted) return false;
-        boolean changed = false;
-        if (current != null && state.firstClass.isEmpty()) {
-            state.firstClass = current.id().toString();
-            changed = true;
-        }
-        if (current != null && priorRecipient(player, state)) {
-            // Silent Lib gave this player the universal bag before Runic Classes first saw them.
-            state.starterBagGranted = true;
-            state.starterBagClass = LEGACY;
-            state.pendingBagClass = "";
-            FAILURES.remove(player.getUUID());
-            ClassReconciler.log("{} received the universal bag before Runic Classes; no class kit.", player.getGameProfile().getName());
-            return true;
-        }
-        if (state.pendingBagClass.isEmpty()) {
-            if (current == null) return changed;
-            // Waiting as Classless with the universal bag switched off: nothing is owed yet, nothing to do.
-            if (current.isClassless() && !RCServerConfig.get(RCServerConfig.CLASSLESS_GETS_UNIVERSAL_BAG, true)) return changed;
-            state.pendingBagClass = current.id().toString();
-            changed = true;
-        }
-        // Never into a dead player's inventory: it is not carried to the respawned player. Respawn retries.
-        if (!player.isAlive()) return changed;
-        return attempt(player, state) || changed;
+        return StarterGrantService.process(player, state, current);
     }
 
-    /** One delivery of the owed kit, unless the last one failed against the data still in force. */
-    private static boolean attempt(ServerPlayer player, ClassState state) {
+    /** Delivers supplies/provisions once for {@code owedDef} (essentials are handled by StarterGrantService). */
+    static boolean deliverSuppliesOnce(ServerPlayer player, ClassState state, ClassDefinition owedDef) {
         MinecraftServer server = player.getServer();
         if (server == null) return false;
         LootDataManager loot = server.getLootData();
         int classes = ClassDataManager.server().revision();
         int loadouts = LoadoutManager.snapshot().revision();
-        String owedId = state.pendingBagClass;
+        String owedId = owedDef.id().toString();
         Failure last = FAILURES.get(player.getUUID());
         if (last != null && last.stillCurrent(loot, classes, loadouts, owedId)) return false;
 
-        ResourceLocation id = ResourceLocation.tryParse(owedId);
-        ClassDefinition owed = id == null ? null : ClassDataManager.server().byId(id);
-        Delivery delivery = owed == null
-                ? Delivery.failed("class " + owedId + " has no class definition")
-                : deliver(player, owed);
+        Delivery delivery = deliver(player, owedDef);
         if (!delivery.delivered()) {
             FAILURES.put(player.getUUID(), new Failure(new WeakReference<>(loot), classes, loadouts, owedId, delivery.problem()));
             FAILED_ATTEMPTS.incrementAndGet();
             String name = player.getGameProfile().getName();
-            String path = id == null ? owedId : id.getPath();
-            RunicClasses.LOGGER.warn("Could not give {} the {} starter kit: {}. The kit stays owed and is tried again after "
-                    + "the next /reload or login; to give it by hand, run /runicclasses bag give {} {}.", name, owedId,
-                    delivery.problem(), name, path);
-            player.displayClientMessage(Component.translatable("message.runicclasses.kit.pending", className(id)), false);
+            RunicClasses.LOGGER.warn("Could not give {} the {} starter supplies: {}. Supplies stay owed until /reload or login.",
+                    name, owedId, delivery.problem());
+            player.displayClientMessage(Component.translatable("message.runicclasses.kit.pending", className(owedDef.id())), false);
             return false;
         }
         FAILURES.remove(player.getUUID());
-        record(state, owed);
-        announce(player, owed, delivery);
+        announce(player, owedDef, delivery);
         return true;
     }
 
@@ -206,6 +175,10 @@ public final class StarterBagService {
         if (bag == null) return Delivery.failed(def.id() + " names no starter_bag");
         MinecraftServer server = player.getServer();
         if (server == null) return Delivery.failed("there is no server");
+        com.otectus.runicclasses.equipment.SupplyPlan supplyPlan = com.otectus.runicclasses.equipment.SupplyPlan.validate(server, def);
+        if (!supplyPlan.valid()) {
+            return Delivery.failed(supplyPlan.problem() == null ? "invalid supply table" : supplyPlan.problem());
+        }
         LootTable table = server.getLootData().getElement(new LootDataId<>(LootDataType.TABLE, bag.lootTable()));
         if (table == null || table == LootTable.EMPTY) {
             return Delivery.failed("loot table " + bag.lootTable() + " is missing, or Minecraft rejected it while loading"
@@ -215,11 +188,7 @@ public final class StarterBagService {
         if (bag.bagType() != null && TreasureBagsBridge.isLoaded()) {
             TreasureBagsBridge.BagCheck check = TreasureBagsBridge.usableBag(bag.bagType(), bag.lootTable());
             if (check.usable()) {
-                // A bag rolls its table when it is opened, and Treasure Bags refuses to open one that rolls
-                // nothing. One quiet roll now proves this one opens to something; its stacks are discarded.
-                List<ItemStack> probe = roll(player, table, bag.lootTable(), true);
-                if (probe == null) return Delivery.failed("rolling loot table " + bag.lootTable() + " failed (see the error above)");
-                if (probe.isEmpty()) return Delivery.failed("loot table " + bag.lootTable() + " rolled no items for this player");
+                // Structural validation via SupplyPlan replaces double-rolling a side-effecting loot table (§4).
                 boolean dropped = giveOrDrop(player, check.stack());
                 pickupSound(player);
                 return new Delivery(Route.BAG, 1, 1, dropped, null);
@@ -265,21 +234,16 @@ public final class StarterBagService {
 
     /**
      * Into the main inventory (merging first), and whatever does not fit is dropped at the player's feet
-     * for them alone to pick up, and never despawns: a full inventory loses no part of a one-time kit,
-     * to a passer-by or to the five-minute item timer.
-     *
-     * @return whether anything was dropped
+     * for them alone to pick up with a finite lifespan (never unlimited lifetime).
      */
     private static boolean giveOrDrop(ServerPlayer player, ItemStack stack) {
         ItemStack rest = ItemHandlerHelper.insertItemStacked(new PlayerMainInvWrapper(player.getInventory()), stack, false);
         if (rest.isEmpty()) return false;
-        ItemEntity drop = new ItemEntity(player.level(), player.getX(), player.getY() + 0.5, player.getZ(), rest);
+        ItemEntity drop = new ItemEntity(player.level(), player.getX(), player.getY() + 0.25, player.getZ(), rest);
         drop.setNoPickUpDelay();
         drop.setTarget(player.getUUID());
-        drop.setUnlimitedLifetime();
-        drop.setDeltaMovement(drop.getDeltaMovement().multiply(0, 1, 0));
-        player.level().addFreshEntity(drop);
-        return true;
+        drop.setDeltaMovement(0.0D, 0.05D, 0.0D);
+        return player.level().addFreshEntity(drop);
     }
 
     private static void pickupSound(ServerPlayer player) {
@@ -326,6 +290,7 @@ public final class StarterBagService {
     /** Lets the next reconcile try again now (an operator handed the kit out, or a test reset its data). */
     public static void forget(UUID player) {
         FAILURES.remove(player);
+        StarterGrantService.forget(player);
     }
 
     public static int delivered() {
@@ -340,5 +305,6 @@ public final class StarterBagService {
         FAILURES.clear();
         DELIVERED.set(0);
         FAILED_ATTEMPTS.set(0);
+        StarterGrantService.clearAll();
     }
 }

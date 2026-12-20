@@ -2,7 +2,7 @@
   "id": "runicclasses:wizard",
   "origin": "runicclasses:wizard",
   "icon": {
-    "item": "minecraft:enchanted_book"
+    "item": "runicclasses:emblem_wizard"
   },
   "color": "#3E5FBF",
   "stats": {

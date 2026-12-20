@@ -55,23 +55,45 @@ public final class LoadoutManager extends SimpleJsonResourceReloadListener {
     }
 
     private static volatile Snapshot current = Snapshot.EMPTY;
+    private static volatile NormalizedCache normalizedCache;
+
+    private record NormalizedCache(Snapshot raw, com.otectus.runicclasses.config.RCServerConfig.DeliveryMode mode,
+                                   boolean includeShield, Snapshot normalized) {}
 
     public LoadoutManager() {
         super(GSON, FOLDER);
     }
 
+    /** Policy-normalized live snapshot (read by runtime delivery, commands, and Runecraft Core preview). */
     public static Snapshot snapshot() {
+        Snapshot raw = current;
+        if (raw.byClass().isEmpty()) return raw;
+        var mode = StarterPolicy.deliveryMode();
+        boolean shield = StarterPolicy.includeLegacyShield();
+        NormalizedCache cache = normalizedCache;
+        if (cache != null && cache.raw() == raw && cache.mode() == mode && cache.includeShield() == shield) {
+            return cache.normalized();
+        }
+        Snapshot norm = StarterPolicy.normalizeSnapshot(raw);
+        normalizedCache = new NormalizedCache(raw, mode, shield, norm);
+        return norm;
+    }
+
+    /** Unnormalized raw datapack snapshot before StarterPolicy projection. */
+    public static Snapshot rawSnapshot() {
         return current;
     }
 
     /** Puts a snapshot back (the reload GameTest restores the live data after exercising a reload). */
     public static synchronized void restore(Snapshot snapshot) {
         current = snapshot;
+        normalizedCache = null;
     }
 
     /** Server stop: the next server starts from its own data. */
     public static void clear() {
         current = Snapshot.EMPTY;
+        normalizedCache = null;
     }
 
     @Override
@@ -126,6 +148,7 @@ public final class LoadoutManager extends SimpleJsonResourceReloadListener {
             next = new Snapshot(Collections.unmodifiableMap(bundled), Map.copyOf(bundledSources), previous.revision() + 1, List.copyOf(problems), true);
         }
         current = next;
+        normalizedCache = null;
         if (!quiet) {
             for (String problem : problems) {
                 if (problem.startsWith("ERROR")) RunicClasses.LOGGER.error("Starter loadouts: {}", problem);

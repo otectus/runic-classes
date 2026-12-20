@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "runicclasses:red_crag_helmet",
+    "runicclasses:watch_line_helmet",
+    "runicclasses:still_water_helmet",
+    "runicclasses:gloam_helmet",
+    "runicclasses:hedge_watch_helmet",
+    "runicclasses:waysong_helmet",
+    "runicclasses:vigil_helmet",
+    "runicclasses:fen_bark_helmet",
+    "runicclasses:wild_spark_helmet",
+    "runicclasses:dusk_pact_helmet",
+    "runicclasses:inkward_helmet",
+    "runicclasses:kiln_hand_helmet",
+    "runicclasses:sun_gate_helmet",
+    "runicclasses:wayfarer_helmet"
+  ]
+}

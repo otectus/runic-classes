@@ -2,7 +2,7 @@
   "id": "runicclasses:artificer",
   "origin": "runicclasses:artificer",
   "icon": {
-    "item": "minecraft:piston"
+    "item": "runicclasses:emblem_artificer"
   },
   "color": "#C8713F",
   "stats": {

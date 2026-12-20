@@ -1,8 +1,7 @@
 package com.otectus.runicclasses.kit;
 
+import com.otectus.runicclasses.host.Hosts;
 import com.otectus.runicclasses.integration.irons.IronsSpellsBridge;
-import com.otectus.runicclasses.registry.RCPerks;
-import com.otectus.runicskills.registry.RegistryAttributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,14 +25,12 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * Class Perks whose whole effect is an attribute: transient modifiers with a fixed UUID per Perk,
- * reconciled against "is the Perk in effect, and does its condition hold" every ten ticks and after
- * every grant change. Transient, so nothing is written into the player's save that would outlive the
- * mod, and a class swap leaves no stale modifier behind (docs/plan.md 4).
+ * Class Perks whose effect is a transient attribute modifier with a deterministic UUID.
+ * Host-independent: resolves optional Runic Skills attributes through {@link Hosts#combat()} and
+ * uses the single unified {@link IronsSpellsBridge#active()} predicate (MED-04).
  */
 public final class PerkAttributes {
 
-    /** Blocks that count as natural ground for the Druid (dirt family, leaves, logs, planks). */
     public static final TagKey<Block> NATURAL_GROUND = TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
             new ResourceLocation("runicclasses", "natural_ground"));
 
@@ -57,18 +54,18 @@ public final class PerkAttributes {
             mod("cls_druid_bark_skin", () -> Attributes.ARMOR, AttributeModifier.Operation.ADDITION, v -> v,
                     PerkAttributes::onNaturalGround),
             mod("cls_sorcerer_innate_reserves", () -> named("irons_spellbooks:max_mana"), AttributeModifier.Operation.MULTIPLY_BASE,
-                    v -> v / 100.0, p -> IronsSpellsBridge.isLoaded()),
+                    v -> v / 100.0, p -> IronsSpellsBridge.active()),
             mod("cls_sorcerer_hardy_vessel", () -> Attributes.MAX_HEALTH, AttributeModifier.Operation.ADDITION, v -> v, ALWAYS),
-            mod("cls_sorcerer_arcane_skin", RegistryAttributes.MAGIC_RESIST, AttributeModifier.Operation.ADDITION, v -> v / 100.0, ALWAYS),
-            mod("cls_wizard_scholars_eye", RegistryAttributes.ENCHANTING_POWER, AttributeModifier.Operation.ADDITION, v -> v, ALWAYS),
+            mod("cls_sorcerer_arcane_skin", () -> skillAttr("magic_resist"), AttributeModifier.Operation.ADDITION, v -> v / 100.0, ALWAYS),
+            mod("cls_wizard_scholars_eye", () -> skillAttr("enchanting_power"), AttributeModifier.Operation.ADDITION, v -> v, ALWAYS),
             mod("cls_wizard_arcane_focus", () -> named("irons_spellbooks:cooldown_reduction"), AttributeModifier.Operation.MULTIPLY_BASE,
-                    v -> v / 100.0, p -> IronsSpellsBridge.isLoaded()),
-            withUuid(mod("cls_wizard_arcane_focus", RegistryAttributes.XP_BONUS, AttributeModifier.Operation.ADDITION,
-                    v -> v / 100.0, p -> !IronsSpellsBridge.isLoaded()), "cls_wizard_arcane_focus#xp"),
-            mod("cls_wizard_counter_ward", RegistryAttributes.MAGIC_RESIST, AttributeModifier.Operation.ADDITION, v -> v / 100.0, ALWAYS),
-            mod("cls_artificer_field_notes", RegistryAttributes.XP_BONUS, AttributeModifier.Operation.ADDITION, v -> v / 100.0, ALWAYS),
-            mod("cls_artificer_tinkers_eye", RegistryAttributes.REPAIR_EFFICIENCY, AttributeModifier.Operation.ADDITION, v -> v, ALWAYS),
-            mod("cls_artificer_steady_hands", RegistryAttributes.CRAFTING_LUCK, AttributeModifier.Operation.ADDITION, v -> v, ALWAYS),
+                    v -> v / 100.0, p -> IronsSpellsBridge.active()),
+            withUuid(mod("cls_wizard_arcane_focus", () -> skillAttr("xp_bonus"), AttributeModifier.Operation.ADDITION,
+                    v -> v / 100.0, p -> !IronsSpellsBridge.active()), "cls_wizard_arcane_focus#xp"),
+            mod("cls_wizard_counter_ward", () -> skillAttr("magic_resist"), AttributeModifier.Operation.ADDITION, v -> v / 100.0, ALWAYS),
+            mod("cls_artificer_field_notes", () -> skillAttr("xp_bonus"), AttributeModifier.Operation.ADDITION, v -> v / 100.0, ALWAYS),
+            mod("cls_artificer_tinkers_eye", () -> skillAttr("repair_efficiency"), AttributeModifier.Operation.ADDITION, v -> v, ALWAYS),
+            mod("cls_artificer_steady_hands", () -> skillAttr("crafting_luck"), AttributeModifier.Operation.ADDITION, v -> v, ALWAYS),
             mod("cls_paladin_devout_bulwark", () -> Attributes.ARMOR, AttributeModifier.Operation.ADDITION, v -> v, ALWAYS));
 
     private PerkAttributes() {}
@@ -91,7 +88,12 @@ public final class PerkAttributes {
         return ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation(id));
     }
 
-    /** Brings every attribute Perk's modifier in line with its current state. */
+    @Nullable
+    private static Attribute skillAttr(String key) {
+        return Hosts.combat().resolveSkillAttribute(key);
+    }
+
+    /** Reconciles every class attribute modifier and clamps health after maxima update. */
     public static void refresh(ServerPlayer player) {
         if (player.isRemoved()) return;
         for (Mod mod : MODS) {
@@ -105,8 +107,8 @@ public final class PerkAttributes {
             AttributeInstance instance = player.getAttribute(attribute);
             if (instance == null) continue;
             double amount = 0.0;
-            if (RCPerks.on(player, mod.perk()) && mod.condition().test(player)) {
-                amount = mod.scale().applyAsDouble(RCPerks.value(mod.perk(), 0));
+            if (Perks.on(player, mod.perk()) && mod.condition().test(player)) {
+                amount = mod.scale().applyAsDouble(Perks.v(mod.perk(), 0));
             }
             AttributeModifier existing = instance.getModifier(mod.uuid());
             if (amount == 0.0 || !Double.isFinite(amount)) {
@@ -120,7 +122,7 @@ public final class PerkAttributes {
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
     }
 
-    /** Removes every class attribute modifier (used when a player leaves for good). */
+    /** Removes every class attribute modifier by deterministic UUID, then clamps health. */
     public static void clear(ServerPlayer player) {
         for (Mod mod : MODS) {
             Attribute attribute;
@@ -133,15 +135,18 @@ public final class PerkAttributes {
             AttributeInstance instance = player.getAttribute(attribute);
             if (instance != null && instance.getModifier(mod.uuid()) != null) instance.removeModifier(mod.uuid());
         }
+        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
     }
 
     static boolean inWildBiome(ServerPlayer player) {
+        if (!player.level().isLoaded(player.blockPosition())) return false;
         var biome = player.level().getBiome(player.blockPosition());
         return biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_TAIGA) || biome.is(BiomeTags.IS_JUNGLE);
     }
 
     public static boolean onNaturalGround(ServerPlayer player) {
         BlockPos below = player.getOnPos();
+        if (!player.level().isLoaded(below)) return false;
         BlockState state = player.level().getBlockState(below);
         return state.is(NATURAL_GROUND);
     }

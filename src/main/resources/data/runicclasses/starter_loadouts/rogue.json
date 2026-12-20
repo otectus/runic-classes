@@ -8,17 +8,13 @@
       "count": 1,
       "required": true,
       "actions": [
-        "ATTACK"
+        "ATTACK",
+        "USE",
+        "TAKE"
       ],
       "candidates": [
         {
-          "item": "epic_knights__japanese_armory:iron_kunai"
-        },
-        {
-          "item": "magistuarmory:stone_stylet"
-        },
-        {
-          "item": "magistuarmory:wood_stylet"
+          "item": "runicclasses:gutter_dirk"
         }
       ]
     },
@@ -32,13 +28,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "head",
-      "color": "#34343E",
       "candidates": [
         {
-          "item": "magistuarmory:coif"
+          "item": "runicclasses:gloam_helmet"
         }
       ]
     },
@@ -48,16 +45,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "chest",
-      "color": "#34343E",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:tunic"
-        },
-        {
-          "item": "magistuarmory:gambeson_chestplate"
+          "item": "runicclasses:gloam_chestplate"
         }
       ]
     },
@@ -67,13 +62,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "legs",
-      "color": "#34343E",
       "candidates": [
         {
-          "item": "magistuarmory:pantyhose"
+          "item": "runicclasses:gloam_leggings"
         }
       ]
     },
@@ -83,16 +79,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "feet",
-      "color": "#34343E",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:tunic_boots"
-        },
-        {
-          "item": "magistuarmory:gambeson_boots"
+          "item": "runicclasses:gloam_boots"
         }
       ]
     }

@@ -1,9 +1,9 @@
 # Playable Classes
 
-Runic Classes offers **13 playable classes** plus **Classless**. Every class is **purely positive** (zero penalties or stat reductions) and binds into **Runic Skills**:
+Runic Classes offers **13 playable classes** plus **Classless**. Every class is **purely positive** (zero penalties or stat reductions), carries its own **bespoke class emblem** (`runicclasses:emblem_<class>`), and ships with a **unique starter weapon and coordinated 4-piece armor set** usable at Level 1.
 
-- **Starting Aptitudes & Raised Caps:** Two distinct Runic Skills Aptitudes (`Building` stays unassigned) begin at **level `8`**, and their individual level caps rise by **`+8`** (`32 -> 40` with default Runic Skills config). If an Aptitude was already `8` or higher before you took the class, it receives `0` free levels on that stat.
-- **Global Budget Protection:** By default (`classFreeLevelsExtendGlobalCap = true`), the free levels a class actually grants you (`grantPrimary + grantSecondary`, up to `+14`) extend your global level budget by the exact same amount. Leaving `classFreeLevelsCountAsEarned = false` prevents free class levels from artificially inflating Power Point or optional active-perk budgets.
+- **With Runic Skills installed:** Two distinct Runic Skills Aptitudes (`Building` stays unassigned) begin at **level `8`**, their individual level caps rise by **`+8`** (`32 -> 40` under defaults), and your global level budget extends by the actual free levels granted (`grantPrimary + grantSecondary`, up to `+14`) while `classFreeLevelsCountAsEarned = false` keeps Power Point and Crown thresholds fair.
+- **Standalone Forge (without Runic Skills):** Runic Classes runs a built-in single-track class level (`1..40`) funded by vanilla XP (`/runicclasses progress`), unlocking the same **6 class-exclusive Perks** and **3 class-exclusive Powers** without requiring Runic Skills or Origins.
 - **6 Class-Exclusive Perks:** Invisible and unusable to non-members. Two start active at **level `8`**, and four unlock at **16 (Primary), 16 (Secondary), 24 (Primary), and 36 (Secondary)**. Level `36` exceeds the normal `32` cap, making each class's sixth Perk a true class capstone.
 - **3 Class-Exclusive Powers:** One **Mark** (`1` PP), one **Seal** (`2` PP), and one **Crown** (`3` PP), governed by the class's **Primary** Aptitude and sharing the class's own Power school (`runicclasses:<class>`).
 
@@ -50,7 +50,7 @@ Using a **[Class Orb](GETTING_STARTED.md#crafting-the-class-orb)** clears your `
 
 ### Barbarian
 
-*Strength / Constitution — Fury* · Icon: `minecraft:iron_axe` · Color: `#A33A2A`
+*Strength / Constitution — Fury* · Emblem: `runicclasses:emblem_barbarian` · Starter Kit: **Cleft Hatchet** & **Red Crag** set · Color: `#A33A2A`
 
 A frontline brawler built to trade blows and hit harder as health drops. Thrives on aggressive melee fights, sprinting engage hits, and surviving heavy burst damage.
 
@@ -77,7 +77,7 @@ A frontline brawler built to trade blows and hit harder as health drops. Thrives
 
 ### Fighter
 
-*Strength / Endurance — Drill* · Icon: `minecraft:iron_sword` · Color: `#8C94A3`
+*Strength / Endurance — Drill* · Emblem: `runicclasses:emblem_fighter` · Starter Kit: **Line Sword** & **Watch Line** set · Color: `#8C94A3`
 
 A disciplined melee fighter specializing in weapons, shields, and heavy armor. Excels at steady damage, timed counterattacks, and holding the front line.
 
@@ -104,7 +104,7 @@ A disciplined melee fighter specializing in weapons, shields, and heavy armor. E
 
 ### Monk
 
-*Dexterity / Endurance — Breath* · Icon: `minecraft:bamboo` · Color: `#D9822B`
+*Dexterity / Endurance — Breath* · Emblem: `runicclasses:emblem_monk` · Starter Kit: **Reed Tonfa** & **Still Water** set · Color: `#D9822B`
 
 A fast, lightly armored martial artist who fights bare-handed or with a Monk weapon (`#runicclasses:monk_weapons`, such as a tonfa) and an **empty off hand**. Trades heavy armor for mobility, rapid strikes, and dodging heavy hits.
 
@@ -131,7 +131,7 @@ A fast, lightly armored martial artist who fights bare-handed or with a Monk wea
 
 ### Rogue
 
-*Dexterity / Fortune — Edgework* · Icon: `minecraft:tripwire_hook` · Color: `#4B5263`
+*Dexterity / Fortune — Edgework* · Emblem: `runicclasses:emblem_rogue` · Starter Kit: **Gutter Dirk** & **Gloam** set · Color: `#4B5263`
 
 An agile skirmisher built around ambushes, flanking, and extra loot. Punishes unaware or full-health targets with burst damage, dodges, and boosted critical strikes.
 
@@ -158,7 +158,7 @@ An agile skirmisher built around ambushes, flanking, and extra loot. Punishes un
 
 ### Ranger
 
-*Dexterity / Wisdom — The Long Watch* · Icon: `minecraft:bow` · Color: `#4F7A3A`
+*Dexterity / Wisdom — The Long Watch* · Emblem: `runicclasses:emblem_ranger` · Starter Kit: **Hazel Bow** (+16 Arrows) & **Hedge Watch** set · Color: `#4F7A3A`
 
 A ranged specialist and wilderness tracker who fights from a distance and buffs tamed pets. Strongest in open sightlines, forest/taiga/jungle biomes, and hunting animals or arthropods.
 
@@ -185,7 +185,7 @@ A ranged specialist and wilderness tracker who fights from a distance and buffs 
 
 ### Bard
 
-*Intelligence / Fortune — Cadence* · Icon: `minecraft:note_block` · Color: `#B25FA8`
+*Intelligence / Fortune — Cadence* · Emblem: `runicclasses:emblem_bard` · Starter Kit: **Tuning Foil** & **Waysong** set · Color: `#B25FA8`
 
 A party support specialist who buffs allies, weakens nearby enemies, and levels skills more cheaply. Combat and musical instrument performances both drive party auras and healing (see [Bard Performances](PERKS_AND_POWERS.md#bard-instrument-performances)).
 
@@ -212,7 +212,7 @@ A party support specialist who buffs allies, weakens nearby enemies, and levels 
 
 ### Cleric
 
-*Wisdom / Magic — Rites* · Icon: `minecraft:bell` · Color: `#E0C25A`
+*Wisdom / Magic — Rites* · Emblem: `runicclasses:emblem_cleric` · Starter Kit: **Vesper Mace** & **Vigil** set · Color: `#E0C25A`
 
 ![Choose your Class screen highlighting the Cleric healing archetype and mace kit](/screenshots/docs/runic-classes/cleric-class-selection.webp "Hybrid caster and support classes bridge martial stats with Iron's Spells and healing skills.")
 
@@ -241,7 +241,7 @@ A durable healer and anti-undead support class. Extends beneficial buffs, amplif
 
 ### Druid
 
-*Magic / Endurance — The Green Covenant* · Icon: `minecraft:oak_sapling` · Color: `#5FA03E`
+*Magic / Endurance — The Green Covenant* · Emblem: `runicclasses:emblem_druid` · Starter Kit: **Bramble Hook** & **Fen Bark** set · Color: `#5FA03E`
 
 A terrain-focused caster and survivalist who draws defense, healing, and crowd control from natural ground (`#runicclasses:natural_ground`), water, and plant foods (`#runicclasses:herb_foods`). Also accelerates nearby crop growth (`#runicclasses:grove_crops`).
 
@@ -268,7 +268,7 @@ A terrain-focused caster and survivalist who draws defense, healing, and crowd c
 
 ### Sorcerer
 
-*Magic / Constitution — Wild Vein* · Icon: `minecraft:blaze_powder` · Color: `#E36C2A`
+*Magic / Constitution — Wild Vein* · Emblem: `runicclasses:emblem_sorcerer` · Starter Kit: **Cinder Rod** & **Wild Spark** set · Color: `#E36C2A`
 
 A high-impact offensive caster with extra health, magic resistance, and mana efficiency. Scales with **Iron's Spells 'n Spellbooks**, with automatic thrown-potion and magic-damage fallbacks if no spell mod is installed.
 
@@ -295,7 +295,7 @@ A high-impact offensive caster with extra health, magic resistance, and mana eff
 
 ### Warlock
 
-*Magic / Fortune — The Bargain* · Icon: `minecraft:ender_eye` · Color: `#6B3FA0`
+*Magic / Fortune — The Bargain* · Emblem: `runicclasses:emblem_warlock` · Starter Kit: **Tithe Fang** & **Dusk Pact** set · Color: `#6B3FA0`
 
 A debuff-focused fighter and caster who drains sustain from kills and weakened foes. Excels in sustained skirmishes with Weakness curses, blindness immunity, and low-health damage spikes.
 
@@ -322,7 +322,7 @@ A debuff-focused fighter and caster who drains sustain from kills and weakened f
 
 ### Wizard
 
-*Intelligence / Magic — The Study* · Icon: `minecraft:enchanted_book` · Color: `#3E5FBF`
+*Intelligence / Magic — The Study* · Emblem: `runicclasses:emblem_wizard` · Starter Kit: **Margin Staff** & **Inkward** set · Color: `#3E5FBF`
 
 A methodical spellcaster and enchanter focused on spell efficiency, cooldown reduction, and faster Intelligence and Magic leveling. Includes vanilla enchanting and magic-damage fallbacks without a spell mod.
 
@@ -349,7 +349,7 @@ A methodical spellcaster and enchanter focused on spell efficiency, cooldown red
 
 ### Artificer
 
-*Intelligence / Tinkering — Infusions* · Icon: `minecraft:piston` · Color: `#C8713F`
+*Intelligence / Tinkering — Infusions* · Emblem: `runicclasses:emblem_artificer` · Starter Kit: **Rivet Mallet** & **Kiln Hand** set · Color: `#C8713F`
 
 A gear-focused crafter and utility fighter who improves tool durability, repairs, mining speed, and XP gain. Uses digging tools and hammers (`#runicclasses:artificer_tools`) effectively in combat and keeps equipment running in the field.
 
@@ -376,7 +376,7 @@ A gear-focused crafter and utility fighter who improves tool durability, repairs
 
 ### Paladin
 
-*Constitution / Wisdom — The Oath* · Icon: `minecraft:shield` · Color: `#F0D27A`
+*Constitution / Wisdom — The Oath* · Emblem: `runicclasses:emblem_paladin` · Starter Kit: **Vow Brand** & **Sun Gate** set · Color: `#F0D27A`
 
 A heavy frontline defender who protects allies with armor auras, shield sustain, and direct healing. Punishes undead, illagers, and enemies that harm teammates.
 
@@ -403,9 +403,9 @@ A heavy frontline defender who protects allies with armor auras, shield sustain,
 
 ### Classless
 
-*Your own road* · Icon: `minecraft:compass` · Color: `#BFA46A`
+*Your own road* · Emblem: `runicclasses:emblem_classless` · Starter Kit: **Mile Club** & **Wayfarer** set · Color: `#BFA46A`
 
 Start without a class. You receive **no Aptitude grants, cap bonuses, class Perks, or class Powers**, keeping all 10 Runic Skills Aptitudes at their baseline `1` and cap `32`.
 
-- If `starterBag.classlessGetsUniversalBag` is `true` (default), picking Classless first awards the **Wayfarer's Knapsack** (`runicclasses:bags/classless`) and consumes your one-time kit grant.
+- If `starterBag.classlessGetsUniversalBag` is `true` (default), picking Classless first awards Classless's unique **Mile Club + Wayfarer** gear directly plus **Wayfarer's Knapsack** (`runicclasses:bags/classless`) and consumes your one-time kit grant.
 - If `starterBag.classlessGetsUniversalBag` is `false`, Classless grants no kit and preserves your one-time kit until you later pick one of the 13 classes with a **Class Orb**.

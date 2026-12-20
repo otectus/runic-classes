@@ -1,5 +1,6 @@
 package com.otectus.runicclasses.power.handlers;
 
+import com.otectus.runicclasses.config.RCServerConfig;
 import com.otectus.runicclasses.kit.ClassModule;
 import com.otectus.runicclasses.kit.Combat;
 import com.otectus.runicclasses.kit.Deferred;
@@ -18,10 +19,11 @@ public final class WarlockPowers implements ClassModule {
     static final String SOUL_LEECH = "cls_warlock_soul_leech";
     static final String PATRONS_SHADOW = "cls_warlock_patrons_shadow";
     static final String DEBT = "cls_warlock_the_debt_comes_due";
+    private static final float SURVIVAL_PROFILE_HEAL_CAP = 9.0f;
 
     @Override
     public void outgoingFinal(FinalHit hit) {
-        if (!(hit.attacker instanceof ServerPlayer p) || !hit.victim.hasEffect(MobEffects.WEAKNESS)) return;
+        if (!(hit.attacker instanceof ServerPlayer p) || hit.amount() <= 0.0f || !hit.victim.hasEffect(MobEffects.WEAKNESS)) return;
         if (Powers.trigger(p, SOUL_LEECH, hit.now, hit.victim)) p.heal((float) Powers.value(SOUL_LEECH, "heal", 1.0));
     }
 
@@ -42,13 +44,18 @@ public final class WarlockPowers implements ClassModule {
         float damage = (float) Powers.value(DEBT, "damage", 6.0);
         float healPer = (float) Powers.value(DEBT, "heal_per_enemy", 3.0);
         double radius = Powers.value(DEBT, "radius_blocks", 8.0);
-        Deferred.later(() -> {
-            if (!p.isAlive()) return;
+        Deferred.forPlayer(p, live -> {
             int struck = 0;
-            for (LivingEntity enemy : Combat.enemiesNear(p, p.position(), radius)) {
-                if (Combat.secondaryHurt(p, enemy, p.damageSources().indirectMagic(p, p), damage)) struck++;
+            for (LivingEntity enemy : Combat.enemiesNear(live, live.position(), radius)) {
+                if (Combat.secondaryHurt(live, enemy, live.damageSources().indirectMagic(live, live), damage)) struck++;
             }
-            if (struck > 0) p.heal(healPer * struck);
+            if (struck > 0) {
+                float heal = healPer * struck;
+                if (RCServerConfig.get(RCServerConfig.SURVIVAL_BALANCE_PROFILE, false)) {
+                    heal = Math.min(SURVIVAL_PROFILE_HEAL_CAP, heal);
+                }
+                live.heal(heal);
+            }
         });
     }
 }

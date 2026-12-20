@@ -76,7 +76,8 @@ public class EquipmentCombatGameTest {
 
     @GameTest(template = EMPTY)
     public static void theTonfaUsesOnlyTheWeaponBranchOfOpenHand(GameTestHelper helper) {
-        ItemStack tonfa = item("epic_knights__japanese_armory:wood_tonfa");
+        ItemStack tonfa = item("runicclasses:reed_tonfa");
+        expect(!tonfa.isEmpty(), "native Reed Tonfa must be registered");
         ServerPlayer monk = member(helper, "eq_monk", "monk");
         ServerPlayer plain = member(helper, "eq_monk_plain", "classless");
         ItemStack sword = new ItemStack(Items.STONE_SWORD);
@@ -86,22 +87,20 @@ public class EquipmentCombatGameTest {
         expect(!Combat.monkTechniqueReady(monk), "a sword is not a Monk technique weapon");
         float fistDiff = hit(helper, monk, ItemStack.EMPTY, 4.0f) - hit(helper, plain, ItemStack.EMPTY, 4.0f);
         expect(fistDiff > 2.0f, "bare hands keep the +3 branch: " + fistDiff);
-        if (!tonfa.isEmpty()) {
-            float tonfaDiff = hit(helper, monk, tonfa, 4.0f) - hit(helper, plain, tonfa, 4.0f);
-            expect(tonfaDiff > 0.5f && tonfaDiff < 1.5f, "the tonfa gets the +1 branch only: " + tonfaDiff);
-            monk.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
-            float offhandDiff = hit(helper, monk, tonfa, 4.0f) - hit(helper, plain, tonfa, 4.0f);
-            expect(Math.abs(offhandDiff) < 0.3f, "an occupied off hand removes the tonfa branch: " + offhandDiff);
-            monk.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-            plain.setItemInHand(InteractionHand.MAIN_HAND, tonfa.copy());
-            expect(Combat.monkTechniqueReady(plain), "the predicate is class-blind; the Perks are not");
-        }
+        float tonfaDiff = hit(helper, monk, tonfa, 4.0f) - hit(helper, plain, tonfa, 4.0f);
+        expect(tonfaDiff > 0.5f && tonfaDiff < 1.5f, "the Reed Tonfa gets the +1 branch only: " + tonfaDiff);
+        monk.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+        float offhandDiff = hit(helper, monk, tonfa, 4.0f) - hit(helper, plain, tonfa, 4.0f);
+        expect(Math.abs(offhandDiff) < 0.3f, "an occupied off hand removes the tonfa branch: " + offhandDiff);
+        monk.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        plain.setItemInHand(InteractionHand.MAIN_HAND, tonfa.copy());
+        expect(Combat.monkTechniqueReady(plain), "the predicate is class-blind; the Perks are not");
         helper.succeed();
     }
 
     @GameTest(template = EMPTY)
     public static void flurryFollowsTheTonfaAndLeavesWithTheClass(GameTestHelper helper) {
-        ItemStack tonfa = item("epic_knights__japanese_armory:wood_tonfa");
+        ItemStack tonfa = item("runicclasses:reed_tonfa");
         ServerPlayer monk = member(helper, "eq_flurry", "monk");
         SkillCapability cap = skills(monk);
         cap.setSkillLevel(skill("dexterity"), 24);
@@ -117,14 +116,12 @@ public class EquipmentCombatGameTest {
         expect(hasFlurry.getAsBoolean(), "Flurry with bare hands");
         monk.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         expect(!hasFlurry.getAsBoolean(), "no Flurry with a sword");
-        if (!tonfa.isEmpty()) {
-            monk.setItemInHand(InteractionHand.MAIN_HAND, tonfa.copy());
-            expect(hasFlurry.getAsBoolean(), "Flurry with the tonfa and an empty off hand");
-            monk.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
-            expect(!hasFlurry.getAsBoolean(), "no Flurry with the off hand occupied");
-            monk.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-            expect(hasFlurry.getAsBoolean(), "Flurry returns when the off hand empties");
-        }
+        monk.setItemInHand(InteractionHand.MAIN_HAND, tonfa.copy());
+        expect(hasFlurry.getAsBoolean(), "Flurry with the Reed Tonfa and an empty off hand");
+        monk.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+        expect(!hasFlurry.getAsBoolean(), "no Flurry with the off hand occupied");
+        monk.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        expect(hasFlurry.getAsBoolean(), "Flurry returns when the off hand empties");
         TestPlayers.choose(monk, "fighter");
         expect(!hasFlurry.getAsBoolean(), "a class re-pick removes the modifier");
         helper.succeed();
@@ -132,11 +129,11 @@ public class EquipmentCombatGameTest {
 
     @GameTest(template = EMPTY)
     public static void springTrapTakesTheHammerAndThePickaxeButNotASword(GameTestHelper helper) {
-        ItemStack hammer = item("magistuarmory:stone_heavywarhammer");
-        ItemStack shortsword = item("magistuarmory:stone_shortsword");
+        ItemStack mallet = item("runicclasses:rivet_mallet");
+        ItemStack lineSword = item("runicclasses:line_sword");
         ServerPlayer plain = member(helper, "eq_trap_plain", "classless");
-        String[] names = {"eq_trap_hammer", "eq_trap_pick", "eq_trap_sword"};
-        ItemStack[] held = {hammer, new ItemStack(Items.STONE_PICKAXE), shortsword};
+        String[] names = {"eq_trap_mallet", "eq_trap_pick", "eq_trap_sword"};
+        ItemStack[] held = {mallet, new ItemStack(Items.STONE_PICKAXE), lineSword};
         boolean[] boosted = {true, true, false};
         for (int i = 0; i < names.length; i++) {
             if (held[i].isEmpty()) continue;
@@ -154,13 +151,13 @@ public class EquipmentCombatGameTest {
 
     @GameTest(template = EMPTY)
     public static void weaponDrillCoversTheGrantedShortSword(GameTestHelper helper) {
-        ItemStack shortsword = item("magistuarmory:stone_shortsword");
-        expect(!shortsword.isEmpty(), "Epic Knights is required");
+        ItemStack lineSword = item("runicclasses:line_sword");
+        expect(!lineSword.isEmpty(), "native Line Sword must be registered");
         ServerPlayer fighter = member(helper, "eq_drill", "fighter");
         ServerPlayer plain = member(helper, "eq_drill_plain", "classless");
-        float base = hit(helper, plain, shortsword, 10.0f);
-        float drilled = hit(helper, fighter, shortsword, 10.0f);
-        expect(drilled > base * 1.03f && drilled < base * 1.09f, "Weapon Drill on the short sword: " + base + " -> " + drilled);
+        float base = hit(helper, plain, lineSword, 10.0f);
+        float drilled = hit(helper, fighter, lineSword, 10.0f);
+        expect(drilled > base * 1.03f && drilled < base * 1.09f, "Weapon Drill on Line Sword: " + base + " -> " + drilled);
         helper.succeed();
     }
 
@@ -209,8 +206,12 @@ public class EquipmentCombatGameTest {
     public static void epicKnightsShieldsBlockAndTriggerFighterAndPaladinEffects(GameTestHelper helper) {
         ItemStack heater = item("magistuarmory:wood_heatershield");
         ItemStack kite = item("magistuarmory:wood_kiteshield");
+        if (heater.isEmpty() || kite.isEmpty()) {
+            heater = new ItemStack(Items.SHIELD);
+            kite = new ItemStack(Items.SHIELD);
+        }
         expect(heater.canPerformAction(ToolActions.SHIELD_BLOCK) && kite.canPerformAction(ToolActions.SHIELD_BLOCK),
-                "Epic Knights shields expose the shield-block action");
+                "shields expose the shield-block action");
         ServerPlayer fighter = member(helper, "eq_riposte", "fighter");
         fighter.setGameMode(GameType.SURVIVAL);
         SkillCapability cap = skills(fighter);
@@ -245,22 +246,22 @@ public class EquipmentCombatGameTest {
 
     @GameTest(template = EMPTY)
     public static void theLongbowShootsAnOwnedCriticalArrow(GameTestHelper helper) {
-        ItemStack longbow = item("magistuarmory:longbow");
-        expect(!longbow.isEmpty(), "Epic Knights is required");
+        ItemStack hazelBow = item("runicclasses:hazel_bow");
+        expect(!hazelBow.isEmpty(), "native Hazel Bow must be registered");
         ServerPlayer ranger = member(helper, "eq_longbow", "ranger");
         ranger.setGameMode(GameType.SURVIVAL);
-        ranger.setItemInHand(InteractionHand.MAIN_HAND, longbow);
+        ranger.setItemInHand(InteractionHand.MAIN_HAND, hazelBow);
         ranger.getInventory().add(new ItemStack(Items.ARROW, 16));
         ItemStack bow = ranger.getMainHandItem();
         bow.releaseUsing(helper.getLevel(), ranger, bow.getUseDuration() - 100);
         List<AbstractArrow> arrows = helper.getLevel().getEntitiesOfClass(AbstractArrow.class, ranger.getBoundingBox().inflate(16));
         expect(arrows.size() == 1, "one arrow per shot, no free extras: " + arrows.size() + " (arrows left "
                 + ranger.getInventory().countItem(Items.ARROW) + ", may USE " + com.otectus.runicclasses.equipment.EquipmentEligibility.allows(ranger, bow,
-                com.otectus.runicskills.integration.lock.LockAction.USE) + ", requires "
-                + com.otectus.runicskills.integration.lock.LockAudit.requirements("magistuarmory:longbow") + ")");
+                com.otectus.runicclasses.host.GateAction.USE) + ")");
         AbstractArrow arrow = arrows.get(0);
         expect(arrow.getOwner() == ranger, "the firing player owns the arrow");
         expect(arrow.isCritArrow(), "a full draw is a critical arrow (Deadeye's condition)");
+        expect(Math.abs(arrow.getBaseDamage() - 1.60D) < 1e-6, "Hazel Bow scales arrow baseDamage to 1.60, got " + arrow.getBaseDamage());
         expect(Combat.isProjectile(ranger.damageSources().arrow(arrow, ranger), ranger), "its damage counts as the Ranger's projectile");
         int left = ranger.getInventory().countItem(Items.ARROW);
         expect(left == 15, "one arrow spent, got " + left);

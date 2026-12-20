@@ -7,15 +7,19 @@ import com.otectus.runicclasses.data.ClassDefinitionValidator;
 import com.otectus.runicclasses.equipment.EquipmentNotices;
 import com.otectus.runicclasses.equipment.LoadoutManager;
 import com.otectus.runicclasses.equipment.LoadoutValidator;
+import com.otectus.runicclasses.host.Hosts;
+import com.otectus.runicclasses.kit.AllyPolicy;
 import com.otectus.runicclasses.kit.BarbarianKnockback;
 import com.otectus.runicclasses.kit.CombatMemory;
 import com.otectus.runicclasses.kit.Deferred;
 import com.otectus.runicclasses.kit.KitDispatcher;
 import com.otectus.runicclasses.kit.PerkAttributes;
+import com.otectus.runicclasses.kit.UseReceipt;
+import com.otectus.runicclasses.network.C2SClassAction;
 import com.otectus.runicclasses.network.RCNetwork;
-import com.otectus.runicclasses.registry.RCPowers;
 import com.otectus.runicclasses.service.ClassHelper;
 import com.otectus.runicclasses.service.ClassReconciler;
+import com.otectus.runicclasses.service.ClassTransition;
 import com.otectus.runicclasses.service.StarterBagService;
 import com.otectus.runicclasses.state.ClassState;
 import com.otectus.runicclasses.state.RCCapabilities;
@@ -31,20 +35,13 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
- * When the class layer is reconciled against the applied record (docs/plan.md 2.5): login (after
- * Runic Skills' own login handler, hence {@code LOW}), respawn, clone, every ten ticks, after a
- * datapack reload, and whenever RunicClasses changes the layer itself. Death, dimension change and
- * relog change nothing: the capability clones, the Origins container persists, the memo recomputes.
+ * Server lifecycle hooks for reconciliation, single-sync login/respawn, dimension transitions,
+ * datapack reload handling, and clean server teardown (MED-01).
  */
 public final class ClassLifecycleHandler {
 
     private ClassLifecycleHandler() {}
 
-    /**
-     * Ahead of every other login listener, and so of Silent Lib's ({@code NORMAL}), which gives a new
-     * player Treasure Bags' universal bag and records it at this same login: whether that record was
-     * already there is what tells a player from before Runic Classes from a new one.
-     */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLoginAudit(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
@@ -56,20 +53,33 @@ public final class ClassLifecycleHandler {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
         ClassHelper.invalidate(player.getUUID());
+        StarterBagService.forget(player.getUUID());
         RCNetwork.syncDefinitions(player);
-        ClassReconciler.reconcile(player);
-        PerkAttributes.refresh(player);
-        RCNetwork.syncState(player);
+        boolean syncedByReconcile = ClassReconciler.reconcile(player);
+        KitDispatcher.reindexPlayer(player);
+        if (!syncedByReconcile) {
+            PerkAttributes.refresh(player);
+            RCNetwork.syncState(player);
+        }
+        RCNetwork.syncPreview(player);
+        Hosts.selection().onPlayerLogin(player);
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        ClassHelper.invalidate(event.getEntity().getUUID());
-        ClassReconciler.forget(event.getEntity().getUUID());
-        CombatMemory.clear(event.getEntity().getUUID());
-        EquipmentNotices.forget(event.getEntity().getUUID());
-        // A kit that could not be given is tried again at the next login.
-        StarterBagService.forget(event.getEntity().getUUID());
+        var uuid = event.getEntity().getUUID();
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            Hosts.selection().onPlayerLogout(sp);
+        }
+        ClassHelper.invalidate(uuid);
+        ClassReconciler.forget(uuid);
+        CombatMemory.clear(uuid);
+        UseReceipt.forget(uuid);
+        AllyPolicy.forget(uuid);
+        C2SClassAction.forget(uuid);
+        KitDispatcher.removePlayer(uuid);
+        EquipmentNotices.forget(uuid);
+        StarterBagService.forget(uuid);
     }
 
     @SubscribeEvent
@@ -78,23 +88,34 @@ public final class ClassLifecycleHandler {
         event.getOriginal().reviveCaps();
         ClassState old = RCCapabilities.get(event.getOriginal());
         ClassState now = RCCapabilities.get(fresh);
-        if (old != null && now != null) now.copyFrom(old);
+        if (old != null && now != null) {
+            now.copyFrom(old);
+            if (event.isWasDeath()) now.selectionEpoch++;
+        }
         event.getOriginal().invalidateCaps();
         ClassHelper.invalidate(fresh.getUUID());
-        if (event.isWasDeath()) CombatMemory.onDeath(fresh.getUUID());
+        if (event.isWasDeath()) {
+            CombatMemory.onDeath(fresh.getUUID());
+            UseReceipt.forget(fresh.getUUID());
+        }
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        ClassReconciler.reconcile(player);
-        PerkAttributes.refresh(player);
-        RCNetwork.syncState(player);
+        boolean synced = ClassReconciler.reconcile(player);
+        KitDispatcher.reindexPlayer(player);
+        if (!synced) {
+            PerkAttributes.refresh(player);
+            RCNetwork.syncState(player);
+        }
     }
 
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) RCNetwork.syncState(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ClassTransition.onDimensionChange(player);
+        }
     }
 
     @SubscribeEvent
@@ -108,8 +129,6 @@ public final class ClassLifecycleHandler {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!ClassDataManager.takePendingReconcile()) return;
-        // Definitions changed (a /reload committed new data): every online player is checked against
-        // them now instead of waiting for their next periodic pass.
         var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) ClassReconciler.reconcile(player);
@@ -123,22 +142,24 @@ public final class ClassLifecycleHandler {
 
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        // Login sends its own snapshot from onLogin; this is the /reload path.
         if (event.getPlayer() != null) return;
         logEquipmentRoute(event.getPlayerList().getServer());
-        for (ServerPlayer player : event.getPlayerList().getPlayers()) RCNetwork.syncDefinitions(player);
+        for (ServerPlayer player : event.getPlayerList().getPlayers()) {
+            RCNetwork.syncDefinitions(player);
+            RCNetwork.syncPreview(player);
+        }
     }
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
-        RCPowers.refreshGatesIfChanged();
+        RCNetwork.nextServerSession();
+        Hosts.progression().refreshPowerGatesIfChanged();
         for (ClassDefinitionValidator.Problem problem : ClassDefinitionValidator.validateOrigins(ClassDataManager.server().byId())) {
             RunicClasses.LOGGER.warn("Class data: {}", problem.message());
         }
         logEquipmentRoute(event.getServer());
     }
 
-    /** After loot tables and tags are loaded: warn about bags that no longer reach their equipment. */
     private static void logEquipmentRoute(net.minecraft.server.MinecraftServer server) {
         if (server == null) return;
         LoadoutValidator.Report report = LoadoutValidator.validate(server);
@@ -151,8 +172,14 @@ public final class ClassLifecycleHandler {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
-        ClassHelper.clearAll();
+        ClassHelper.clearServer();
+        ClassDataManager.clearServer();
+        ClassTransition.clearAll();
+        Hosts.selection().clearAll();
+        C2SClassAction.clearAll();
         CombatMemory.clearAll();
+        UseReceipt.clearAll();
+        AllyPolicy.clear();
         Deferred.clear();
         BarbarianKnockback.clear();
         KitDispatcher.clear();

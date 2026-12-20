@@ -1,97 +1,55 @@
-# Starter Kits & Epic Knights Equipment
+# Starter Kits & Unique Equipment
 
-When you confirm your first eligible class, Runic Classes awards a **one-time starter kit** consisting of survival supplies, class provisions, dyed **Epic Knights** clothing and weapons, and optional spellbooks or musical instruments.
+When you confirm your first eligible class (or **Classless** when enabled), Runic Classes awards a
+**one-time starter entitlement** split cleanly into two independent parts:
 
----
-
-## How Starter Kits Are Delivered
-
-### One-Time Grant & Classless Behavior
-
-- **First eligible confirmation:** Your kit arrives at the next 10-tick check (`~0.5s`) after confirming a class.
-- **Classless setting (`starterBag.classlessGetsUniversalBag`):**
-  - `true` *(default)*: Confirming **Classless** first grants the **Wayfarer's Knapsack** (`runicclasses:bags/classless`) and consumes your one-time grant—switching to a named class later with a Class Orb will **not** grant a second kit.
-  - `false`: Confirming **Classless** gives nothing and keeps your grant pending until you later choose one of the 13 classes.
-- **Never repeated:** Re-picking with a Class Orb, dying, changing dimensions, or running `/respec` never grants another starter kit.
-
-### Treasure Bags vs Direct Inventory Delivery
-
-- **With Treasure Bags installed:** If `runicclasses:<class>_kit` is loaded and opens `runicclasses:bags/<class>`, you receive **one color-coded Treasure Bag** (`Common` rarity). Right-click the bag to roll its items.
-- **Without Treasure Bags (or if class bags are disabled):** The exact same loot table rolls directly into your main inventory, topping up matching stacks first.
-- **Full-inventory & death protection:** Anything that does not fit in your inventory drops at your feet—locked to your UUID so only you can pick it up, with **no pickup delay** and **unlimited lifetime** (it will never despawn). Kits are never dropped into a dead player's inventory; if owed at death, delivery waits until you respawn.
-- **Broken datapack safeguard:** If a custom bag table fails to roll, the kit stays owed under your original class (`pendingBagClass`) and retries automatically on `/reload` or next login.
-
-### Existing Worlds & Legacy Players
-
-If **Treasure Bags** + **Silent Lib** gave a player Treasure Bags' default universal spawn bag (`treasurebags:starting_inventory`) *before* Runic Classes ever saw them (`PlayerPersisted.silentlib.SpawnItemsGiven`), Runic Classes marks them as **`legacy`** and gives no second starter bag.
-
-Runic Classes reads Silent Lib's flag at `PlayerLoggedInEvent` (`HIGHEST` priority) **before** Silent Lib's own login handler runs—so brand-new players on servers that keep Treasure Bags' default spawn bag can still receive their class kit after confirming a class. Modpacks that want *only* Runic Classes' starter bags should override `treasurebags:starting_inventory` with an empty loot table (see [Pack Authors](PACK_AUTHORS.md#disabling-treasure-bags-default-spawn-bag)).
+1. **Essential Starter Equipment (direct delivery)**: each class's unique early-game weapon and
+   coordinated four-piece wearable armor set (plus 16 ordinary arrows for Ranger).
+2. **Survival Supplies & Optional Extras (bag / table route)**: core survival supplies (`oak_log x12`,
+   `bread x16`, `torch x8`, `string x4`), class provisions, pack tools (such as Runecraft Core's flint
+   pickaxe/hoe), optional spell focuses, and Bard instruments.
 
 ---
 
-## Common Supplies & Equipment Resolution
+## How Starter Equipment Is Delivered
 
-Every default class bag starts with the same **common supplies**:
-- `minecraft:oak_log` x12
-- `minecraft:bread` x16
-- `minecraft:torch` x8
-- `minecraft:string` x4
-
-On top of those supplies (and each class's unique supplies), the `runicclasses:class_equipment` loot entry resolves `data/runicclasses/starter_loadouts/<class>.json` at the exact moment the bag is rolled or opened:
-
-1. **Extension switches:** Skips `magistuarmoryaddon` candidates if `useAddon = false`, or `epic_knights__japanese_armory` candidates if `useJapaneseArmory = false`.
-2. **Registry check:** Skips items from uninstalled mods (or items disabled in Epic Knights' config).
-3. **Structural fit:** Verifies armor slots, shield-block capability, projectile weapons, digging tools, Monk `light_armor` (`defense < iron` per slot), and rejects two-handed weapons if the kit includes a shield.
-4. **Runic Skills eligibility:** Checks `SkillCapability#canUseItemSilent` for every required action (`ATTACK`, `USE`, `EQUIP`, `MINE`). Nothing is exempted and no extra levels are granted.
-5. **Dye & NBT:** Dyeable Epic Knights clothing receives the class hex color; non-dyeable items (like the kimono or straw hat) keep native colors. Nothing is enchanted or buffed—these are clean starter items.
-
-> [!NOTE]
-> Ranger's **Longbow** and **16 Arrows** form a single atomic `ranged` bundle: if either cannot be resolved, neither is granted.
-
----
-
-## Why Fresh Characters Get Specific Fallbacks
-
-Under **Runic Skills 2.4.2+** gear locks, a fresh character starts at level **`8`** in their two class Aptitudes and **`1`** in everything else:
-
-- **Starter stone weapons:** Runic Classes ships `data/runicclasses/runicskills/gates/starter_stone_weapons.json` allowing the six starter stone weapons (`stone_lochaberaxe`, `stone_shortsword`, `stone_stylet`, `stone_heavymace`, `stone_guisarme`, `stone_heavywarhammer`) for fresh characters, so all 12 Epic Knights weapon classes start with stone while keeping wood as fallback if an operator overrides locks via config. **Monk** still starts with Japanese Armory's `wood_tonfa` (no stone tonfa exists), and **Ranger** starts with the untiered `longbow`.
-- **Japanese Armory Kunai** requires **Strength `8` + Dexterity `6`**, and **Iron Kama** requires **Strength `4`**—so fresh Rogues start with a **Stone Stiletto** and fresh Druids start with a **Stone Guisarme**, unlocking Kunai/Kama as upgrades later.
-- **Chained Gambeson** (Addon) requires **Endurance `7`**, and **Chained Gambeson Boots** require **Endurance `16` + Constitution `11`**—so a fresh **Fighter** (Endurance `8`) wears the Chained Gambeson chestplate with Gambeson Boots, while **Cleric** and **Paladin** (Endurance `1`) fall back to standard Gambeson Chestplates and Boots.
-- **Healing Potion (Cleric):** Drinking a vanilla potion requires **Fortune `4`**, so Cleric's optional potion slot is quietly skipped for a fresh Cleric (Endurance/Wisdom/Magic start, Fortune `1`).
+- **Direct auto-equip**: When `starterEquipment.autoEquipEmpty = true` (default), starter armor equips
+  into empty legal armor slots (leaving occupied or cursed slots untouched), and your primary weapon goes
+  into the first empty hotbar slot without switching your selected slot.
+- **Overflow protection (`SAFE_DROP` vs `HOLD`)**:
+  - `SAFE_DROP` (default): drops overflow on a verified safe loaded floor (away from lava, fire, void,
+    and portals) locked to your UUID with normal finite lifespan; unsafe floors automatically fall back
+    to `HOLD`.
+  - `HOLD`: keeps overflow in your server-backed pending mailbox until you make room and run
+    `/runicclasses equipment claim`.
+- **Anti-duplication journal**: Every grant is recorded in the overworld `runicclasses_grants` ledger.
+  Re-picking with a Class Orb, dying, changing dimensions, resetting, or reloading never grants a second
+  starter kit.
+- **Level-1 usability & economy**: All 70 starter items are explicitly listed in
+  `data/runicskills/tags/items/auto_gate/excluded.json` so they remain usable at genuine Level 1 without
+  weakening global Runic Skills gates. Starter gear has enchantability `5`, toughness `0`, knockback
+  resistance `0`, vanilla anvil repair with common materials, and zero crafting/smelting/salvage routes.
 
 ---
 
-## Class Kits at a Glance
+## Unique Starter Equipment by Class
 
-> For the full slot-by-slot candidate fallback chains (`A -> B -> C`), see the generated [Class & Kit Data Reference](classes.md#starter-equipment).
+| Class | Weapon (Dmg / Spd / Uses / Repair) | Armor Set (H/C/L/B Def · Total · Repair) | Optional Extras & Supplies |
+| :--- | :--- | :--- | :--- |
+| **Barbarian** | Cleft Hatchet (`5.0 / 1.20 / 86 / cobblestone`) | Red Crag (`1/3/2/1 · 7 · leather`) | `cooked_beef x6` |
+| **Fighter** | Line Sword (`4.5 / 1.50 / 96 / cobblestone`) | Watch Line (`1/3/2/2 · 8 · leather`) | `cooked_beef x6`, optional legacy shield |
+| **Monk** | Reed Tonfa (`3.0 / 1.65 / 76 / bamboo`) | Still Water (`1/2/2/1 · 6 · string`, light) | `cooked_chicken x8` |
+| **Rogue** | Gutter Dirk (`3.5 / 1.85 / 68 / flint`) | Gloam (`1/2/2/1 · 6 · leather`) | `string x8` |
+| **Ranger** | Hazel Bow (`0.80x arrow / 90 / string`) + 16 arrows | Hedge Watch (`1/3/2/1 · 7 · leather`) | Core supplies |
+| **Bard** | Tuning Foil (`3.5 / 1.65 / 72 / flint`) | Waysong (`1/2/2/1 · 6 · string`) | `cookie x8`, optional `lute` / `windsong_lyre` / `goat_horn` |
+| **Cleric** | Vesper Mace (`4.5 / 1.30 / 88 / cobblestone`) | Vigil (`1/3/2/1 · 7 · leather`) | `candle x2`, optional Ars/Iron's focus & potion |
+| **Druid** | Bramble Hook (`4.0 / 1.45 / 74 / flint`) | Fen Bark (`1/2/2/1 · 6 · string`) | `wheat_seeds x8`, `bone_meal x4`, hoe, optional focus |
+| **Sorcerer** | Cinder Rod (`3.5 / 1.60 / 68 / stick`) | Wild Spark (`1/2/1/1 · 5 · string`) | `redstone x8`, `glass_bottle x4`, optional focus |
+| **Warlock** | Tithe Fang (`3.5 / 1.75 / 71 / flint`) | Dusk Pact (`1/2/2/1 · 6 · leather`) | `bone x8`, `black_candle x2`, optional focus |
+| **Wizard** | Margin Staff (`4.0 / 1.30 / 70 / stick`) | Inkward (`1/2/1/1 · 5 · string`) | `book x3`, `lapis_lazuli x8`, optional focus |
+| **Artificer** | Rivet Mallet (`5.0 / 1.15 / 96 / cobblestone`) | Kiln Hand (`1/3/2/1 · 7 · leather`) | `copper_ingot x4`, `redstone x8`, pickaxe |
+| **Paladin** | Vow Brand (`4.5 / 1.35 / 92 / cobblestone`) | Sun Gate (`1/3/2/1 · 7 · leather`) | `candle x2`, optional legacy shield |
+| **Classless** | Mile Club (`4.0 / 1.30 / 64 / stick`) | Wayfarer (`1/2/1/1 · 5 · string`) | Core supplies (when `classlessGetsUniversalBag=true`) |
 
-| Class | Supplies | Outfit (Dyed Color) | Fresh Weapon / Tool (Full Stack) | Optional Focus / Instrument |
-| :--- | :--- | :--- | :--- | :--- |
-| **Barbarian** | `cooked_beef` x6 | Pantyhose, Gambeson Boots (bare head/chest, `#6B4935`) | `magistuarmory:stone_lochaberaxe` | — |
-| **Fighter** | `cooked_beef` x6 | Coif, Chained Gambeson, Pantyhose, Gambeson Boots (`#596775`) | `magistuarmory:stone_shortsword` + `wood_heatershield` | — |
-| **Monk** | `cooked_chicken` x8 | Straw Hat, Kimono set (`#B97732` where dyeable; light armor) | `epic_knights__japanese_armory:wood_tonfa` (or bare hands) | — |
-| **Rogue** | `string` x8 | Coif, Tunic, Pantyhose, Tunic Boots (`#34343E`) | `magistuarmory:stone_stylet` (upgrades to Kunai at Str 8 / Dex 6) | — |
-| **Ranger** | — | Straw Hat, Tunic, Pantyhose, Tunic Boots (`#405C36`) | `magistuarmory:longbow` + `16` Arrows | — |
-| **Bard** | `cookie` x8 | Fancy Hat, Purple Puff-and-Slash set (`#E6D7BA`) | `magistuarmory:stone_shortsword` | `lute` -> `windsong_lyre` -> Ponder `goat_horn` |
-| **Cleric** | `candle` x2 | Coif, Gambeson Chestplate, Pantyhose, Gambeson Boots (`#DDD3AD`) | `magistuarmory:stone_heavymace` | Ars **Guiding Light** -> Iron's `heal` scroll *(optional healing potion)* |
-| **Druid** | `wheat_seeds` x8, `bone_meal` x4 | Straw Hat, Tunic, Pantyhose, Tunic Boots (`#657A42`) | `magistuarmory:stone_guisarme` + `stone_hoe` | Ars **Bountiful Touch** -> Iron's `root` scroll |
-| **Sorcerer** | `redstone` x8, `glass_bottle` x4 | Coif, Tunic, Pantyhose, Tunic Boots (`#983E38`) | `magistuarmory:stone_stylet` | Ars **Arcane Bolt** -> Iron's `firebolt` scroll |
-| **Warlock** | `bone` x8, `black_candle` x2 | Coif, Tunic, Pantyhose, Tunic Boots (`#443153`) | `magistuarmory:stone_stylet` | Ars **Patron's Grasp** -> Iron's `shadow_slash` scroll |
-| **Wizard** | `book` x3, `lapis_lazuli` x8 | Coif, Tunic, Pantyhose, Tunic Boots (`#354C82`) | `magistuarmory:stone_stylet` | Iron's **Copper Spell Book** (`magic_missile` Lv1) -> Ars **Arcane Excavation** |
-| **Artificer** | `copper_ingot` x4, `redstone` x8 | Coif, Gambeson Chestplate, Pantyhose, Gambeson Boots (`#8D5C3A`) | `magistuarmory:stone_heavywarhammer` + `stone_pickaxe` | — |
-| **Paladin** | `candle` x2 | Coif, Gambeson Chestplate, Pantyhose, Gambeson Boots (`#CDBB83`) | `magistuarmory:stone_heavywarhammer` + `wood_kiteshield` | — |
-| **Classless** | — | Tunic, Pantyhose, Tunic Boots (bare head, `#A28B65`) | `magistuarmory:stone_shortsword` | — |
-
-### Starting Spell Focus Presets
-
-Five caster classes receive an optional `spell_focus` initialized natively via **Ars Nouveau** or **Iron's Spells 'n Spellbooks** (`USE` + `EQUIP` checked by Runic Skills; skipped quietly if neither magic mod is installed):
-
-| Class | 1st Choice | 2nd Choice (Fallback) |
-| :--- | :--- | :--- |
-| **Wizard** | Iron's `copper_spell_book` — **Magic Missile** (Lv 1) | Ars `novice_spell_book` — **Arcane Excavation** (`glyph_projectile` + `glyph_break`) |
-| **Cleric** | Ars `novice_spell_book` — **Guiding Light** (`glyph_projectile` + `glyph_light`) | Iron's `scroll` — **Heal** (Lv 1) |
-| **Druid** | Ars `novice_spell_book` — **Bountiful Touch** (`glyph_touch` + `glyph_harvest`) | Iron's `scroll` — **Root** (Lv 1) |
-| **Sorcerer** | Ars `novice_spell_book` — **Arcane Bolt** (`glyph_projectile` + `glyph_harm`) | Iron's `scroll` — **Firebolt** (Lv 1) |
-| **Warlock** | Ars `novice_spell_book` — **Patron's Grasp** (`glyph_projectile` + `glyph_snare`) | Iron's `scroll` — **Shadow Slash** (Lv 1) |
-
-*(Note: Under Runic Skills `2.4.2`, a fresh Wizard starts at Magic `8` and Intelligence `8`, meeting the Copper Spell Book's `Magic 8 / Intelligence 5` gate; Iron's Scrolls require `Magic 6`, which fresh Clerics, Druids, Sorcerers, and Warlocks also satisfy at Magic `8`.)*
+See [`docs/starter-migration.md`](starter-migration.md) for upgrading existing `0.1.x` saves, converting
+unopened legacy bags, and operator recovery rules.

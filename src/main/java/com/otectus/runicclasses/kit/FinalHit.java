@@ -6,9 +6,11 @@ import net.minecraft.world.entity.LivingEntity;
 import javax.annotation.Nullable;
 
 /**
- * One hit after armour and resistance ({@code LivingDamageEvent}), before absorption is spent and
- * health is lowered. {@link #healthAfter} is the health the victim will be left with if nothing
- * changes the amount, which is what every "drops below" threshold compares against.
+ * One hit at {@code LivingDamageEvent} — AFTER armour, resistance, and absorption have already been
+ * deducted in vanilla {@code LivingEntity.actuallyHurt} (HIGH-04).
+ *
+ * <p>{@link #healthAfter()} therefore computes {@code max(0, healthBefore - amount)} directly without
+ * subtracting absorption a second time.
  */
 public final class FinalHit {
 
@@ -27,7 +29,7 @@ public final class FinalHit {
         this.attacker = attacker;
         this.victim = victim;
         this.source = source;
-        this.amount = amount;
+        this.amount = Math.max(0.0f, amount);
         this.now = now;
         this.healthBefore = victim.getHealth();
         this.maxHealth = Math.max(1.0f, victim.getMaxHealth());
@@ -42,28 +44,31 @@ public final class FinalHit {
 
     /** Negates or lowers the hit. Never raises it. */
     public void setAmount(float lower) {
-        if (Float.isFinite(lower) && lower < amount) amount = Math.max(0, lower);
+        if (Float.isFinite(lower) && lower < amount) amount = Math.max(0.0f, lower);
     }
 
-    /** Health left once absorption has taken its share. */
+    /** Projected remaining health after this final damage is applied (HIGH-04: no double absorption subtraction). */
     public float healthAfter() {
-        return healthBefore - Math.max(0, amount - victim.getAbsorptionAmount());
+        return Math.max(0.0f, healthBefore - amount);
     }
 
-    /** The hit as a share of the victim's maximum health. */
+    /** The final hit as a share of the victim's maximum health. */
     public float fraction() {
         return amount / maxHealth;
     }
 
-    /** True when this hit takes the victim from above {@code share} of max health to at or below it. */
+    /** True when a positive, nonlethal hit takes the victim from strictly above {@code share} to at or below it. */
     public boolean crossesBelow(double share) {
+        if (amount <= 0.0f) return false;
         double line = share * maxHealth;
-        return healthBefore > line && healthAfter() <= line && healthAfter() > 0;
+        float after = healthAfter();
+        return healthBefore > line && after <= line && after > 0.0f;
     }
 
-    /** True when the victim is left at or below {@code share} of max health (and alive). */
+    /** True when a positive, nonlethal hit leaves the victim at or below {@code share} of max health. */
     public boolean leavesAtOrBelow(double share) {
+        if (amount <= 0.0f) return false;
         float after = healthAfter();
-        return after > 0 && after <= share * maxHealth;
+        return after > 0.0f && after <= share * maxHealth;
     }
 }

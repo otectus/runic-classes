@@ -2,7 +2,7 @@
   "id": "runicclasses:paladin",
   "origin": "runicclasses:paladin",
   "icon": {
-    "item": "minecraft:shield"
+    "item": "runicclasses:emblem_paladin"
   },
   "color": "#F0D27A",
   "stats": {

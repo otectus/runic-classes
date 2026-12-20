@@ -6,6 +6,7 @@ import com.otectus.runicclasses.kit.CombatMemory;
 import com.otectus.runicclasses.kit.Deferred;
 import com.otectus.runicclasses.kit.FinalHit;
 import com.otectus.runicclasses.kit.Powers;
+import com.otectus.runicclasses.kit.UseReceipt;
 import com.otectus.runicclasses.registry.RCEffects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,10 +19,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 
 /**
- * Cleric Powers. Mark: Radiant Burst; Seal: Ward of Light; Crown: Beacon. Beacon is lit by a healing
- * spell on an ally (Iron's Spells' {@code SpellHealEvent}) or by a splash or lingering healing potion the
- * Cleric threw breaking near an ally; for its duration, allies in range keep the Beacon effect (which the
- * dispatcher turns into bonus damage) and Regeneration I.
+ * Cleric Powers. Mark: Radiant Burst; Seal: Ward of Light; Crown: Beacon.
+ * Beacon requires positively attributed healing on another ally (MED-04) and avoids downgrading
+ * stronger Regeneration effects during refresh (MED-05).
  */
 public final class ClericPowers implements ClassModule {
 
@@ -42,17 +42,18 @@ public final class ClericPowers implements ClassModule {
     @Override
     public void allyDamaged(ServerPlayer member, LivingEntity ally, FinalHit hit) {
         if (member.distanceTo(ally) > Powers.value(WARD_OF_LIGHT, "radius_blocks", 8.0)) return;
-        if (hit.fraction() < Powers.value(WARD_OF_LIGHT, "hit_fraction", 0.20) || hit.healthAfter() <= 0) return;
+        if (hit.fraction() < Powers.value(WARD_OF_LIGHT, "hit_fraction", 0.20) || hit.healthAfter() <= 0.0f) return;
         if (!Powers.trigger(member, WARD_OF_LIGHT, hit.now, ally)) return;
         int duration = Powers.ticks(WARD_OF_LIGHT, "duration_ticks", 100);
-        Deferred.later(() -> {
-            if (ally.isAlive()) ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, 0));
-        });
+        Deferred.forAlly(member, ally, (owner, liveAlly) ->
+                liveAlly.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, 0)));
     }
 
     @Override
-    public void spellHealed(ServerPlayer member, LivingEntity target) {
-        if (target != member && Combat.isAlly(member, target)) light(member);
+    public void spellHealed(ServerPlayer member, LivingEntity target, float amount) {
+        if (amount > 0.0f && target != member && target.getHealth() < target.getMaxHealth() && Combat.isAlly(member, target)) {
+            light(member);
+        }
     }
 
     @Override
@@ -60,8 +61,16 @@ public final class ClericPowers implements ClassModule {
         if (!(event.getProjectile() instanceof ThrownPotion potion)) return;
         boolean healing = PotionUtils.getMobEffects(potion.getItem()).stream().anyMatch(e -> e.getEffect() == MobEffects.HEAL);
         if (!healing) return;
+        // Record splash location; Beacon lights ONLY if a LivingHealEvent positively heals another ally (MED-04).
         Vec3 impact = event.getRayTraceResult().getLocation();
-        if (!Combat.alliesNear(member, impact, 4.0, false).isEmpty()) light(member);
+        UseReceipt.recordHealingSplash(member, impact, member.level().getGameTime());
+    }
+
+    /** Called from {@link com.otectus.runicclasses.kit.KitDispatcher#onHeal} after a positive attributed splash heal. */
+    public static void onVerifiedAllyPotionHeal(ServerPlayer cleric, LivingEntity healedAlly) {
+        if (healedAlly != cleric && Combat.isAlly(cleric, healedAlly)) {
+            light(cleric);
+        }
     }
 
     private static void light(ServerPlayer member) {
@@ -73,13 +82,16 @@ public final class ClericPowers implements ClassModule {
 
     @Override
     public void tick(ServerPlayer member, long now) {
-        if (CombatMemory.of(member).isOpen("beacon", now)) refresh(member);
+        if (Powers.ready(member, BEACON) && CombatMemory.of(member).isOpen("beacon", now)) refresh(member);
     }
 
     private static void refresh(ServerPlayer member) {
         for (LivingEntity ally : Combat.alliesNear(member, member.position(), Powers.value(BEACON, "radius_blocks", 8.0), true)) {
             ally.addEffect(new MobEffectInstance(RCEffects.BEACON.get(), 30, 0, true, false, true));
-            ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, true, true));
+            MobEffectInstance existing = ally.getEffect(MobEffects.REGENERATION);
+            if (existing == null || (existing.getAmplifier() == 0 && existing.getDuration() <= 60)) {
+                ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, true, true));
+            }
         }
     }
 }

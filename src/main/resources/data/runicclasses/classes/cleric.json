@@ -2,7 +2,7 @@
   "id": "runicclasses:cleric",
   "origin": "runicclasses:cleric",
   "icon": {
-    "item": "minecraft:bell"
+    "item": "runicclasses:emblem_cleric"
   },
   "color": "#E0C25A",
   "stats": {

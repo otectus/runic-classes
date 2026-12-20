@@ -1,14 +1,13 @@
 package com.otectus.runicclasses.perk.handlers;
 
-import com.otectus.runicclasses.kit.ClassModule;
 import com.otectus.runicclasses.kit.BardPerformance;
+import com.otectus.runicclasses.kit.ClassModule;
 import com.otectus.runicclasses.kit.Combat;
 import com.otectus.runicclasses.kit.CombatMemory;
 import com.otectus.runicclasses.kit.EffectDurations;
 import com.otectus.runicclasses.kit.Hit;
 import com.otectus.runicclasses.kit.Perks;
 import com.otectus.runicclasses.registry.RCEffects;
-import com.otectus.runicskills.registry.skill.Skill;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -21,11 +20,12 @@ import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 
+import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/** Bard (Intelligence / Fortune) — Cadence. */
+/** Bard (Intelligence / Fortune) — Cadence. Host-independent. */
 public final class BardPerks implements ClassModule {
 
     static final String QUICK_STUDY = "cls_bard_quick_study";
@@ -33,21 +33,14 @@ public final class BardPerks implements ClassModule {
     static final String BATTLE_HYMN = "cls_bard_battle_hymn";
     static final String HEXBREAKING_HYMN = "cls_bard_hexbreaking_hymn";
     static final String CRESCENDO = "cls_bard_crescendo";
-    // Fortune's Chord is an attribute (PerkAttributes).
 
-    /** One Hexbreaking Hymn per effect, however many Bards stand near it. */
     private static final Set<MobEffectInstance> CHARMED = Collections.newSetFromMap(new WeakHashMap<>());
 
     @Override
-    public double levelUpDiscount(Player member, Skill skill) {
+    public double levelUpDiscount(Player member, @Nullable String skillName) {
         return Perks.on(member, QUICK_STUDY) ? Perks.pct(QUICK_STUDY, 0) : 0.0;
     }
 
-    /**
-     * Vanilla villagers only (OQ-12): a vanilla {@code Villager} clears every special price when trading
-     * stops, so a discount added as the menu opens lasts exactly as long as this trade. MCA villagers and
-     * wandering traders keep their own pricing and are left alone.
-     */
     @Override
     public void containerOpened(ServerPlayer member, AbstractContainerMenu menu) {
         if (!(menu instanceof MerchantMenu) || !Perks.on(member, SILVER_TONGUE)) return;
@@ -85,7 +78,6 @@ public final class BardPerks implements ClassModule {
         contributeCrescendo(member);
     }
 
-    /** A validated performance beat shares the existing hit counter and the existing Perk gate. */
     public static void performanceBeat(ServerPlayer member) {
         if (Perks.on(member, CRESCENDO)) contributeCrescendo(member);
     }

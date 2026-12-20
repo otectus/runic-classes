@@ -26,13 +26,7 @@ import java.util.function.ToIntBiFunction;
 import java.util.function.ToIntFunction;
 
 /**
- * Installs RunicClasses into Runic Skills' 2.4.0 hooks at mod construction, on both sides.
- *
- * <p>Runic Skills never names this mod: every behaviour change on its side is a volatile hook with a
- * no-op default (docs/plan.md 1.5). Each hook here chains to whatever was installed before it, so a
- * second addon using the same hook keeps working. Every answer reads the <em>applied</em> record
- * ({@link ClassState}), never the class definitions, so the arithmetic can never count a grant that
- * was not made, and the client answers from the state the server synced to it.
+ * Installs RunicClasses into Runic Skills' 2.4.0+ hooks at mod construction when Runic Skills is present.
  */
 public final class RunicSkillsHooksInstaller {
 
@@ -58,7 +52,7 @@ public final class RunicSkillsHooksInstaller {
 
         ToDoubleBiFunction<Player, Skill> previousDiscount = ProgressionHooks.levelUpDiscount;
         ProgressionHooks.levelUpDiscount = (player, skill) -> previousDiscount.applyAsDouble(player, skill)
-                + KitDispatcher.levelUpDiscount(player, skill);
+                + KitDispatcher.levelUpDiscount(player, skill == null ? null : skill.getName());
 
         MinecraftForge.EVENT_BUS.addListener((RespecEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) ClassReconciler.onRespec(player);
@@ -66,7 +60,6 @@ public final class RunicSkillsHooksInstaller {
         RunicClasses.LOGGER.debug("Installed the Runic Skills class hooks.");
     }
 
-    /** +cap on the two applied class stats; 0 everywhere else. */
     static int capBonus(Player player, Skill skill) {
         ClassState state = RCCapabilities.get(player);
         if (state == null || !state.hasAppliedClass() || skill == null) return 0;
@@ -79,7 +72,6 @@ public final class RunicSkillsHooksInstaller {
         return state == null || !state.hasAppliedClass() ? 0 : state.freeLevels();
     }
 
-    /** One hash lookup for every non-class perk (the hot path); a class perk asks for the applied class. */
     static boolean perkAvailable(Player player, Perk perk) {
         String owner = RCPerks.ownerOf(perk.getName());
         return owner == null || owner.equals(ClassHelper.appliedClass(player));

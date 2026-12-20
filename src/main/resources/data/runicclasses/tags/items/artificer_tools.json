@@ -12,6 +12,7 @@
     {
       "id": "magistuarmory:blacksmith_hammer",
       "required": false
-    }
+    },
+    "runicclasses:rivet_mallet"
   ]
 }

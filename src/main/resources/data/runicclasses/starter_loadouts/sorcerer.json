@@ -8,14 +8,13 @@
       "count": 1,
       "required": true,
       "actions": [
-        "ATTACK"
+        "ATTACK",
+        "USE",
+        "TAKE"
       ],
       "candidates": [
         {
-          "item": "magistuarmory:stone_stylet"
-        },
-        {
-          "item": "magistuarmory:wood_stylet"
+          "item": "runicclasses:cinder_rod"
         }
       ]
     },
@@ -29,13 +28,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "head",
-      "color": "#983E38",
       "candidates": [
         {
-          "item": "magistuarmory:coif"
+          "item": "runicclasses:wild_spark_helmet"
         }
       ]
     },
@@ -45,16 +45,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "chest",
-      "color": "#983E38",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:tunic"
-        },
-        {
-          "item": "magistuarmory:gambeson_chestplate"
+          "item": "runicclasses:wild_spark_chestplate"
         }
       ]
     },
@@ -64,13 +62,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "legs",
-      "color": "#983E38",
       "candidates": [
         {
-          "item": "magistuarmory:pantyhose"
+          "item": "runicclasses:wild_spark_leggings"
         }
       ]
     },
@@ -80,16 +79,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "feet",
-      "color": "#983E38",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:tunic_boots"
-        },
-        {
-          "item": "magistuarmory:gambeson_boots"
+          "item": "runicclasses:wild_spark_boots"
         }
       ]
     },

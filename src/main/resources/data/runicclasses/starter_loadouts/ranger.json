@@ -12,16 +12,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "head",
-      "color": "#405C36",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:straw_hat"
-        },
-        {
-          "item": "magistuarmory:coif"
+          "item": "runicclasses:hedge_watch_helmet"
         }
       ]
     },
@@ -31,16 +29,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "chest",
-      "color": "#405C36",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:tunic"
-        },
-        {
-          "item": "magistuarmory:gambeson_chestplate"
+          "item": "runicclasses:hedge_watch_chestplate"
         }
       ]
     },
@@ -50,13 +46,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "legs",
-      "color": "#405C36",
       "candidates": [
         {
-          "item": "magistuarmory:pantyhose"
+          "item": "runicclasses:hedge_watch_leggings"
         }
       ]
     },
@@ -66,16 +63,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "feet",
-      "color": "#405C36",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:tunic_boots"
-        },
-        {
-          "item": "magistuarmory:gambeson_boots"
+          "item": "runicclasses:hedge_watch_boots"
         }
       ]
     }
@@ -90,11 +85,13 @@
           "count": 1,
           "required": true,
           "actions": [
-            "USE"
+            "USE",
+            "ATTACK",
+            "TAKE"
           ],
           "candidates": [
             {
-              "item": "magistuarmory:longbow"
+              "item": "runicclasses:hazel_bow"
             }
           ]
         },
@@ -104,7 +101,8 @@
           "count": 16,
           "required": true,
           "actions": [
-            "USE"
+            "USE",
+            "TAKE"
           ],
           "candidates": [
             {

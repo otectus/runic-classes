@@ -41,15 +41,14 @@ public final class RoguePowers implements ClassModule {
         member.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 0));
     }
 
-    /** Four hits on one target inside the window detonate a share of the damage dealt in it. */
     @Override
     public void outgoingFinal(FinalHit hit) {
-        if (!(hit.attacker instanceof ServerPlayer p) || !Powers.ready(p, DEATHMARK)) return;
+        if (!(hit.attacker instanceof ServerPlayer p) || hit.amount() <= 0.0f || !Powers.ready(p, DEATHMARK)) return;
         CombatMemory memory = CombatMemory.of(p);
         long window = Powers.ticks(DEATHMARK, "window_ticks", 100);
-        if (!hit.victim.getUUID().equals(memory.streakTarget)) {
+        if (!hit.victim.getUUID().equals(memory.deathmarkTarget)) {
             memory.deathmarkLog.clear();
-            memory.streakTarget = hit.victim.getUUID();
+            memory.deathmarkTarget = hit.victim.getUUID();
         }
         memory.deathmarkLog.addLast(new double[]{hit.now, hit.amount()});
         for (Iterator<double[]> it = memory.deathmarkLog.iterator(); it.hasNext(); ) {
@@ -62,7 +61,7 @@ public final class RoguePowers implements ClassModule {
         if (!Powers.startCooldown(p, DEATHMARK, hit.now)) return;
         Powers.proc(p, DEATHMARK, hit.victim);
         float detonation = (float) Math.min(Powers.value(DEATHMARK, "damage_cap", 20.0), dealt * Powers.value(DEATHMARK, "fraction", 0.25));
-        LivingEntity target = hit.victim;
-        Deferred.later(() -> Combat.secondaryHurt(p, target, p.damageSources().indirectMagic(p, p), detonation));
+        Deferred.forTarget(p, hit.victim, (owner, liveTarget) ->
+                Combat.secondaryHurt(owner, liveTarget, owner.damageSources().indirectMagic(owner, owner), detonation));
     }
 }

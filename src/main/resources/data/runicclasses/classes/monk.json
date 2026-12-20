@@ -2,7 +2,7 @@
   "id": "runicclasses:monk",
   "origin": "runicclasses:monk",
   "icon": {
-    "item": "minecraft:bamboo"
+    "item": "runicclasses:emblem_monk"
   },
   "color": "#D9822B",
   "stats": {

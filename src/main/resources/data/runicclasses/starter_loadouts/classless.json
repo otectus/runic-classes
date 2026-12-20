@@ -8,14 +8,13 @@
       "count": 1,
       "required": true,
       "actions": [
-        "ATTACK"
+        "ATTACK",
+        "USE",
+        "TAKE"
       ],
       "candidates": [
         {
-          "item": "magistuarmory:stone_shortsword"
-        },
-        {
-          "item": "magistuarmory:wood_shortsword"
+          "item": "runicclasses:mile_club"
         }
       ]
     },
@@ -25,7 +24,20 @@
     },
     {
       "id": "head",
-      "role": "intentionally_empty"
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": [
+        "EQUIP",
+        "USE",
+        "TAKE"
+      ],
+      "equipment_slot": "head",
+      "candidates": [
+        {
+          "item": "runicclasses:wayfarer_helmet"
+        }
+      ]
     },
     {
       "id": "chest",
@@ -33,16 +45,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "chest",
-      "color": "#A28B65",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:tunic"
-        },
-        {
-          "item": "magistuarmory:gambeson_chestplate"
+          "item": "runicclasses:wayfarer_chestplate"
         }
       ]
     },
@@ -52,13 +62,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "legs",
-      "color": "#A28B65",
       "candidates": [
         {
-          "item": "magistuarmory:pantyhose"
+          "item": "runicclasses:wayfarer_leggings"
         }
       ]
     },
@@ -68,16 +79,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "feet",
-      "color": "#A28B65",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:tunic_boots"
-        },
-        {
-          "item": "magistuarmory:gambeson_boots"
+          "item": "runicclasses:wayfarer_boots"
         }
       ]
     }

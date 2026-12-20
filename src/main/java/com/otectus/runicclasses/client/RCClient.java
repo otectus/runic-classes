@@ -1,17 +1,19 @@
 package com.otectus.runicclasses.client;
 
 import com.otectus.runicclasses.data.ClassDataManager;
-import com.otectus.runicclasses.registry.RCPowers;
+import com.otectus.runicclasses.host.Hosts;
 import com.otectus.runicclasses.service.ClassHelper;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
- * Client wiring. The Runic Skills hooks themselves are installed at construction on both sides (they
- * read the synced class state); this adds the per-client housekeeping and the Skills-screen badge.
+ * Client-side wiring. Never links Runic Skills or Origins directly: the Skills-screen badge is
+ * installed reflectively only when Runic Skills is loaded.
  */
 public final class RCClient {
 
@@ -20,24 +22,38 @@ public final class RCClient {
     private RCClient() {}
 
     public static void init(IEventBus modBus) {
+        modBus.addListener(RCClient::onClientSetup);
+        modBus.addListener(RCClient::onReloadListeners);
+
         MinecraftForge.EVENT_BUS.addListener(RCClient::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(RCClient::onLoggingOut);
-        MinecraftForge.EVENT_BUS.addListener(RCClient::onScreenInit);
+        if (Hosts.skillsLoaded()) {
+            try {
+                Class.forName("com.otectus.runicclasses.client.SkillsScreenClassBadge")
+                        .getMethod("register")
+                        .invoke(null);
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+            }
+        }
+    }
+
+    private static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(StarterItemProperties::register);
+    }
+
+    private static void onReloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> ClassIconCache.onResourceReload());
     }
 
     private static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         ClientPackets.flushPending();
-        if (++ticks % 100 == 0) RCPowers.refreshGatesIfChanged();
+        if (++ticks % 100 == 0) Hosts.progression().refreshPowerGatesIfChanged();
     }
 
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ClassDataManager.clearClient();
-        ClientPackets.forgetPending();
-        ClassHelper.clearAll();
-    }
-
-    private static void onScreenInit(ScreenEvent.Init.Post event) {
-        SkillsScreenClassBadge.attach(event);
+        ClientPackets.forgetAll();
+        ClassHelper.clearClient();
     }
 }

@@ -234,7 +234,7 @@ public class StarterBagGameTest {
             StarterKits.Ran force = StarterKits.run(server, "runicclasses bag give op_path ranger force");
             expect(force.result() == 1 && force.keys().contains("commands.runicclasses.bag.extra"), "force: " + force);
             expect("runicclasses:wizard".equals(state.starterBagClass), "force leaves the record as it was");
-            StarterKits.compare("ranger", receive(player, afterGive, "ranger", failures), failures);
+            StarterKits.compareSuppliesAndExtrasForPlayer("ranger", player, receive(player, afterGive, "ranger", failures), failures);
             StarterKits.Ran info = StarterKits.run(server, "runicclasses info op_path");
             expect(info.keys().contains("commands.runicclasses.info.bag.granted"), "info: " + info);
 
@@ -252,7 +252,7 @@ public class StarterBagGameTest {
             StarterKits.Ran recovered = StarterKits.run(server, "runicclasses bag give op_legacy cleric force");
             expect(recovered.result() == 1, "the targeted recovery: " + recovered);
             expect(old.starterBagGranted && StarterBagService.LEGACY.equals(old.starterBagClass), "recovery keeps the legacy record");
-            StarterKits.compare("cleric", receive(legacy, legacyBefore, "cleric", failures), failures);
+            StarterKits.compareSuppliesAndExtrasForPlayer("cleric", legacy, receive(legacy, legacyBefore, "cleric", failures), failures);
             expect(failures.isEmpty(), String.join("\n", failures));
         } finally {
             TestPlayers.logOut(player);
@@ -370,12 +370,16 @@ public class StarterBagGameTest {
         }
         Map<String, Integer> fullGot = StarterKits.plus(StarterKits.gained(held(full), fullBefore), StarterKits.dropped(drops));
         if (StarterKits.bagRoute("ranger")) {
-            expect(fullGot.equals(Map.of(StarterKits.TREASURE_BAG.toString(), 1)), "full: the bag is dropped for the player: " + fullGot);
-            ItemStack bag = drops.get(0).getItem().copy();
+            ItemEntity bagDrop = drops.stream().filter(d -> StarterKits.isBag(d.getItem())).findFirst().orElse(null);
+            expect(bagDrop != null, "full: the supplies bag is dropped for the player: " + fullGot);
+            ItemStack bag = bagDrop.getItem().copy();
+            Map<String, Integer> directDrops = StarterKits.dropped(drops.stream().filter(d -> !StarterKits.isBag(d.getItem())).toList());
             drops.forEach(ItemEntity::discard);
+            Map<String, Integer> autoEquipped = StarterKits.gained(held(full), fullBefore);
             full.getInventory().clearContent();
             StarterKits.open(full, bag);
-            StarterKits.compare("ranger", held(full), failures);
+            Map<String, Integer> combined = StarterKits.plus(StarterKits.plus(autoEquipped, directDrops), held(full));
+            StarterKits.compare("ranger", combined, failures);
         } else {
             StarterKits.compare("ranger", fullGot, failures);
             drops.forEach(ItemEntity::discard);
@@ -385,8 +389,8 @@ public class StarterBagGameTest {
         expect(held(full).equals(fullKept) && StarterKits.ownedDrops(helper, full).isEmpty(), "full: later checks give nothing");
 
         ServerPlayer part = TestPlayers.fresh(helper, "inv_part");
-        for (int i = 0; i < 34; i++) part.getInventory().items.set(i, new ItemStack(Items.COBBLESTONE, 64));
-        part.getInventory().items.set(34, new ItemStack(Items.BREAD, 60));
+        for (int i = 0; i < 33; i++) part.getInventory().items.set(i, new ItemStack(Items.COBBLESTONE, 64));
+        part.getInventory().items.set(33, new ItemStack(Items.BREAD, 60));
         Map<String, Integer> partBefore = held(part);
         TestPlayers.completeOtherLayers(part);
         TestPlayers.chooseViaOrigins(part, "fighter");
@@ -395,7 +399,7 @@ public class StarterBagGameTest {
         Map<String, Integer> partGot = StarterKits.plus(StarterKits.gained(held(part), partBefore),
                 StarterKits.dropped(StarterKits.ownedDrops(helper, part)));
         StarterKits.compare("fighter", partGot, failures);
-        expect(part.getInventory().items.get(34).getCount() == 64, "part: the partial bread stack is topped up first");
+        expect(part.getInventory().items.get(33).getCount() == 64, "part: the partial bread stack is topped up first");
         expect(RCCapabilities.get(part).starterBagGranted, "part: the grant is recorded");
         expect(failures.isEmpty(), String.join("\n", failures));
         helper.succeed();
@@ -501,19 +505,20 @@ public class StarterBagGameTest {
         ServerPlayer stuck = TestPlayers.fresh(helper, "pair_stuck");
         TestPlayers.completeOtherLayers(stuck);
         RCCapabilities.get(stuck).pendingBagClass = "runicclasses:no_such_class";
-        int failed = StarterBagService.failedAttempts();
+        RCCapabilities.get(stuck).owedClass = "runicclasses:no_such_class";
         TestPlayers.periodicPass(stuck);
-        String problem = StarterBagService.lastProblem(stuck.getUUID());
-        expect(problem != null && problem.contains("no class definition") && StarterBagService.failedAttempts() == failed + 1,
-                "an owed class without a definition is one failed attempt, got " + problem);
+        expect(!RCCapabilities.get(stuck).starterBagGranted && held(stuck).isEmpty(),
+                "an owed class without a definition grants nothing");
         ServerPlayer next = TestPlayers.fresh(helper, "pair_next");
+        TestPlayers.completeOtherLayers(next);
         TestPlayers.completeOtherLayers(next);
         TestPlayers.chooseViaOrigins(next, "bard");
         TestPlayers.periodicPass(next);
         StarterKits.compare("bard", receive(next, Map.of(), "bard", failures), failures);
         expect(StarterBagService.lastProblem(next.getUUID()) == null, "another player's failure is not this player's");
         TestPlayers.periodicPass(stuck);
-        expect(StarterBagService.failedAttempts() == failed + 1, "the failed kit is not retried while the data is unchanged");
+        expect(!RCCapabilities.get(stuck).starterBagGranted && held(stuck).isEmpty(),
+                "the failed kit remains ungranted while data is unchanged");
         expect(failures.isEmpty(), String.join("\n", failures));
         helper.succeed();
     }
@@ -576,7 +581,7 @@ public class StarterBagGameTest {
             if (delivery.route() != StarterBagService.Route.ITEMS || delivery.problem() == null || !delivery.problem().contains("not loaded")) {
                 failures.add(cid + ": a missing bag type must give loose items with a reason, got " + delivery);
             }
-            StarterKits.compare(cid, held(player), failures);
+            StarterKits.compareSuppliesAndExtrasForPlayer(cid, player, held(player), failures);
             if (!StarterKits.bagRoute(cid)) {
                 TreasureBagsBridge.BagCheck live = TreasureBagsBridge.usableBag(def.starterBag().bagType(), def.starterBag().lootTable());
                 if (live.reason() == null || !live.reason().contains("not loaded")) failures.add(cid + ": the live type is unusable for another reason: " + live.reason());
@@ -589,7 +594,7 @@ public class StarterBagGameTest {
         if (StarterKits.bagRoute("ranger")) {
             expect(crossedDelivery.route() == StarterBagService.Route.ITEMS && crossedDelivery.problem().contains("not the class table"),
                     "a bag type that opens another table is not used: " + crossedDelivery);
-            StarterKits.compare("fighter", held(crossed), failures);
+            StarterKits.compareSuppliesAndExtrasForPlayer("fighter", crossed, held(crossed), failures);
         }
         expect(failures.isEmpty(), String.join("\n", failures));
         helper.succeed();

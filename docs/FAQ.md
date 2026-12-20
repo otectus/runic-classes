@@ -4,24 +4,23 @@
 
 ### Why didn't I get a starter kit when I picked my class?
 There are four common causes—run **`/runicclasses info`** (or have an operator check `/runicclasses info <player>`) to see which applies:
-1. **You picked Classless first while `classlessGetsUniversalBag = true`:** Confirming Classless granted **Wayfarer's Knapsack** (`runicclasses:bags/classless`) and used up your one-time kit grant.
+1. **You picked Classless first while `classlessGetsUniversalBag = true`:** Confirming Classless granted **Classless's unique Wayfarer gear** (`runicclasses:mile_club` + `runicclasses:wayfarer_*` set) and **Wayfarer's Knapsack** (`runicclasses:bags/classless`), consuming your one-time kit grant.
 2. **You picked Classless while `classlessGetsUniversalBag = false`:** Classless intentionally grants nothing and holds your one-time grant until you use a Class Orb to choose one of the 13 classes.
-3. **You played on the world before Runic Classes (`legacy`):** If Silent Lib had already given you Treasure Bags' default `starting_inventory` bag before Runic Classes was added, `info` displays `granted (legacy)`. An operator can issue your class kit with `/runicclasses bag give <player> <class> force`.
-4. **Broken kit data or you died mid-selection:** Kits wait until you respawn if dead, or stay owed under `pendingBagClass` until an operator fixes broken datapack loot tables and runs `/reload` (or runs `/runicclasses bag give <player>`).
+3. **You played on the world before `0.2.0` (`LEGACY`):** Existing spent saves from `0.1.x` migrate cleanly with `gearStatus = LEGACY` and `suppliesStatus = LEGACY` so they never get double-granted. An operator can inspect or explicitly convert/re-issue gear with `/runicclasses equipment convert <player> <class>` or `/runicclasses bag give <player> <class> force` (see [Starter Migration](starter-migration.md)).
+4. **Full inventory under `HOLD`, death mid-selection, or broken datapack tables:** If `starterEquipment.overflowPolicy = HOLD`, run **`/runicclasses equipment claim`** to withdraw held items. If you died mid-selection, delivery resumes on respawn. If a datapack override broke a loot table, supplies stay `PENDING` until an operator fixes it and runs `/reload` (while your core 5-piece gear still delivers).
 
-### Why did I get loose items instead of a Treasure Bag?
-Runic Classes wraps kits into a `treasurebags:treasure_bag` **only** when Treasure Bags is installed, `runicclasses:<class>_kit` is loaded (not disabled by `disabledGroups` in `treasurebags-common.toml`), and its `lootTable` still points to `runicclasses:bags/<class>`. Otherwise it automatically falls back to delivering the exact same items directly into your inventory. Run **`/runicclasses equipment explain <class> <player>`** to see the exact reason.
+### Why did I receive loose starter gear alongside (or instead of) a Treasure Bag?
+In `0.2.0`, Runic Classes separates **essential starter gear** (your class's unique weapon + 4 armor pieces, plus Ranger arrows) from **supplies and extras**:
+- Your **core 5-piece gear** is always delivered directly into your inventory/armor slots so it is usable immediately—even if Treasure Bags is absent or overridden by a modpack.
+- **Supplies and extras** (provisions, optional shields, spellbooks, instruments, and pack bag overrides) wrap into a `treasurebags:treasure_bag` when Treasure Bags is installed, `runicclasses:<class>_kit` is loaded (not disabled by `disabledGroups`), and its `lootTable` still resolves cleanly. Run **`/runicclasses equipment explain <class> <player>`** or **`/runicclasses equipment verify`** for the full breakdown.
 
 ### My inventory was full when my kit arrived—did I lose items?
-No. Any stacks that don't fit into your main inventory drop at your feet with **zero pickup delay**, **owner-locked** to your UUID so nobody else can pick them up, and **no despawn timer** (`setUnlimitedLifetime`).
+No. Overflow handling is governed by `starterEquipment.overflowPolicy` in `runicclasses-server.toml`:
+- **`SAFE_DROP` (default):** Overflow items drop at your feet with zero pickup delay, owner-locked to your UUID, with a configurable finite lifespan (`overflowDropLifespanTicks = 12000` / 10 minutes) instead of eternal entity leakage. If an external mod cancels the item spawn, Runic Classes automatically captures the item into escrow so you can claim it with **`/runicclasses equipment claim`**.
+- **`HOLD`:** Overflow items stay safely in your player capability escrow until you make room and run **`/runicclasses equipment claim`**.
 
-### Why was my Rogue missing a Kunai, my Cleric missing a Healing Potion, or my caster missing a spellbook?
-Runic Classes enforces **Runic Skills' item locks** (`canUseItemSilent`) on every candidate in your starter loadout:
-- **Rogue's Kunai** requires **Strength `8` + Dexterity `6`**, so a fresh Rogue falls back to a **Stone Stiletto**.
-- **Cleric's Healing Potion** requires **Fortune `4`**, so an optional potion is quietly skipped at Fortune `1`.
-- **Chained Gambeson Boots** require **Endurance `16` + Constitution `11`**, so fresh fighters/clerics/paladins receive standard **Gambeson Boots**.
-- **Spellbooks & Scrolls** are optional slots requiring **Iron's Spells** and/or **Ars Nouveau** to be installed (if neither mod is present, the slot is skipped cleanly).
-Run `/runicclasses equipment preview <class>` or ask an operator to run `/runicclasses equipment explain <class> <player>` for a slot-by-slot breakdown.
+### Why was my starter weapon or armor usable at Level 1, while upgraded weapons later show locks?
+All **70 unique Runic Classes starter items** are listed explicitly in `data/runicskills/tags/items/auto_gate/excluded.json` and audited at Level 1 via **`/runicclasses equipment verify`**, so every class can equip and fight with its starter gear immediately. Optional higher-tier extras (like **Cleric's Healing Potion** at Fortune `4`, or **Spellbooks & Scrolls** when Iron's Spells or Ars Nouveau are installed) still respect Runic Skills' `canUseItemSilent` gates and optional mod presence. Run `/runicclasses equipment preview <class>` or `/runicclasses equipment explain <class> <player>` for a slot-by-slot breakdown.
 
 ---
 

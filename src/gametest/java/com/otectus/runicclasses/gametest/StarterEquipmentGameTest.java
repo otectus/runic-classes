@@ -75,6 +75,7 @@ public class StarterEquipmentGameTest {
     }
 
     static String profile() {
+        if (!ModList.get().isLoaded("magistuarmory")) return "none";
         boolean addon = ModList.get().isLoaded("magistuarmoryaddon");
         boolean japanese = ModList.get().isLoaded("epic_knights__japanese_armory");
         return addon && japanese ? "full" : addon ? "addon" : japanese ? "japanese" : "base";
@@ -106,19 +107,14 @@ public class StarterEquipmentGameTest {
         return out;
     }
 
-    /** Opens every Treasure Bags bag in the inventory the way a player does (use in the main hand). */
+    /** Opens every Treasure Bags bag in the inventory the way a player does, preserving main-hand gear. */
     private static int openBags(ServerPlayer player) {
         int opened = 0;
         for (int i = 0; i < player.getInventory().items.size(); i++) {
             ItemStack stack = player.getInventory().items.get(i);
             if (stack.isEmpty() || !TREASURE_BAG.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))) continue;
             player.getInventory().items.set(i, ItemStack.EMPTY);
-            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-            while (!player.getMainHandItem().isEmpty() && TREASURE_BAG.equals(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()))) {
-                player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
-                opened++;
-                if (opened > 8) throw new GameTestAssertException("a bag did not open");
-            }
+            opened += StarterKits.open(player, stack);
         }
         return opened;
     }
@@ -300,7 +296,7 @@ public class StarterEquipmentGameTest {
         helper.succeed();
     }
 
-    /** A Fighter bag opened by a Wizard is still the Fighter kit, judged by the Wizard's own skills. */
+    /** A transferred Fighter bag emits only Fighter supplies + optional extras, never duplicating essentials (§4). */
     @GameTest(template = EMPTY)
     public static void aTransferredBagKeepsItsClassAndUsesTheOpenersSkills(GameTestHelper helper) {
         ServerPlayer wizard = member(helper, "kit_transfer", "wizard");
@@ -312,11 +308,9 @@ public class StarterEquipmentGameTest {
                 .withParameter(LootContextParams.ORIGIN, wizard.position())
                 .withLuck(wizard.getLuck()).create(LootContextParamSets.GIFT));
         Map<String, Integer> got = counts(loot);
-        expect(got.containsKey("magistuarmory:wood_heatershield"), "the Fighter shield comes with a Fighter bag: " + got);
-        expect(got.containsKey("magistuarmory:wood_shortsword") || got.containsKey("magistuarmory:stone_shortsword"),
-                "a Fighter primary comes with a Fighter bag: " + got);
-        expect(!got.containsKey("magistuarmory:stone_stylet") && !got.containsKey("magistuarmory:wood_stylet"),
-                "not the Wizard's own kit: " + got);
+        expect(!got.containsKey("runicclasses:line_sword") && !got.containsKey("runicclasses:watch_line_helmet"),
+                "essentials are direct-only, never emitted by a supply bag: " + got);
+        expect(!got.containsKey("runicclasses:margin_staff"), "not the Wizard's own kit: " + got);
         expect(got.getOrDefault("minecraft:cooked_beef", 0) == 6, "the Fighter supplies: " + got);
         helper.succeed();
     }
@@ -339,12 +333,16 @@ public class StarterEquipmentGameTest {
         helper.succeed();
     }
 
-    /** The extension switches change only future selection, toward the authored base fallback. */
+    /** In explicit LEGACY mode, the extension switches fall back toward Epic Knights base items when installed. */
     @GameTest(template = EMPTY)
     public static void extensionSwitchesFallBackToEpicKnights(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("magistuarmory")) {
+            helper.succeed();
+            return;
+        }
         ServerPlayer player = member(helper, "kit_switch", "fighter");
-        LoadoutDefinition fighter = LoadoutManager.snapshot().get(ClassIds.id("fighter"));
-        LoadoutDefinition monk = LoadoutManager.snapshot().get(ClassIds.id("monk"));
+        LoadoutDefinition fighter = com.otectus.runicclasses.equipment.LegacyStarterCatalog.loadoutFor(ClassIds.id("fighter"));
+        LoadoutDefinition monk = com.otectus.runicclasses.equipment.LegacyStarterCatalog.loadoutFor(ClassIds.id("monk"));
         ResolvedLoadout noAddon = LoadoutResolver.resolve(fighter, player, new LoadoutResolver.Settings(false, true), 0);
         ResolvedLoadout noJapanese = LoadoutResolver.resolve(monk, player, new LoadoutResolver.Settings(true, false), 0);
         expect(noAddon.stacks().stream().noneMatch(s -> LoadoutResolver.idOf(s).getNamespace().equals("magistuarmoryaddon")),
@@ -424,6 +422,7 @@ public class StarterEquipmentGameTest {
     /** An invalid reload leaves the last valid snapshot live; a valid one after it takes effect. */
     @GameTest(template = EMPTY, batch = "loadout_reload")
     public static void anInvalidReloadKeepsTheLastValidSnapshot(GameTestHelper helper) {
+        LoadoutManager.Snapshot liveRaw = LoadoutManager.rawSnapshot();
         LoadoutManager.Snapshot live = LoadoutManager.snapshot();
         try {
             Map<ResourceLocation, JsonElement> good = new java.util.LinkedHashMap<>();
@@ -432,12 +431,12 @@ public class StarterEquipmentGameTest {
             bad.put(ClassIds.id("fighter"), JsonParser.parseString("{\"schema_version\":1,\"class\":\"runicclasses:fighter\",\"slots\":\"x\"}"));
             LoadoutManager.Snapshot rejected = LoadoutManager.commit(bad, Map.of(), true);
             expect(rejected.lastReloadRejected() && rejected.revision() == live.revision(), "a bad set keeps the live revision");
-            expect(rejected.get(ClassIds.id("fighter")) == live.get(ClassIds.id("fighter")), "the live fighter loadout stays");
+            expect(rejected.get(ClassIds.id("fighter")) == liveRaw.get(ClassIds.id("fighter")), "the live fighter loadout stays");
             expect(rejected.problems().stream().anyMatch(p -> p.contains("fighter.json") && p.contains("slots")), "the problem names file and field");
             LoadoutManager.Snapshot accepted = LoadoutManager.commit(good, Map.of(), true);
             expect(!accepted.lastReloadRejected() && accepted.revision() == live.revision() + 1, "a valid follow-up commits");
         } finally {
-            LoadoutManager.restore(live);
+            LoadoutManager.restore(liveRaw);
         }
         helper.succeed();
     }

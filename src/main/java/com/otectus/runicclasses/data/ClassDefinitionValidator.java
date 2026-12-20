@@ -1,46 +1,30 @@
 package com.otectus.runicclasses.data;
 
-import com.otectus.runicclasses.registry.RCPerks;
-import com.otectus.runicclasses.registry.RCPowers;
-import com.otectus.runicskills.handler.HandlerCommonConfig;
-import com.otectus.runicskills.registry.RegistryPerks;
-import com.otectus.runicskills.registry.RegistryPowers;
-import com.otectus.runicskills.registry.RegistrySkills;
-import com.otectus.runicskills.registry.perks.Perk;
-import com.otectus.runicskills.registry.powers.Power;
-import com.otectus.runicskills.registry.powers.PowerTier;
-import com.otectus.runicskills.registry.skill.Skill;
-import io.github.edwinmindcraft.origins.api.OriginsAPI;
-import io.github.edwinmindcraft.origins.api.origin.Origin;
-import io.github.edwinmindcraft.origins.api.origin.OriginLayer;
-import net.minecraft.core.MappedRegistry;
+import com.otectus.runicclasses.host.Hosts;
 import net.minecraft.resources.ResourceLocation;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * The rules a set of class definitions must satisfy before it goes live (docs/plan.md 2.2).
- *
- * <p>An {@link Severity#ERROR} aborts the commit and the previous snapshot stays live: a datapack edit
- * that breaks a class must not strip every member's grants on the next reload. Warnings are reported
- * and the data still commits.
- *
- * <p>The Origins checks (the class origin exists and the class layer lists it) are separate, because
- * Origins reloads its own dynamic registries in a listener this one cannot order itself against; they
- * run once the server has started and on {@code /runicclasses validate}.
+ * Validates class definitions before commit, without linking Origins or Runic Skills directly.
+ * Enforces numeric bounds (MED-03: finite nonnegative values, radii <= 16, Grove radius <= 4,
+ * Grove interval >= 10s, percentages/reductions <= 100%, durations <= 600s, hit counts 1..64).
  */
 public final class ClassDefinitionValidator {
+
+    public static final double MAX_RADIUS = 16.0;
+    public static final double MAX_GROVE_RADIUS = 4.0;
+    public static final double MIN_GROVE_INTERVAL_SECONDS = 10.0;
+    public static final double MAX_DURATION_SECONDS = 600.0;
+    public static final double MAX_PERCENT_CHANCE = 100.0;
 
     public enum Severity { ERROR, WARNING }
 
     public record Problem(Severity severity, String message) {
-
         @Override
         public String toString() {
             return severity + " " + message;
@@ -55,9 +39,7 @@ public final class ClassDefinitionValidator {
 
     public static List<Problem> validate(Map<ResourceLocation, ClassDefinition> definitions) {
         List<Problem> problems = new ArrayList<>();
-        Map<String, String> perkClaims = new HashMap<>();
-        Map<String, String> powerClaims = new HashMap<>();
-        int skillCap = HandlerCommonConfig.HANDLER.instance().skillMaxLevel;
+        int skillCap = Hosts.progression().baseSkillCap();
 
         for (ClassDefinition def : definitions.values()) {
             String who = def.id().toString();
@@ -77,16 +59,21 @@ public final class ClassDefinitionValidator {
                 error(problems, who + ": only classless.json may omit stats, perks or powers");
                 continue;
             }
-            Skill primary = skill(def.primary());
-            Skill secondary = skill(def.secondary());
-            if (primary == null) error(problems, who + ": primary stat " + def.primary() + " is not a Runic Skills Aptitude");
-            if (secondary == null) error(problems, who + ": secondary stat " + def.secondary() + " is not a Runic Skills Aptitude");
-            if (primary != null && primary == secondary) error(problems, who + ": the two stats must differ");
+            if (!Hosts.progression().isValidSkill(def.primary())) {
+                error(problems, who + ": primary stat " + def.primary() + " is not a valid Aptitude");
+            }
+            if (!Hosts.progression().isValidSkill(def.secondary())) {
+                error(problems, who + ": secondary stat " + def.secondary() + " is not a valid Aptitude");
+            }
+            if (def.primary().equals(def.secondary())) error(problems, who + ": the two stats must differ");
             if (def.startLevel() < 1) error(problems, who + ": start_level must be at least 1");
             if (def.capBonus() < 0) error(problems, who + ": cap_bonus must not be negative");
 
-            if (def.perks().size() != 6) error(problems, who + ": exactly 6 perks are required, found " + def.perks().size());
+            if (def.perks().size() != 6) {
+                error(problems, who + ": exactly 6 perks are required, found " + def.perks().size());
+            }
             Set<String> seen = new HashSet<>();
+            int ceiling = skillCap + Math.max(0, def.capBonus());
             for (ClassDefinition.PerkBinding binding : def.perks()) {
                 String path = binding.path();
                 if (!seen.add(path)) error(problems, who + ": perk " + binding.id() + " is listed twice");
@@ -94,101 +81,76 @@ public final class ClassDefinitionValidator {
                     error(problems, who + ": perk " + binding.id() + " must be in the runicclasses namespace");
                     continue;
                 }
-                Perk perk = RegistryPerks.PERKS_REGISTRY.get().getValue(binding.id());
-                if (perk == null) {
-                    error(problems, who + ": perk " + binding.id() + " is not registered");
-                    continue;
-                }
-                if (!def.path().equals(RCPerks.ownerOf(path))) {
-                    error(problems, who + ": perk " + binding.id() + " is registered for class " + RCPerks.ownerOf(path));
-                }
-                Skill gate = binding.gate() == ClassDefinition.Gate.PRIMARY ? primary : secondary;
-                if (gate != null && perk.getSkill() != gate) {
-                    error(problems, who + ": perk " + binding.id() + " belongs to " + perk.getSkill().getName()
-                            + " but is gated on " + gate.getName());
-                }
-                int ceiling = skillCap + Math.max(0, def.capBonus());
                 if (binding.level() < 1 || binding.level() > ceiling) {
                     error(problems, who + ": perk " + binding.id() + " level " + binding.level() + " is outside 1.." + ceiling);
                 }
-                ClassKit.PerkSpec spec = RCPerks.spec(path);
-                if (spec != null) {
-                    for (String key : binding.values().keySet()) {
-                        if (spec.values().stream().noneMatch(v -> v.key().equals(key))) {
-                            warn(problems, who + ": perk " + binding.id() + " has an unknown value key " + key);
-                        }
-                    }
-                }
-                String prior = perkClaims.putIfAbsent(path, who);
-                if (prior != null && !prior.equals(who)) error(problems, "perk " + binding.id() + " is claimed by " + prior + " and " + who);
+                validatePerkValues(problems, who, binding);
             }
-
-            ClassDefinition.PowerSet set = def.powers();
-            checkPower(problems, who, def, set.mark(), PowerTier.MARK, primary, powerClaims);
-            checkPower(problems, who, def, set.seal(), PowerTier.SEAL, primary, powerClaims);
-            checkPower(problems, who, def, set.crown(), PowerTier.CROWN, primary, powerClaims);
         }
+
+        // Delegate host-specific perk/power registry checks to the active ProgressionHost.
+        problems.addAll(Hosts.progression().validateClassBindings(definitions));
 
         for (String path : ClassKit.CLASSES) {
-            if (!definitions.containsKey(ClassIds.id(path))) warn(problems, "class " + path + " has no definition; its members get no grants");
+            if (!definitions.containsKey(ClassIds.id(path))) {
+                warn(problems, "class " + path + " has no definition; its members are quarantined until repaired");
+            }
         }
-        if (!definitions.containsKey(ClassIds.CLASSLESS)) warn(problems, "classless has no definition; Classless players get no starter bag");
+        if (!definitions.containsKey(ClassIds.CLASSLESS)) {
+            warn(problems, "classless has no definition; Classless players get no starter kit");
+        }
         return problems;
     }
 
-    private static void checkPower(List<Problem> problems, String who, ClassDefinition def, ResourceLocation id,
-                                   PowerTier tier, @Nullable Skill primary, Map<String, String> claims) {
-        Power power = RegistryPowers.POWERS_REGISTRY.get().getValue(id);
-        if (power == null) {
-            error(problems, who + ": power " + id + " is not registered");
-            return;
+    private static void validatePerkValues(List<Problem> problems, String who, ClassDefinition.PerkBinding binding) {
+        String path = binding.path();
+        ClassKit.PerkSpec spec = findSpec(path);
+        for (Map.Entry<String, Double> entry : binding.values().entrySet()) {
+            String key = entry.getKey();
+            double val = entry.getValue();
+            if (!Double.isFinite(val) || val < 0.0) {
+                error(problems, who + ": perk " + binding.id() + " value " + key + " must be finite and nonnegative, got " + val);
+                continue;
+            }
+            if (spec != null && spec.values().stream().noneMatch(v -> v.key().equals(key))) {
+                warn(problems, who + ": perk " + binding.id() + " has an unknown value key " + key);
+            }
+            if ("radius".equals(key)) {
+                double max = "cls_druid_lord_of_the_grove".equals(path) ? MAX_GROVE_RADIUS : MAX_RADIUS;
+                if (val > max || val != Math.rint(val)) {
+                    error(problems, who + ": perk " + binding.id() + " radius must be a whole number in 0.." + (int) max + ", got " + val);
+                }
+            } else if ("interval".equals(key) && "cls_druid_lord_of_the_grove".equals(path)) {
+                if (val < MIN_GROVE_INTERVAL_SECONDS || val > MAX_DURATION_SECONDS) {
+                    error(problems, who + ": perk " + binding.id() + " interval must be " + (int) MIN_GROVE_INTERVAL_SECONDS
+                            + ".." + (int) MAX_DURATION_SECONDS + "s, got " + val);
+                }
+            } else if ("duration".equals(key) || "cooldown".equals(key) || "window".equals(key)
+                    || "delay".equals(key) || "interval".equals(key)) {
+                if (val > MAX_DURATION_SECONDS) {
+                    error(problems, who + ": perk " + binding.id() + " " + key + " exceeds " + (int) MAX_DURATION_SECONDS + "s");
+                }
+            } else if ("chance".equals(key) || "reduction".equals(key) || "threshold".equals(key) || "discount".equals(key)) {
+                if (val > MAX_PERCENT_CHANCE) {
+                    error(problems, who + ": perk " + binding.id() + " " + key + " exceeds 100%, got " + val);
+                }
+            } else if ("hits".equals(key)) {
+                if (val < 1.0 || val > 64.0 || val != Math.rint(val)) {
+                    error(problems, who + ": perk " + binding.id() + " hits must be whole 1..64, got " + val);
+                }
+            }
         }
-        if (power.getTier() != tier) error(problems, who + ": power " + id + " is a " + power.getTier() + ", listed as " + tier);
-        if (!ClassIds.id(def.path()).equals(power.getSchoolId())) {
-            error(problems, who + ": power " + id + " has school " + power.getSchoolId() + ", expected " + ClassIds.id(def.path()));
-        }
-        if (primary != null && power.getGoverningSkill() != primary) {
-            error(problems, who + ": power " + id + " is governed by " + power.getGoverningSkill().getName()
-                    + ", not the primary stat " + primary.getName());
-        }
-        if (!def.path().equals(RCPowers.ownerOf(id.getPath()))) {
-            error(problems, who + ": power " + id + " is registered for class " + RCPowers.ownerOf(id.getPath()));
-        }
-        String prior = claims.putIfAbsent(id.getPath(), who);
-        if (prior != null && !prior.equals(who)) error(problems, "power " + id + " is claimed by " + prior + " and " + who);
     }
 
-    /**
-     * The Origins half: every class origin exists in the Origins registry and the class layer lists
-     * it. Warnings only — a pack may deliberately drop a class from the layer.
-     */
+    private static ClassKit.PerkSpec findSpec(String path) {
+        for (ClassKit.PerkSpec s : ClassKit.PERKS) {
+            if (s.path().equals(path)) return s;
+        }
+        return null;
+    }
+
     public static List<Problem> validateOrigins(Map<ResourceLocation, ClassDefinition> definitions) {
-        List<Problem> problems = new ArrayList<>();
-        MappedRegistry<Origin> origins;
-        MappedRegistry<OriginLayer> layers;
-        try {
-            origins = OriginsAPI.getOriginsRegistry();
-            layers = OriginsAPI.getLayersRegistry();
-        } catch (RuntimeException e) {
-            warn(problems, "Origins registries are not available yet: " + e.getMessage());
-            return problems;
-        }
-        OriginLayer layer = layers.get(ClassIds.CLASS_LAYER.location());
-        if (layer == null) {
-            warn(problems, "the class layer " + ClassIds.CLASS_LAYER.location() + " is not loaded; no one will be asked for a class");
-            return problems;
-        }
-        for (ClassDefinition def : definitions.values()) {
-            if (!origins.containsKey(def.origin())) warn(problems, def.id() + ": origin " + def.origin() + " is not loaded");
-            else if (!layer.contains(def.origin())) warn(problems, def.id() + ": origin " + def.origin() + " is not in the class layer");
-        }
-        return problems;
-    }
-
-    @Nullable
-    private static Skill skill(ResourceLocation id) {
-        if (!"runicskills".equals(id.getNamespace())) return null;
-        return RegistrySkills.getSkill(id.getPath());
+        return Hosts.selection().validateSelectionLayer(definitions);
     }
 
     private static void error(List<Problem> problems, String message) {

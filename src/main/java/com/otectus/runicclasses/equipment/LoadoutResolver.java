@@ -1,8 +1,9 @@
 package com.otectus.runicclasses.equipment;
 
 import com.otectus.runicclasses.config.RCServerConfig;
+import com.otectus.runicclasses.host.GateAction;
+import com.otectus.runicclasses.host.Hosts;
 import com.otectus.runicclasses.kit.Combat;
-import com.otectus.runicskills.integration.lock.LockAction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -12,7 +13,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.Item;
@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraftforge.common.ToolActions;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -27,28 +28,20 @@ import net.minecraftforge.registries.ForgeRegistries;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * Turns a {@link LoadoutDefinition} into stacks for one player, with no side effects: it reads the
- * registry, the item's own behaviour, the {@code starterEquipment} switches and the player's Runic
- * Skills verdicts, and mutates nothing (no inventory, no entitlement, no random state). The loot
- * entry, the preview and explain commands and the GameTests all call this one method.
- *
- * <p>Per slot, candidates are tried in authored order; the first that passes every check wins:
- * the extension switch, registry membership (and not air), a fresh stack with its functional tag and
- * dye, the slot's real fit (armour slot, shield-block action, projectile weapon, digging tool, an
- * attack attribute for melee), the class constraints and two-handedness against a shield, and finally
- * every Runic Skills action the slot lists.
+ * Turns a {@link LoadoutDefinition} into stacks for one player with no side effects.
+ * Enforces both the slot's declared actions AND {@link GateAction#TAKE} as blocking eligibility checks
+ * (CRIT-01, HIGH-02) so a locked item can never silently slip into a starter grant.
  */
 public final class LoadoutResolver {
 
     public static final String NS_ADDON = "magistuarmoryaddon";
     public static final String NS_JAPANESE = "epic_knights__japanese_armory";
 
-    /** The extension switches in force for one resolution. */
     public record Settings(boolean useAddon, boolean useJapaneseArmory) {
-
         public static Settings fromConfig() {
             return new Settings(RCServerConfig.get(RCServerConfig.USE_ADDON, true),
                     RCServerConfig.get(RCServerConfig.USE_JAPANESE_ARMORY, true));
@@ -132,18 +125,17 @@ public final class LoadoutResolver {
         String misfit = fit(def, slot, stack);
         if (misfit != null) return Attempt.skip(misfit);
 
-        List<LockAction> refused = EquipmentEligibility.refused(player, stack, slot.actions());
+        // Enforce every declared action PLUS TAKE as blocking eligibility checks (CRIT-01, HIGH-02).
+        List<GateAction> requiredActions = new ArrayList<>(slot.actions());
+        if (!requiredActions.contains(GateAction.TAKE)) requiredActions.add(GateAction.TAKE);
+        List<GateAction> refused = EquipmentEligibility.refused(player, stack, requiredActions);
         if (!refused.isEmpty()) {
-            java.util.Map<String, Integer> needs = com.otectus.runicskills.integration.lock.LockAudit.requirements(id.toString());
-            return Attempt.skip("locked by Runic Skills for " + refused + (needs.isEmpty() ? "" : " (item table requires " + needs + ")"));
-        }
-        if (!EquipmentEligibility.allows(player, stack, LockAction.TAKE)) {
-            note += "; TAKE is locked for this player (granted directly, but it cannot be taken back out of a container)";
+            Map<String, Integer> needs = Hosts.equipmentGate().itemRequirements(id);
+            return Attempt.skip("locked by equipment gate for " + refused + (needs.isEmpty() ? "" : " (requires " + needs + ")"));
         }
         return new Attempt(stack, "selected" + note);
     }
 
-    /** Registry membership first, then a real item: a missing optional item never becomes air or a vanilla stand-in. */
     static Attempt registered(ResourceLocation id) {
         if (!ForgeRegistries.ITEMS.containsKey(id)) {
             String ns = id.getNamespace();
@@ -156,22 +148,17 @@ public final class LoadoutResolver {
         return new Attempt(new ItemStack(item), "registered");
     }
 
-    /** Whether a registered item exists for {@code id} (validation without a player). */
     public static String availability(ResourceLocation id) {
         Attempt a = registered(id);
         return a.stack == null ? a.reason : null;
     }
 
-    /** The structural fit of a stack to its slot, or {@code null} when it fits. */
     @Nullable
     static String fit(LoadoutDefinition def, LoadoutDefinition.Slot slot, ItemStack stack) {
         Item item = stack.getItem();
         switch (slot.role()) {
             case MELEE -> {
-                // Epic Knights polearms may parry (they report the shield-block action); a shield item is never a weapon.
                 if (item instanceof ArmorItem || item instanceof ShieldItem) return "not a melee weapon";
-                // Epic Knights' reach weapons build their modifiers per stack, so the class is the evidence
-                // first and the main-hand attack attribute second.
                 if (!(item instanceof SwordItem) && !(item instanceof AxeItem)
                         && !stack.getAttributeModifiers(EquipmentSlot.MAINHAND).containsKey(Attributes.ATTACK_DAMAGE)) {
                     return "no main-hand attack damage: not a melee weapon";
@@ -209,7 +196,6 @@ public final class LoadoutResolver {
         return null;
     }
 
-    /** The namespaces a definition names, for diagnostics. */
     public static Set<String> namespaces(LoadoutDefinition def) {
         Set<String> out = new java.util.TreeSet<>();
         for (LoadoutDefinition.Slot slot : def.allSlots()) {
@@ -218,7 +204,6 @@ public final class LoadoutResolver {
         return out;
     }
 
-    /** The id a stack was built from (for messages and tests). */
     public static ResourceLocation idOf(ItemStack stack) {
         return BuiltInRegistries.ITEM.getKey(stack.getItem());
     }

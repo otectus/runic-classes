@@ -66,6 +66,7 @@ final class StarterKits {
 
     /** The equipment extension set in this runtime, as the generator names it. */
     static String profile() {
+        if (!ModList.get().isLoaded("magistuarmory")) return "none";
         boolean addon = ModList.get().isLoaded("magistuarmoryaddon");
         boolean japanese = ModList.get().isLoaded("epic_knights__japanese_armory");
         return addon && japanese ? "full" : addon ? "addon" : japanese ? "japanese" : "base";
@@ -166,13 +167,21 @@ final class StarterKits {
                 + "; distinguishing items " + distinguishing(cid));
     }
 
+    /** Command/bag-only delivery: supplies + eligible optional extras (never core essentials, §4). */
+    static void compareSuppliesAndExtrasForPlayer(String cid, ServerPlayer player, Map<String, Integer> actual, List<String> failures) {
+        Map<String, Integer> wanted = new TreeMap<>(supplies(cid));
+        var normalized = LoadoutManager.snapshot().get(ClassIds.id(cid));
+        if (normalized != null) {
+            var extras = com.otectus.runicclasses.equipment.StarterPolicy.extrasOnly(normalized);
+            LoadoutResolver.resolve(extras, player, LoadoutResolver.Settings.fromConfig(), LoadoutManager.snapshot().revision())
+                    .stacks().forEach(stack -> wanted.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), Integer::sum));
+        }
+        if (!actual.equals(wanted)) failures.add(cid + " [supplies+extras for " + player.getGameProfile().getName() + "]: got " + actual + ", expected " + wanted);
+    }
+
     /** Command/transfer grants resolve against the opener, who need not have the bag's class Aptitudes. */
     static void compareForPlayer(String cid, ServerPlayer player, Map<String, Integer> actual, List<String> failures) {
-        Map<String, Integer> wanted = new TreeMap<>(supplies(cid));
-        LoadoutResolver.resolve(LoadoutManager.snapshot().get(ClassIds.id(cid)), player,
-                        LoadoutResolver.Settings.fromConfig(), LoadoutManager.snapshot().revision())
-                .stacks().forEach(stack -> wanted.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), Integer::sum));
-        if (!actual.equals(wanted)) failures.add(cid + " [resolved for " + player.getGameProfile().getName() + "]: got " + actual + ", expected " + wanted);
+        compareSuppliesAndExtrasForPlayer(cid, player, actual, failures);
     }
 
     /** Items in this class's kit that no other class's kit has. */
@@ -281,10 +290,10 @@ final class StarterKits {
         return out;
     }
 
-    /** Whether a dropped item can be picked up only by {@code player} and never despawns (Runic Classes' overflow). */
+    /** Whether a dropped item is owner-targeted to {@code player} with default finite lifespan (§4 Overflow). */
     static boolean keptFor(ItemEntity drop, ServerPlayer player) {
         CompoundTag tag = drop.saveWithoutId(new CompoundTag());
-        return tag.hasUUID("Owner") && tag.getUUID("Owner").equals(player.getUUID()) && tag.getShort("Age") == -32768;
+        return tag.hasUUID("Owner") && tag.getUUID("Owner").equals(player.getUUID()) && tag.getShort("Age") != -32768;
     }
 
     static Map<String, Integer> dropped(List<ItemEntity> drops) {

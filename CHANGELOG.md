@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0] - 2026-12-20 - Standalone Forge, Unique Starter Equipment, Bespoke Emblems & Hardened Lifecycle
+
+- **Standalone Forge & Optional Host Isolation (CRIT-03)**:
+  - Made `origins`, `runicskills`, and `magistuarmory` optional in `META-INF/mods.toml` and quarantined all Origins and Runic Skills types behind neutral `host/*` interfaces (`Hosts`, `SelectionHost`, `ProgressionHost`, `EquipmentGate`, `CombatHost`).
+  - Added standalone Forge native class selection (`NativeSelectionHost`, `NativeClassScreen`, `/runicclasses select`) with server-issued nonces, and single-track native class progression (`NativeProgressionHost`, `NativeProgressScreen`, `/runicclasses progress`, effective ranks 8–36, XP promotion discounts, Mark/Seal/Crown ladder at 13/21/29, local wear-avoidance & enchanting mixins).
+  - Preserved all 6+1 Runecraft Core binary/reflective integration contracts (`ClassIds.CLASS_LAYER`, `LoadoutManager.snapshot()`, `LoadoutParser`, `EquipmentEligibility.refused`, `ClassHelper.appliedClass`, `ClassState.starterBagGranted`).
+- **14 Bespoke Class Emblems & 70 Unique Starter Items (115 PNGs, 87 Models, 14 Better Combat JSONs)**:
+  - Registered 14 inert bespoke class emblems (`runicclasses:emblem_<class>`) with original 16×16 pixel silhouettes and Lutum-compatible palettes wired into Origins, class definitions, native UI, and the Runic Skills class badge.
+  - Registered 14 unique starter weapons (`StarterMeleeItem`, `StarterBowItem` with `0.80x` arrow damage scaling and 3 draw states) and 56 unique starter armor pieces across 14 custom `StarterArmorMaterial` sets (`64×32` layer 1 & layer 2 worn humanoid textures), plus 14 data-only Better Combat `weapon_attributes/*.json` files and full `runicskills:auto_gate/excluded` coverage for all 70 literal gear IDs.
+- **Server-Authoritative Grant Lifecycle, Migration & Anti-Duplication (CRIT-01/02, HIGH-01/02)**:
+  - Separated direct essential 5-piece delivery (`StarterGrantService`, `EssentialPlan`, `DeliverySink`) from supplies/optional extras (`SupplyPlan`, `ClassEquipmentLootEntry` extras-only filter) with overworld `SavedData` `runicclasses_grants` checkpoints, `SAFE_DROP` (safe loaded floor, finite lifespan) vs `HOLD` + `/runicclasses equipment claim`, and `StarterPolicy` normalization over pack overlays (preserving Runecraft Core's flint tools).
+  - Added Schema 3 `ClassState` migration (v1/v2 spent -> `LEGACY`, v2 pending -> `owedClass`, unknown future schema -> `REVIEW`), level-3 `/runicclasses equipment convert` (one-time unopened legacy bag conversion), level-3 `/runicclasses equipment recover` (`ADMIN_RECOVERY` CAS), and `/runicclasses equipment verify` (Level-1 gate & recipe/salvage audit).
+- **Transitions, Combat, Refunds & Hardened Protocol 2 Networking (HIGH-03..08, MED-01..07)**:
+  - Unified class transitions (`ClassTransition`), preserved live power cooldown debts across swaps, guarded deferred work by player UUID, dimension, and `selectionEpoch`, and enforced scoped secondary-damage recursion guards.
+  - Added `AllyPolicy` (party/team consent for Paladin Righteous Blow, Laying of Hands, Oathkeeper, Bard auras, Cleric Beacon/Ward of Light) and `UseReceipt` (verified paid potion throws for Sorcerer Surge, `PaidEnchantMixin` for Wizard Spell Economy fallback, verified healing splash attribution for Cleric Beacon).
+  - Upgraded network protocol to `2` with strict packet byte/count/namespace/rate bounds, `S2CNativeView`, `C2SClassAction`, and NBT-free `S2CLoadoutPreview`.
+  - Rewrote all 13 class bios, Classless, 78 perk descriptions, and 39 power descriptions for mechanical accuracy and plain formatting.
+
 ## [0.1.5] - 2026-12-13 - Stone starter weapons, Genshin Instruments 5.2+ compatibility, and documentation
 
 - **Stone-tier starter weapons & Runic Skills gate rules**:

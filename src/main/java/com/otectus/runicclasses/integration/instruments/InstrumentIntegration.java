@@ -1,8 +1,8 @@
 package com.otectus.runicclasses.integration.instruments;
 
 import com.otectus.runicclasses.equipment.EquipmentEligibility;
+import com.otectus.runicclasses.host.GateAction;
 import com.otectus.runicclasses.kit.BardPerformance;
-import com.otectus.runicskills.integration.lock.LockAction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.InstrumentItem;
@@ -26,19 +26,16 @@ public final class InstrumentIntegration {
         if (genshin) GenshinInstrumentBridge.init();
     }
 
-    /** Genuine vanilla use start; merely holding a horn does not count. */
     public static void itemUseStarted(ServerPlayer player, ItemStack stack) {
         if (stack.getItem() instanceof InstrumentItem && mayPerform(player, stack)) {
             BardPerformance.recordValidatedBeat(player, player.level().getGameTime());
         }
     }
 
-    /** Called at the existing ten-tick class-kit cadence. */
     public static void periodicTick(ServerPlayer player, long now) {
         if (melodies) ImmersiveMelodiesBridge.tick(player, now, effective);
     }
 
-    /** Entry point for the optional IM packet observer mixin. */
     public static void immersiveFreePlayNote(ServerPlayer player, int tone, int velocity) {
         if (!melodies || tone < 0 || tone > 127 || velocity <= 0 || velocity > 127) return;
         ItemStack instrument = ImmersiveMelodiesBridge.heldInstrument(player);
@@ -48,7 +45,7 @@ public final class InstrumentIntegration {
     }
 
     static boolean mayPerform(ServerPlayer player, ItemStack stack) {
-        return EquipmentEligibility.allows(player, stack, LockAction.USE);
+        return EquipmentEligibility.allows(player, stack, GateAction.USE);
     }
 
     static boolean isBroken(ItemStack stack) {

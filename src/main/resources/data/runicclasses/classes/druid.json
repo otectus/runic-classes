@@ -2,7 +2,7 @@
   "id": "runicclasses:druid",
   "origin": "runicclasses:druid",
   "icon": {
-    "item": "minecraft:oak_sapling"
+    "item": "runicclasses:emblem_druid"
   },
   "color": "#5FA03E",
   "stats": {

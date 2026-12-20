@@ -26,11 +26,8 @@ import com.otectus.runicclasses.power.handlers.RoguePowers;
 import com.otectus.runicclasses.power.handlers.SorcererPowers;
 import com.otectus.runicclasses.power.handlers.WarlockPowers;
 import com.otectus.runicclasses.power.handlers.WizardPowers;
-import com.otectus.runicclasses.registry.RCPerks;
-import com.otectus.runicskills.common.durability.WearAvoidance;
-import net.minecraft.world.item.ArmorItem;
 
-/** Wires every class's Perks and Powers modules into the dispatcher. */
+/** Wires every class's Perks and Powers modules into the dispatcher. Host-independent. */
 public final class Kits {
 
     private Kits() {}
@@ -56,10 +53,7 @@ public final class Kits {
         KitDispatcher.register(classPath, powers);
     }
 
-    /** Hooks that need Runic Skills' setup to have run. */
+    /** Host-independent common setup hook. Runic Skills wear contributor lives in SkillsProgressionHost. */
     public static void commonSetup() {
-        // Quartermaster joins Runic Skills' single wear-avoidance sum, under its one 90% clamp.
-        WearAvoidance.addContributor((user, stack) -> stack.getItem() instanceof ArmorItem
-                && RCPerks.on(user, FighterPerks.QUARTERMASTER) ? RCPerks.value(FighterPerks.QUARTERMASTER, 0) / 100.0 : 0.0);
     }
 }

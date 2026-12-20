@@ -8,16 +8,22 @@ Runic Classes registers all commands under the single root literal **`/runicclas
 
 | Command | Permission | Purpose |
 | :--- | :---: | :--- |
-| `/runicclasses info [player]` | `0` self / `2` target | Shows selected origin, applied grants, cap bonus, first class, and starter kit status |
+| `/runicclasses info [player]` | `0` self / `2` target | Shows selected origin/class, applied grants, cap bonus, first class, and starter grant journal status |
+| `/runicclasses select` | `0` self | Opens the native Forge class chooser for unchosen players when Origins is absent |
+| `/runicclasses progress` | `0` self | Opens the native class progression screen (or prints live Runic Skills gate summary) |
 | `/runicclasses choose [player]` | `2` | Clears a player's class layer and opens **Choose your Class** without a Class Orb |
 | `/runicclasses set <player> <class>` | `2` | Directly assigns `<class>` (or `classless`) and reconciles grants immediately |
 | `/runicclasses reset <player>` | `2` | Clears `<player>`'s class layer, removes applied grants, and prompts the class screen |
-| `/runicclasses bag give <player> [class] [force]` | `2` | Grants an owed/chosen/named starter kit (`force` gives an extra kit without altering records) |
+| `/runicclasses bag give <player> [class] [force]` | `2` | Grants an owed/chosen/named starter **supplies** kit (`force` gives extra supplies only; never grants essentials) |
 | `/runicclasses equipment preview <class> [player]` | `0` self / `2` target | Previews resolved starter gear and fixed supplies without granting or consuming anything |
+| `/runicclasses equipment claim` | `0` self | Claims any pending essential starter gear held in the player's overflow mailbox |
 | `/runicclasses equipment explain <class> <player>` | `2` | Prints detailed pack sources, active switches, mod checks, and candidate skip reasons |
 | `/runicclasses equipment validate` | `2` | Validates all 14 starter loadouts, installed items, and bag loot-table routes |
+| `/runicclasses equipment verify [player]` | `2` | Audits all 70 native starter items at Level 1 against equipment gates and recipe/salvage economy |
+| `/runicclasses equipment convert <player> <class>` | `3` | Explicit one-time conversion of one unopened legacy kit bag into direct native starter gear |
+| `/runicclasses equipment recover <player> <seq> <token> <slots> <reason>` | `3` | Audited single-use slot reissue (requires `starterEquipment.policy = ADMIN_RECOVERY`) |
 | `/runicclasses validate` | `2` | Validates class definitions, Origins layer entries, loadouts, and bag routes |
-| `/runicclasses diagnostics` | `2` | Prints loaded class/Perk/Power counts, online members, cache size, and kit statistics |
+| `/runicclasses diagnostics` | `2` | Prints loaded class/Perk/Power counts, active host backends, online members, cache size, and kit statistics |
 
 *(Tab-completion for `<class>` suggests all loaded class paths from `ClassDataManager`, such as `fighter`, `wizard`, or `classless`, and also accepts full `runicclasses:<class>` IDs.)*
 

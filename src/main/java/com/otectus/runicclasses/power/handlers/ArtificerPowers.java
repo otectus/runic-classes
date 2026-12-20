@@ -31,14 +31,13 @@ public final class ArtificerPowers implements ClassModule {
         }
     }
 
-    /** A real digging tool, or a hammer in {@code runicclasses:artificer_tools}; never any sword. */
     static boolean springTrapTool(ItemStack held) {
         return held.getItem() instanceof DiggerItem || held.is(ClassEquipmentTags.ARTIFICER_TOOLS);
     }
 
     @Override
     public void outgoingFinal(FinalHit hit) {
-        if (!(hit.attacker instanceof ServerPlayer p) || !Powers.ready(p, ARC_CAPACITOR)) return;
+        if (!(hit.attacker instanceof ServerPlayer p) || hit.amount() <= 0.0f || !Powers.ready(p, ARC_CAPACITOR)) return;
         if (!(hit.melee || hit.projectile || hit.magic)) return;
         CombatMemory memory = CombatMemory.of(p);
         if (memory.increment("arc_capacitor") < Math.max(1, Powers.ticks(ARC_CAPACITOR, "every", 8))) return;
@@ -48,11 +47,11 @@ public final class ArtificerPowers implements ClassModule {
         float damage = (float) Powers.value(ARC_CAPACITOR, "damage", 5.0);
         int targets = Math.max(1, Powers.ticks(ARC_CAPACITOR, "targets", 3));
         double radius = Powers.value(ARC_CAPACITOR, "radius_blocks", 5.0);
-        Deferred.later(() -> {
-            List<LivingEntity> enemies = Combat.enemiesNear(p, p.position(), radius);
-            enemies.sort(Comparator.comparingDouble(e -> e.distanceToSqr(p)));
+        Deferred.forPlayer(p, live -> {
+            List<LivingEntity> enemies = Combat.enemiesNear(live, live.position(), radius);
+            enemies.sort(Comparator.comparingDouble(e -> e.distanceToSqr(live)));
             for (LivingEntity enemy : enemies.subList(0, Math.min(targets, enemies.size()))) {
-                Combat.secondaryHurt(p, enemy, p.damageSources().indirectMagic(p, p), damage);
+                Combat.secondaryHurt(live, enemy, live.damageSources().indirectMagic(live, live), damage);
             }
         });
     }

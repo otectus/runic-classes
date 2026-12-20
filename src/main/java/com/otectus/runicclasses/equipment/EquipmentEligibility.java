@@ -1,7 +1,8 @@
 package com.otectus.runicclasses.equipment;
 
-import com.otectus.runicskills.common.capability.SkillCapability;
-import com.otectus.runicskills.integration.lock.LockAction;
+import com.otectus.runicclasses.host.EquipmentGate;
+import com.otectus.runicclasses.host.GateAction;
+import com.otectus.runicclasses.host.Hosts;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -10,32 +11,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runic Skills decides whether a player may use a stack: this asks its stack-aware silent check
- * ({@link SkillCapability#canUseItemSilent(Player, ItemStack, LockAction)}), which applies stack
- * providers and typed gates as well as the item table. Nothing is cached: a verdict belongs to one
- * player, one stack and the moment it was asked.
+ * Host-independent equipment eligibility façade.
+ *
+ * <p>Preserves exact binary method signature
+ * {@code refused(Player, ItemStack, List) -> List} for Runecraft Core's {@code ClassPreviewEquipment},
+ * accepting both {@link GateAction} elements and foreign enum elements of matching name.
  */
 public final class EquipmentEligibility {
 
     private EquipmentEligibility() {}
 
-    /** The actions in {@code actions} the player may not perform with {@code stack}; empty when all pass. */
-    public static List<LockAction> refused(Player player, ItemStack stack, List<LockAction> actions) {
-        List<LockAction> out = new ArrayList<>();
-        SkillCapability skills = SkillCapability.get(player);
-        if (skills == null) {
-            out.addAll(actions);
-            return out;
+    /** Returns the subset of {@code actions} refused for {@code player} and {@code stack}; empty when all pass. */
+    public static List<GateAction> refused(Player player, ItemStack stack, List<?> actions) {
+        if (actions == null || actions.isEmpty()) return List.of();
+        List<GateAction> normalized = new ArrayList<>(actions.size());
+        for (Object raw : actions) {
+            GateAction coerced = GateAction.coerce(raw);
+            if (coerced != null) normalized.add(coerced);
         }
-        for (LockAction action : actions) {
-            if (!skills.canUseItemSilent(player, stack, action)) out.add(action);
-        }
-        return out;
+        return Hosts.equipmentGate().refused(player, stack, normalized);
     }
 
-    public static boolean allows(@Nullable Player player, ItemStack stack, LockAction action) {
-        if (player == null) return false;
-        SkillCapability skills = SkillCapability.get(player);
-        return skills != null && skills.canUseItemSilent(player, stack, action);
+    public static boolean allows(@Nullable Player player, ItemStack stack, GateAction action) {
+        return Hosts.equipmentGate().allows(player, stack, action);
+    }
+
+    public static EquipmentGate.Verdict inspect(Player player, ItemStack stack, GateAction action) {
+        return Hosts.equipmentGate().inspect(player, stack, action);
     }
 }

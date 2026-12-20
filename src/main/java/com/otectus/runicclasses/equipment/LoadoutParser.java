@@ -7,7 +7,7 @@ import com.google.gson.JsonParseException;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.otectus.runicclasses.data.ClassIds;
 import com.otectus.runicclasses.data.ClassKit;
-import com.otectus.runicskills.integration.lock.LockAction;
+import com.otectus.runicclasses.host.GateAction;
 import net.minecraft.nbt.CollectionTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -24,9 +24,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Strict JSON to {@link LoadoutDefinition}. Every rejection names the file and the field path
- * ({@code starter_loadouts/fighter.json: slots[1].candidates[0].item: ...}); nothing is coerced or
- * guessed. Item ids are kept as ids (see {@link LoadoutDefinition}).
+ * Strict JSON to {@link LoadoutDefinition}. Host-independent (uses {@link GateAction}).
  */
 public final class LoadoutParser {
 
@@ -38,14 +36,12 @@ public final class LoadoutParser {
 
     private LoadoutParser() {}
 
-    /** A rejection with its field path. */
     public static final class LoadoutException extends JsonParseException {
         public LoadoutException(String path, String message) {
             super(path + ": " + message);
         }
     }
 
-    /** The fourteen class ids a loadout may belong to. */
     public static Set<ResourceLocation> knownClasses() {
         Set<ResourceLocation> out = new LinkedHashSet<>();
         for (String path : ClassKit.CLASSES) out.add(ClassIds.id(path));
@@ -53,10 +49,6 @@ public final class LoadoutParser {
         return out;
     }
 
-    /**
-     * @param fileId the file's id without folder or extension ({@code runicclasses:fighter}), which must
-     *               equal the {@code class} field
-     */
     public static LoadoutDefinition parse(ResourceLocation fileId, JsonElement element) {
         String file = "starter_loadouts/" + fileId.getPath() + ".json";
         if (element == null || !element.isJsonObject()) throw new LoadoutException(file, "root must be a JSON object");
@@ -155,20 +147,16 @@ public final class LoadoutParser {
         }
         boolean required = o.get("required").getAsBoolean();
 
-        List<LockAction> actions = new ArrayList<>();
+        List<GateAction> actions = new ArrayList<>();
         JsonArray actionArray = array(o, "actions", path);
         for (int i = 0; i < actionArray.size(); i++) {
             String raw = primitiveString(actionArray.get(i), path + ".actions[" + i + "]");
-            LockAction action;
-            try {
-                action = LockAction.valueOf(raw.toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                throw new LoadoutException(path + ".actions[" + i + "]", "unknown Runic Skills action " + raw);
-            }
+            GateAction action = GateAction.byName(raw);
+            if (action == null) throw new LoadoutException(path + ".actions[" + i + "]", "unknown action " + raw);
             if (!action.appliesToStack()) throw new LoadoutException(path + ".actions[" + i + "]", raw + " is not an item action");
             if (!actions.contains(action)) actions.add(action);
         }
-        for (LockAction needed : role.minimumActions()) {
+        for (GateAction needed : role.minimumActions()) {
             if (!actions.contains(needed)) throw new LoadoutException(path + ".actions", "a " + role.key() + " slot must check " + needed);
         }
 
@@ -286,7 +274,6 @@ public final class LoadoutParser {
         return List.copyOf(out);
     }
 
-    /** Bounded SNBT: length, nesting depth and well-formedness. It only ever becomes the stack's tag. */
     static CompoundTag snbt(String raw, String path) {
         if (raw.length() > MAX_SNBT_LENGTH) throw new LoadoutException(path, "longer than " + MAX_SNBT_LENGTH + " characters");
         CompoundTag tag;

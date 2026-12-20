@@ -30,15 +30,15 @@ public final class DruidPowers implements ClassModule {
     @Override
     public void incomingFinal(FinalHit hit) {
         ServerPlayer p = (ServerPlayer) hit.victim;
-        if (hit.fraction() >= Powers.value(THORNED_MANTLE, "hit_fraction", 0.15) && hit.healthAfter() > 0
+        if (hit.fraction() >= Powers.value(THORNED_MANTLE, "hit_fraction", 0.15) && hit.healthAfter() > 0.0f
                 && Powers.trigger(p, THORNED_MANTLE, hit.now, p)) {
             float damage = (float) Powers.value(THORNED_MANTLE, "damage", 4.0);
             int poison = Powers.ticks(THORNED_MANTLE, "duration_ticks", 60);
             double radius = Powers.value(THORNED_MANTLE, "radius_blocks", 3.0);
-            Deferred.later(() -> {
-                for (LivingEntity enemy : Combat.enemiesNear(p, p.position(), radius)) {
-                    Combat.secondaryHurt(p, enemy, p.damageSources().thorns(p), damage);
-                    enemy.addEffect(new MobEffectInstance(MobEffects.POISON, poison, 0), p);
+            Deferred.forPlayer(p, live -> {
+                for (LivingEntity enemy : Combat.enemiesNear(live, live.position(), radius)) {
+                    Combat.secondaryHurt(live, enemy, live.damageSources().thorns(live), damage);
+                    enemy.addEffect(new MobEffectInstance(MobEffects.POISON, poison, 0), live);
                 }
             });
         }
@@ -47,11 +47,10 @@ public final class DruidPowers implements ClassModule {
             int regen = Powers.ticks(HEART_OF_THE_GROVE, "duration_ticks", 100);
             int root = Powers.ticks(HEART_OF_THE_GROVE, "root_ticks", 40);
             double radius = Powers.value(HEART_OF_THE_GROVE, "radius_blocks", 5.0);
-            Deferred.later(() -> {
-                if (!p.isAlive()) return;
-                p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, regen, 2));
-                for (LivingEntity enemy : Combat.enemiesNear(p, p.position(), radius)) {
-                    enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, root, 4), p);
+            Deferred.forPlayer(p, live -> {
+                live.addEffect(new MobEffectInstance(MobEffects.REGENERATION, regen, 2));
+                for (LivingEntity enemy : Combat.enemiesNear(live, live.position(), radius)) {
+                    enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, root, 4), live);
                 }
             });
         }

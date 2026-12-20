@@ -1,11 +1,13 @@
 package com.otectus.runicclasses.kit;
 
 import com.otectus.runicclasses.RunicClasses;
+import com.otectus.runicclasses.host.Hosts;
 import com.otectus.runicclasses.integration.instruments.InstrumentIntegration;
+import com.otectus.runicclasses.perk.handlers.DruidPerks;
+import com.otectus.runicclasses.power.handlers.ClericPowers;
 import com.otectus.runicclasses.registry.RCEffects;
 import com.otectus.runicclasses.service.ClassHelper;
-import com.otectus.runicskills.common.combat.DamageContext;
-import com.otectus.runicskills.registry.skill.Skill;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -22,6 +25,7 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -43,23 +47,27 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Routes Forge events to the class modules of the player concerned (docs/plan.md 2.8 "Behaviour").
+ * Central Forge event router for class modules.
  *
- * <p>Each event is subscribed once. The acting player's applied class is one memoised lookup
- * ({@link ClassHelper#appliedClass}), and only that class's Perks and Powers modules run, so a player's
- * outgoing bonuses all land in one {@link Hit} and are applied additively, once. Effects that reach
- * other players (auras, rescues, party heals) find nearby members through a member index rebuilt every
- * second rather than by scanning every module.
+ * <p>Host-independent; tracks online members by {@code (classPath, dimension) -> Set<UUID>} updated
+ * immediately on transitions (MED-01); enforces HIGH-04 final-damage ordering (negation first, zero
+ * bail before aggressor/healing/attacker credit); records verified potion throws (HIGH-08) and
+ * attributes thrown healing potions to Cleric Beacon on positive heal (MED-04).
  */
 public final class KitDispatcher {
 
     private static final Map<String, List<ClassModule>> MODULES = new HashMap<>();
-    private static volatile Map<String, List<ServerPlayer>> online = Map.of();
-    /** Each hurt event's amount before other listeners scaled it; weak, so a cancelled event cannot leak. */
+    private static final Map<String, Map<ResourceKey<Level>, Set<UUID>>> MEMBER_INDEX = new ConcurrentHashMap<>();
+    private static final Map<UUID, IndexedEntry> PLAYER_INDEX = new ConcurrentHashMap<>();
     private static final Map<LivingHurtEvent, Float> UNSCALED = new WeakHashMap<>();
+
+    private record IndexedEntry(String classPath, ResourceKey<Level> dimension) {}
 
     private KitDispatcher() {}
 
@@ -81,34 +89,64 @@ public final class KitDispatcher {
                 && !ClassHelper.appliedClass(player).isEmpty() ? player : null;
     }
 
-    /** Online members of {@code classPath}, as of the last index rebuild (at most a second old). */
-    public static List<ServerPlayer> onlineMembers(String classPath) {
-        List<ServerPlayer> list = online.get(classPath);
-        return list == null ? List.of() : list;
+    /** Updates one player's entry in the per-level UUID index immediately on login, swap, or dimension change. */
+    public static void reindexPlayer(ServerPlayer player) {
+        if (player == null || player instanceof FakePlayer) return;
+        UUID uuid = player.getUUID();
+        removePlayer(uuid);
+        String applied = ClassHelper.appliedClass(player);
+        if (applied.isEmpty() || player.isRemoved()) return;
+        ResourceKey<Level> dim = player.level().dimension();
+        MEMBER_INDEX
+                .computeIfAbsent(applied, k -> new ConcurrentHashMap<>())
+                .computeIfAbsent(dim, k -> ConcurrentHashMap.newKeySet())
+                .add(uuid);
+        PLAYER_INDEX.put(uuid, new IndexedEntry(applied, dim));
     }
 
-    private static void rebuildIndex(MinecraftServer server) {
-        Map<String, List<ServerPlayer>> next = new HashMap<>();
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            String applied = ClassHelper.appliedClass(player);
-            if (!applied.isEmpty()) next.computeIfAbsent(applied, k -> new ArrayList<>()).add(player);
+    public static void removePlayer(UUID uuid) {
+        IndexedEntry prev = PLAYER_INDEX.remove(uuid);
+        if (prev == null) return;
+        Map<ResourceKey<Level>, Set<UUID>> byDim = MEMBER_INDEX.get(prev.classPath());
+        if (byDim != null) {
+            Set<UUID> set = byDim.get(prev.dimension());
+            if (set != null) set.remove(uuid);
         }
-        online = next;
+    }
+
+    /** Online members of {@code classPath} in {@code level}, resolved live from the server player list. */
+    public static List<ServerPlayer> onlineMembers(String classPath, Level level) {
+        Map<ResourceKey<Level>, Set<UUID>> byDim = MEMBER_INDEX.get(classPath);
+        if (byDim == null) return List.of();
+        Set<UUID> ids = byDim.get(level.dimension());
+        if (ids == null || ids.isEmpty()) return List.of();
+        MinecraftServer server = level.getServer();
+        if (server == null) return List.of();
+        List<ServerPlayer> out = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            ServerPlayer sp = server.getPlayerList().getPlayer(id);
+            if (sp != null && !sp.isRemoved() && sp.level().dimension().equals(level.dimension())
+                    && classPath.equals(ClassHelper.appliedClass(sp))) {
+                out.add(sp);
+            }
+        }
+        return out;
+    }
+
+    private static void repairIndex(MinecraftServer server) {
+        MEMBER_INDEX.clear();
+        PLAYER_INDEX.clear();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            reindexPlayer(player);
+        }
     }
 
     public static int onlineMemberCount() {
-        int n = 0;
-        for (List<ServerPlayer> list : online.values()) n += list.size();
-        return n;
+        return PLAYER_INDEX.size();
     }
 
     // -- hits ------------------------------------------------------------------------------------
 
-    /**
-     * Class percentages stack additively with Runic Skills' on the same hit (docs/plan.md 4, OQ-15).
-     * Runic Skills multiplies the amount in its own listeners, so {@link #onHurt} takes a class bonus as
-     * a share of the amount recorded here, before any of them ran, and adds it on top.
-     */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onHurtFirst(LivingHurtEvent event) {
         if (!event.getEntity().level().isClientSide()) UNSCALED.put(event, event.getAmount());
@@ -124,7 +162,7 @@ public final class KitDispatcher {
         Float recorded = UNSCALED.remove(event);
         float unscaled = recorded != null ? recorded : amount;
         Entity sourceEntity = source.getEntity();
-        boolean primary = DamageContext.allowsStandardOutgoingModifiers();
+        boolean primary = Hosts.combat().allowsStandardOutgoingModifiers();
 
         ServerPlayer attacker = member(sourceEntity);
         if (attacker != null && primary && attacker != target) {
@@ -134,7 +172,7 @@ public final class KitDispatcher {
             amount = hit.applyOutgoing(amount, unscaled);
             memory.lastAttackTick = now;
             memory.lastCombatTick = now;
-        } else if (sourceEntity instanceof TamableAnimal pet && pet.getOwner() instanceof ServerPlayer owner
+        } else if (sourceEntity instanceof TamableAnimal pet && pet.isTame() && pet.getOwner() instanceof ServerPlayer owner
                 && member(owner) != null && primary) {
             Hit hit = new Hit(owner, pet, target, source, amount, now);
             for (ClassModule module : modules(owner)) module.petOutgoing(hit);
@@ -147,10 +185,10 @@ public final class KitDispatcher {
             amount += (float) (unscaled * Powers.value("cls_cleric_beacon", "damage_bonus", 0.15));
         }
 
-        // Crescendo (Bard): hits by allies near a Bard count toward the party heal.
+        // Crescendo (Bard): hits by allies near a Bard in the same dimension count toward the party heal.
         if (primary && sourceEntity instanceof LivingEntity ally && ally != target) {
-            for (ServerPlayer bard : onlineMembers("bard")) {
-                if (bard.level() == ally.level() && Combat.isAlly(bard, ally)) {
+            for (ServerPlayer bard : onlineMembers("bard", ally.level())) {
+                if (Combat.isAlly(bard, ally)) {
                     Hit hit = new Hit(bard, ally, target, source, amount, now);
                     for (ClassModule module : modules(bard)) module.allyHit(bard, ally, hit);
                 }
@@ -163,6 +201,11 @@ public final class KitDispatcher {
             LivingEntity attackerEntity = sourceEntity instanceof LivingEntity l ? l : null;
             Hit hit = new Hit(victim, attackerEntity, victim, source, amount, now);
             for (ClassModule module : modules(victim)) module.incoming(hit);
+            // Native-mode Magic Resist equivalent when Runic Skills is absent (1B).
+            if (!Hosts.progression().isRunicSkills() && hit.magic) {
+                if (Perks.on(victim, "cls_sorcerer_arcane_skin")) hit.reduce(Perks.pct("cls_sorcerer_arcane_skin", 0));
+                if (Perks.on(victim, "cls_wizard_counter_ward")) hit.reduce(Perks.pct("cls_wizard_counter_ward", 0));
+            }
             amount = hit.applyIncoming(amount);
             memory.lastHurtTick = now;
             memory.lastCombatTick = now;
@@ -173,31 +216,58 @@ public final class KitDispatcher {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onDamage(LivingDamageEvent event) {
         LivingEntity target = event.getEntity();
-        if (target.level().isClientSide() || event.getAmount() <= 0) return;
+        if (target.level().isClientSide() || event.getAmount() <= 0.0f) return;
         DamageSource source = event.getSource();
         long now = target.level().getGameTime();
         LivingEntity attacker = source.getEntity() instanceof LivingEntity l ? l : null;
 
-        if (target instanceof Player || target instanceof TamableAnimal) {
-            if (attacker != null && !(attacker instanceof Player)) CombatMemory.markAggressor(attacker, now);
-        }
-
         FinalHit hit = new FinalHit(attacker, target, source, event.getAmount(), now);
         ServerPlayer victim = member(target);
+
+        // Phase 1: Evaluate negation FIRST (HIGH-04). If negated to 0, bail before aggressor/healing/credit!
+        if (victim != null) {
+            for (ClassModule module : modules(victim)) {
+                module.incomingNegate(hit);
+                if (hit.amount() <= 0.0f) break;
+            }
+        }
+        if (hit.amount() <= 0.0f) {
+            event.setAmount(0.0f);
+            return;
+        }
+
+        // Phase 2: Record aggressor with victim identity, owner, and dimension (HIGH-05).
+        boolean validVictim = target instanceof Player || (target instanceof TamableAnimal pet && pet.isTame());
+        if (validVictim && attacker != null && !(attacker instanceof Player)) {
+            CombatMemory.markAggressor(attacker, target, now);
+        }
+
+        // Phase 3: Victim final-damage reactions (thresholds, shields, retaliation).
         if (victim != null) {
             for (ClassModule module : modules(victim)) module.incomingFinal(hit);
         }
-        // Party effects that react to an ally being hurt (Anthem, Ward of Light).
-        if (target instanceof Player || target instanceof TamableAnimal) {
-            for (String classPath : List.of("bard", "cleric")) {
-                for (ServerPlayer member : onlineMembers(classPath)) {
-                    if (member.level() != target.level() || !Combat.isAlly(member, target)) continue;
-                    for (ClassModule module : modules(member)) module.allyDamaged(member, target, hit);
+        if (hit.amount() <= 0.0f) {
+            event.setAmount(0.0f);
+            return;
+        }
+
+        // Phase 4: Allied support reactions in the same dimension (Anthem, Ward of Light).
+        if (validVictim) {
+            for (ServerPlayer bard : onlineMembers("bard", target.level())) {
+                if (Combat.isAlly(bard, target)) {
+                    for (ClassModule module : modules(bard)) module.allyDamaged(bard, target, hit);
+                }
+            }
+            for (ServerPlayer cleric : onlineMembers("cleric", target.level())) {
+                if (Combat.isAlly(cleric, target)) {
+                    for (ClassModule module : modules(cleric)) module.allyDamaged(cleric, target, hit);
                 }
             }
         }
+
+        // Phase 5: Attacker final-damage reactions (primary hits only).
         ServerPlayer striker = member(attacker);
-        if (striker != null && striker != target && DamageContext.allowsStandardOutgoingModifiers()) {
+        if (striker != null && striker != target && Hosts.combat().allowsStandardOutgoingModifiers()) {
             for (ClassModule module : modules(striker)) module.outgoingFinal(hit);
         }
         if (hit.amount() != event.getAmount()) event.setAmount(hit.amount());
@@ -226,8 +296,8 @@ public final class KitDispatcher {
                     return;
                 }
             }
-            for (ServerPlayer paladin : onlineMembers("paladin")) {
-                if (paladin == player || paladin.level() != player.level() || !Combat.isAlly(paladin, player)) continue;
+            for (ServerPlayer paladin : onlineMembers("paladin", player.level())) {
+                if (paladin == player || !Combat.isAlly(paladin, player)) continue;
                 for (ClassModule module : modules(paladin)) {
                     if (module.allySurvive(paladin, player, event)) {
                         event.setCanceled(true);
@@ -272,7 +342,7 @@ public final class KitDispatcher {
         BarbarianKnockback.apply(event);
     }
 
-    // -- effects ---------------------------------------------------------------------------------
+    // -- effects & healing -----------------------------------------------------------------------
 
     @SubscribeEvent
     public static void onEffectApplicable(MobEffectEvent.Applicable event) {
@@ -298,20 +368,51 @@ public final class KitDispatcher {
         if (inflictor != null && inflictor != target) {
             for (ClassModule module : modules(inflictor)) module.effectInflicted(inflictor, target, event);
         }
-        for (ServerPlayer bard : onlineMembers("bard")) {
-            if (bard.level() != target.level() || !Combat.isAlly(bard, target)) continue;
-            for (ClassModule module : modules(bard)) module.allyEffectAdded(bard, target, event);
+        for (ServerPlayer bard : onlineMembers("bard", target.level())) {
+            if (Combat.isAlly(bard, target)) {
+                for (ClassModule module : modules(bard)) module.allyEffectAdded(bard, target, event);
+            }
         }
     }
 
     @SubscribeEvent
     public static void onHeal(LivingHealEvent event) {
-        ServerPlayer member = member(event.getEntity());
-        if (member == null || member.level().isClientSide()) return;
-        for (ClassModule module : modules(member)) module.heal(member, event);
+        LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide() || event.getAmount() <= 0.0f) return;
+        ServerPlayer member = member(entity);
+        if (member != null) {
+            for (ClassModule module : modules(member)) module.heal(member, event);
+        }
+        // Positive attributed thrown healing potion -> Cleric Beacon (MED-04).
+        if (event.getAmount() > 0.0f && entity.getHealth() < entity.getMaxHealth()) {
+            long now = entity.level().getGameTime();
+            UUID clericId = UseReceipt.findClericSplashCredit(entity, now);
+            if (clericId != null && entity.level().getServer() != null) {
+                ServerPlayer cleric = entity.level().getServer().getPlayerList().getPlayer(clericId);
+                if (cleric != null && "cleric".equals(ClassHelper.appliedClass(cleric)) && Combat.isAlly(cleric, entity)) {
+                    ClericPowers.onVerifiedAllyPotionHeal(cleric, entity);
+                }
+            }
+        }
     }
 
     // -- items, movement, interaction ------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.level().isClientSide() && member(player) != null) {
+            PerkAttributes.refresh(player);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (event.isCanceled() || event.getSide().isClient()) return;
+        ServerPlayer member = member(event.getEntity());
+        if (member != null) {
+            UseReceipt.recordPotionThrowStart(member, event.getHand(), event.getItemStack());
+        }
+    }
 
     @SubscribeEvent
     public static void onCrafted(PlayerEvent.ItemCraftedEvent event) {
@@ -356,8 +457,6 @@ public final class KitDispatcher {
 
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
-        // Only a projectile being fired: one that rejoins as its chunk loads (an arrow stuck in the
-        // ground, a potion saved mid-flight) must not spend an armed Volley or earn a second refund.
         if (event.getLevel().isClientSide() || event.loadedFromDisk() || !(event.getEntity() instanceof Projectile projectile)) return;
         ServerPlayer member = member(projectile.getOwner());
         if (member == null) return;
@@ -385,34 +484,41 @@ public final class KitDispatcher {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        // Spread players over the ten-tick period instead of running everyone on the same tick.
-        if ((player.tickCount + player.getId()) % 10 != 0) return;
-        long now = player.level().getGameTime();
-        PerkAttributes.refresh(player);
-        if (member(player) == null) return;
-        InstrumentIntegration.periodicTick(player, now);
-        // Movement, sampled at this cadence, for the stand-still Perks (Stillness, Rooted).
-        CombatMemory memory = CombatMemory.of(player);
-        net.minecraft.world.phys.Vec3 pos = player.position();
+        if (player instanceof FakePlayer) return;
+        ServerPlayer active = member(player);
+        if (active == null) return;
+
+        // Advance Druid's budgeted grove scan (<= 81 blocks/tick across 5 ticks) only when active (MED-03).
+        CombatMemory memory = CombatMemory.of(active);
+        if (memory.groveScanActive) {
+            DruidPerks.advanceGroveScan(active, memory);
+        }
+
+        // Staggered 10-tick pass for active class members only (MED-01).
+        if ((active.tickCount + active.getId()) % 10 != 0) return;
+        long now = active.level().getGameTime();
+        PerkAttributes.refresh(active);
+        InstrumentIntegration.periodicTick(active, now);
+        net.minecraft.world.phys.Vec3 pos = active.position();
         if (pos.distanceToSqr(memory.lastPos) > 0.0025) {
             memory.lastPos = pos;
             memory.lastMoveTick = now;
         }
-        for (ClassModule module : modules(player)) module.tick(player, now);
+        for (ClassModule module : modules(active)) module.tick(active, now);
     }
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        Deferred.drain();
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null && server.getTickCount() % 20 == 0) {
-            rebuildIndex(server);
-            RCPowersGateWatch.check();
+        Deferred.drain(server);
+        if (server != null && server.getTickCount() % 100 == 0) {
+            repairIndex(server);
+            Hosts.progression().refreshPowerGatesIfChanged();
         }
     }
 
-    // -- entry points for the Iron's Spells bridge and the Runic Skills discount hook -------------
+    // -- bridge entry points ---------------------------------------------------------------------
 
     public static void spellCast(ServerPlayer player, SpellCast cast) {
         for (ClassModule module : modules(player)) module.spellCast(player, cast);
@@ -424,30 +530,21 @@ public final class KitDispatcher {
         return bonus;
     }
 
-    public static void spellHealed(ServerPlayer caster, LivingEntity target) {
-        for (ClassModule module : modules(caster)) module.spellHealed(caster, target);
+    public static void spellHealed(ServerPlayer caster, LivingEntity target, float amount) {
+        for (ClassModule module : modules(caster)) module.spellHealed(caster, target, amount);
     }
 
-    /** Both sides; the Skills screen prices a level with it. */
-    public static double levelUpDiscount(Player player, Skill skill) {
+    /** Host-independent discount query used by both Runic Skills and native progression. */
+    public static double levelUpDiscount(Player player, @Nullable String skillName) {
         double discount = 0.0;
-        for (ClassModule module : modules(player)) discount += Math.max(0.0, module.levelUpDiscount(player, skill));
+        for (ClassModule module : modules(player)) discount += Math.max(0.0, module.levelUpDiscount(player, skillName));
         return discount;
     }
 
     public static void clear() {
-        online = Map.of();
+        MEMBER_INDEX.clear();
+        PLAYER_INDEX.clear();
+        UNSCALED.clear();
         RunicClasses.LOGGER.debug("Class effect state cleared.");
-    }
-
-    /** Re-derives class Power gates if Runic Skills' tier configuration changed (e.g. /skillsreload). */
-    static final class RCPowersGateWatch {
-        static void check() {
-            try {
-                com.otectus.runicclasses.registry.RCPowers.refreshGatesIfChanged();
-            } catch (RuntimeException e) {
-                RunicClasses.LOGGER.debug("Could not refresh class Power gates: {}", e.toString());
-            }
-        }
     }
 }

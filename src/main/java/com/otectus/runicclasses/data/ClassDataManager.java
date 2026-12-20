@@ -2,7 +2,7 @@ package com.otectus.runicclasses.data;
 
 import com.google.gson.JsonParser;
 import com.otectus.runicclasses.RunicClasses;
-import com.otectus.runicclasses.registry.RCPerks;
+import com.otectus.runicclasses.host.Hosts;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
@@ -14,16 +14,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The live class definitions, one snapshot per logical side.
- *
- * <p>The server snapshot comes from the datapack ({@link ClassDefinitionLoader}); the client snapshot
- * from {@code S2CClassDefinitionsSync}, which carries the same JSON the server committed, so a client
- * on a dedicated server shows the server's perk levels and numbers rather than its own jar's. In a
- * singleplayer JVM both exist and agree. Each commit adopts the numbers into the registered Perks.
+ * The live class definitions, one immutable snapshot per logical side.
+ * Rejects partial or malformed client snapshots (MED-02) and separates server/client teardown (MED-01).
  */
 public final class ClassDataManager {
 
-    /** Immutable view of one committed set of definitions. */
     public record Snapshot(Map<ResourceLocation, ClassDefinition> byId,
                            Map<ResourceLocation, ClassDefinition> byOrigin,
                            Map<ResourceLocation, String> rawJson,
@@ -50,7 +45,6 @@ public final class ClassDataManager {
     private static volatile Snapshot server = Snapshot.EMPTY;
     private static volatile Snapshot client = Snapshot.EMPTY;
     private static volatile List<ClassDefinitionValidator.Problem> lastProblems = List.of();
-    /** Set when a server commit happened and online players have not been reconciled against it yet. */
     private static volatile boolean pendingServerReconcile = false;
 
     private ClassDataManager() {}
@@ -89,7 +83,6 @@ public final class ClassDataManager {
                 Collections.unmodifiableMap(new LinkedHashMap<>(raw)), revision);
     }
 
-    /** Server side: the loader validated this set; make it live and adopt its numbers. */
     static void commitServer(Map<ResourceLocation, ClassDefinition> definitions, Map<ResourceLocation, String> raw,
                              List<ClassDefinitionValidator.Problem> problems) {
         Snapshot next = build(definitions, raw, server.revision() + 1);
@@ -104,26 +97,45 @@ public final class ClassDataManager {
     }
 
     /**
-     * Client side: parse the JSON the server sent and make it live. A file that does not parse here
-     * parsed on the server, so it would mean a version mismatch; it is skipped and logged.
+     * Client side: parses all entries atomically and commits ONLY if every definition is valid and
+     * belongs to the {@code runicclasses} namespace with a monotonic revision (MED-02).
      */
-    public static void commitClient(Map<ResourceLocation, String> raw, int revision) {
+    public static boolean commitClient(Map<ResourceLocation, String> raw, int revision) {
+        if (revision < client.revision() && client.revision() > 0) {
+            RunicClasses.LOGGER.warn("Ignoring stale class definition snapshot revision {} (current {}).", revision, client.revision());
+            return false;
+        }
         Map<ResourceLocation, ClassDefinition> parsed = new LinkedHashMap<>();
         List<String> failures = new ArrayList<>();
         for (Map.Entry<ResourceLocation, String> entry : raw.entrySet()) {
+            ResourceLocation id = entry.getKey();
+            if (id == null || !ClassIds.MOD_ID.equals(id.getNamespace())) {
+                failures.add("invalid namespace: " + id);
+                continue;
+            }
             try {
-                parsed.put(entry.getKey(), ClassDefinitionParser.parse(entry.getKey(), JsonParser.parseString(entry.getValue())));
+                parsed.put(id, ClassDefinitionParser.parse(id, JsonParser.parseString(entry.getValue())));
             } catch (RuntimeException e) {
-                failures.add(entry.getKey() + ": " + e.getMessage());
+                failures.add(id + ": " + e.getMessage());
             }
         }
-        if (!failures.isEmpty()) RunicClasses.LOGGER.warn("Skipped class definitions the server sent: {}", failures);
+        if (!failures.isEmpty()) {
+            RunicClasses.LOGGER.warn("Rejected malformed/partial class definitions snapshot revision {}; keeping previous snapshot: {}",
+                    revision, failures);
+            return false;
+        }
         Snapshot next = build(parsed, raw, revision);
         client = next;
         adopt(next);
+        return true;
     }
 
-    /** Forget the client snapshot (disconnect), so a later world cannot read the previous server's data. */
+    public static void clearServer() {
+        server = Snapshot.EMPTY;
+        lastProblems = List.of();
+        pendingServerReconcile = false;
+    }
+
     public static void clearClient() {
         client = Snapshot.EMPTY;
     }
@@ -131,7 +143,7 @@ public final class ClassDataManager {
     private static void adopt(Snapshot snapshot) {
         for (ClassDefinition def : snapshot.byId().values()) {
             try {
-                RCPerks.applyTunables(def);
+                Hosts.progression().applyTunables(def);
             } catch (RuntimeException e) {
                 RunicClasses.LOGGER.warn("Could not adopt perk numbers for {}: {}", def.id(), e.toString());
             }

@@ -24,7 +24,6 @@ public final class FighterPowers implements ClassModule {
     public void outgoing(Hit hit) {
         if (!hit.melee) return;
         CombatMemory memory = CombatMemory.of(hit.member);
-        // The dispatcher records this hit's time after the modules run, so this is the previous swing.
         if (hit.now - memory.lastAttackTick >= Powers.ticks(MEASURED_CUT, "idle_ticks", 100)
                 && Powers.trigger(hit.member, MEASURED_CUT, hit.now, hit.target)) {
             hit.addPercent(Powers.value(MEASURED_CUT, "damage_bonus", 0.30));
@@ -48,14 +47,14 @@ public final class FighterPowers implements ClassModule {
         if (!Powers.trigger(p, LAST_STAND, hit.now, p)) return;
         int duration = Powers.ticks(LAST_STAND, "duration_ticks", 200);
         CombatMemory.of(p).open("last_stand", hit.now + duration);
-        Deferred.later(() -> {
-            if (p.isAlive()) p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, 3));
-        });
+        Deferred.forPlayer(p, live -> live.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, 3)));
     }
 
     @Override
     public void outgoingFinal(FinalHit hit) {
-        if (!hit.melee || !(hit.attacker instanceof ServerPlayer p)) return;
-        if (CombatMemory.of(p).isOpen("last_stand", hit.now)) p.heal((float) Powers.value(LAST_STAND, "heal_per_hit", 1.0));
+        if (!hit.melee || !(hit.attacker instanceof ServerPlayer p) || hit.amount() <= 0.0f) return;
+        if (Powers.ready(p, LAST_STAND) && CombatMemory.of(p).isOpen("last_stand", hit.now)) {
+            p.heal((float) Powers.value(LAST_STAND, "heal_per_hit", 1.0));
+        }
     }
 }

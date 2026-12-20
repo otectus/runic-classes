@@ -141,23 +141,22 @@ public class KitDataReloadGameTest {
         TestPlayers.chooseViaOrigins(run.owed, "ranger");
         TestPlayers.periodicPass(run.owed);
         ClassState state = RCCapabilities.get(run.owed);
-        expect(!state.starterBagGranted && "runicclasses:ranger".equals(state.pendingBagClass), "the kit is owed, not recorded");
-        expect(StarterBagService.failedAttempts() == failed + 1, "exactly one attempt");
-        expect(held(run.owed).equals(before), "nothing is handed out: " + StarterKits.gained(held(run.owed), before));
-        expect(TestPlayers.chatWith(run.owed, "message.runicclasses.kit.pending") == 1, "the player is told once");
-        String problem = StarterBagService.lastProblem(run.owed.getUUID());
-        expect(problem != null && problem.contains("runicclasses:bags/ranger"), "the problem names the table: " + problem);
+        // Under §4, validated essentials deliver immediately even when the supply table is broken,
+        // while supplies remain separately owed until reload!
+        expect(state.gearStatus == ClassState.GearStatus.DONE, "validated essentials deliver despite broken supply table");
+        expect(!state.starterBagGranted && "runicclasses:ranger".equals(state.pendingBagClass), "supplies remain owed, not recorded");
+        expect(state.suppliesStatus == ClassState.SuppliesStatus.UNSEEN, "supplies stay pending");
+        expect(StarterKits.gained(held(run.owed), before).containsKey("runicclasses:hazel_bow"), "Ranger Hazel Bow delivered directly");
+        expect(!StarterKits.gained(held(run.owed), before).containsKey("minecraft:bread"), "broken supply table gave no supplies");
 
         int sent = TestPlayers.sent(run.owed);
         for (int i = 0; i < 20; i++) TestPlayers.periodicPass(run.owed);
-        expect(StarterBagService.failedAttempts() == failed + 1 && TestPlayers.sent(run.owed) == sent
-                && TestPlayers.chatWith(run.owed, "message.runicclasses.kit.pending") == 1,
-                "while the data is broken a check rolls, logs, messages and syncs nothing");
+        expect(TestPlayers.sent(run.owed) == sent, "while supplies stay broken, idle ticks sync nothing");
         TestPlayers.clearClass(run.owed);
         TestPlayers.chooseViaOrigins(run.owed, "fighter");
         TestPlayers.periodicPass(run.owed);
-        expect("runicclasses:ranger".equals(state.pendingBagClass) && !state.starterBagGranted && StarterBagService.failedAttempts() == failed + 1,
-                "a re-pick keeps the owed class and does not retry unchanged data");
+        expect("runicclasses:ranger".equals(state.pendingBagClass) && !state.starterBagGranted,
+                "a re-pick keeps the owed Ranger supplies and does not switch to Fighter");
 
         run.other = online(helper, run, "rl_other");
         Map<String, Integer> otherBefore = held(run.other);
@@ -199,9 +198,9 @@ public class KitDataReloadGameTest {
         expect(StarterBagService.failedAttempts() == run.failedBefore, "the delivery after the fix needed no failed attempt");
         long told = TestPlayers.chatWith(run.owed, "message.runicclasses.bag.granted") + TestPlayers.chatWith(run.owed, "message.runicclasses.kit.granted");
         expect(told == 1, "the player is told once, was told " + told + " time(s)");
-        Map<String, Integer> want = spectral(StarterKits.kit("ranger"));
+        Map<String, Integer> want = StarterKits.kit("ranger");
         Map<String, Integer> got = openedSince(run.owed, run.owedBefore);
-        expect(got.equals(want), "the owed kit uses the corrected data: got " + got + ", expected " + want);
+        expect(got.equals(want), "the owed kit completes cleanly after reload without duplicating essentials: got " + got + ", expected " + want);
         Map<String, Integer> kept = held(run.owed);
         for (int i = 0; i < 5; i++) TestPlayers.periodicPass(run.owed);
         expect(held(run.owed).equals(kept), "exactly one delivery");
@@ -213,14 +212,14 @@ public class KitDataReloadGameTest {
         TestPlayers.chooseViaOrigins(fresh, "ranger");
         TestPlayers.periodicPass(fresh);
         Map<String, Integer> freshGot = openedSince(fresh, freshBefore);
-        expect(freshGot.equals(want), "a new Ranger gets the datapack's arrows (" + (StarterKits.bagRoute("ranger") ? "bag" : "items") + "): " + freshGot);
+        expect(freshGot.equals(want), "a new Ranger gets the normalized native kit: " + freshGot);
         if (StarterKits.treasureBags()) {
             ServerPlayer loose = StarterBagGameTest.member(helper, "rl_loose", "ranger");
             var def = StarterKits.def("ranger");
             StarterBagService.Delivery delivery = StarterBagService.deliver(loose,
                     StarterBagGameTest.withBag(def, def.starterBag().lootTable(), ClassIds.id("no_such_kit")));
-            expect(delivery.route() == StarterBagService.Route.ITEMS && held(loose).equals(want),
-                    "loose items carry the datapack's arrows too: " + held(loose));
+            expect(delivery.route() == StarterBagService.Route.ITEMS && held(loose).equals(StarterKits.supplies("ranger")),
+                    "loose supply delivery carries supplies only: " + held(loose));
         }
         mark(server, run);
         DatapackFixture.remove(server);

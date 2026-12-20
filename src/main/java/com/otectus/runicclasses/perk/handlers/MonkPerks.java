@@ -12,22 +12,24 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 
-/** Monk (Dexterity / Endurance) — Breath. */
+/**
+ * Monk (Dexterity / Endurance) — Breath.
+ * Stillness delivers measured vanilla Regeneration I equivalent healing (1 HP / 50 ticks) via
+ * explicit server pulses while stationary and NEVER removes foreign Regeneration effects on movement (MED-05).
+ */
 public final class MonkPerks implements ClassModule {
 
     static final String OPEN_HAND = "cls_monk_open_hand";
     static final String CENTRED_BREATH = "cls_monk_centred_breath";
     static final String DEFLECT = "cls_monk_deflect";
     static final String STILLNESS = "cls_monk_stillness";
-    // Flowing Step and Flurry are attributes (PerkAttributes).
 
-    /** Stillness keeps its own Regeneration short and refreshed, so moving lets it lapse at once. */
-    private static final int STILLNESS_REGEN_TICKS = 40;
+    /** Vanilla Regeneration I heals 1 HP every 50 ticks. */
+    private static final long STILLNESS_PULSE_TICKS = 50L;
 
     @Override
     public void outgoing(Hit hit) {
         if (!hit.melee || !Perks.on(hit.member, OPEN_HAND)) return;
-        // One branch only: the bare-hand bonus, or the smaller Monk-weapon bonus; the weapon keeps its own damage.
         if (Combat.unarmed(hit.member)) hit.addFlat(Perks.v(OPEN_HAND, 0));
         else if (Combat.monkWeaponReady(hit.member)) hit.addFlat(Perks.v(OPEN_HAND, 1));
     }
@@ -47,17 +49,28 @@ public final class MonkPerks implements ClassModule {
 
     @Override
     public void tick(ServerPlayer member, long now) {
-        if (!Perks.on(member, STILLNESS)) return;
         CombatMemory memory = CombatMemory.of(member);
-        if (now - memory.lastMoveTick >= Perks.ticks(STILLNESS, 0)) {
-            member.addEffect(new MobEffectInstance(MobEffects.REGENERATION, STILLNESS_REGEN_TICKS, 0, true, false, true));
-            memory.stillnessActive = true;
-        } else if (memory.stillnessActive) {
+        if (!Perks.on(member, STILLNESS)) {
             memory.stillnessActive = false;
-            MobEffectInstance regen = member.getEffect(MobEffects.REGENERATION);
-            if (regen != null && regen.getAmplifier() == 0 && regen.isAmbient() && regen.getDuration() <= STILLNESS_REGEN_TICKS) {
-                member.removeEffect(MobEffects.REGENERATION);
+            return;
+        }
+        int delayTicks = Perks.ticks(STILLNESS, 0);
+        if (now - memory.lastMoveTick >= delayTicks) {
+            if (!memory.stillnessActive) {
+                memory.stillnessActive = true;
+                memory.stillnessNextPulseTick = now + STILLNESS_PULSE_TICKS;
             }
+            // Do not stack with an already-active stronger or foreign Regeneration effect.
+            MobEffectInstance existing = member.getEffect(MobEffects.REGENERATION);
+            if (existing == null && now >= memory.stillnessNextPulseTick) {
+                memory.stillnessNextPulseTick = now + STILLNESS_PULSE_TICKS;
+                if (member.isAlive() && member.getHealth() < member.getMaxHealth()) {
+                    member.heal(1.0f);
+                }
+            }
+        } else if (memory.stillnessActive) {
+            // Never strip any foreign or ambient Regeneration effect on movement (MED-05).
+            memory.stillnessActive = false;
         }
     }
 }

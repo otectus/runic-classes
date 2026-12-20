@@ -137,7 +137,8 @@ final class TestPlayers {
     /** Puts the player in {@code classPath} ({@code classless} included) and reconciles. */
     static void choose(ServerPlayer player, String classPath) {
         IOriginContainer container = container(player);
-        ResourceKey<Origin> key = ClassIds.originKey(new ResourceLocation(ClassIds.MOD_ID, classPath));
+        ResourceKey<Origin> key = com.otectus.runicclasses.integration.origins.OriginsKeyFactory.originKey(
+                new ResourceLocation(ClassIds.MOD_ID, classPath));
         container.setOrigin(ClassIds.CLASS_LAYER, key);
         ClassReconciler.reconcile(player);
     }

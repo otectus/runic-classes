@@ -14,10 +14,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 
-/**
- * Barbarian Powers. Mark: Fury Rising; Seal: Blood Roar; Crown: Unbroken. Magnitudes are Runic Skills
- * Power-override keys ({@code data/runicclasses/powers/<id>.json} {@code values}).
- */
+/** Barbarian Powers. Mark: Fury Rising; Seal: Blood Roar; Crown: Unbroken. */
 public final class BarbarianPowers implements ClassModule {
 
     static final String FURY_RISING = "cls_barbarian_fury_rising";
@@ -31,20 +28,20 @@ public final class BarbarianPowers implements ClassModule {
                 && Powers.trigger(p, FURY_RISING, hit.now, hit.attacker)) {
             CombatMemory.of(p).open("fury_rising", hit.now + Powers.ticks(FURY_RISING, "window_ticks", 80));
         }
-        if (hit.fraction() >= Powers.value(UNBROKEN, "hit_fraction", 0.30) && hit.healthAfter() > 0
+        if (hit.fraction() >= Powers.value(UNBROKEN, "hit_fraction", 0.30) && hit.healthAfter() > 0.0f
                 && Powers.trigger(p, UNBROKEN, hit.now, p)) {
             int duration = Powers.ticks(UNBROKEN, "duration_ticks", 120);
-            Deferred.later(() -> {
-                if (!p.isAlive()) return;
-                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, duration, 1));
-                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, 1));
+            Deferred.forPlayer(p, live -> {
+                live.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, duration, 1));
+                live.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, 1));
             });
         }
     }
 
     @Override
     public void outgoing(Hit hit) {
-        if (hit.melee && CombatMemory.of(hit.member).consume("fury_rising", hit.now)) {
+        if (hit.melee && Powers.ready(hit.member, FURY_RISING)
+                && CombatMemory.of(hit.member).consume("fury_rising", hit.now)) {
             hit.addPercent(Powers.value(FURY_RISING, "damage_bonus", 0.20));
         }
     }

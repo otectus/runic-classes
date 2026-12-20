@@ -11,14 +11,13 @@
       "count": 1,
       "required": true,
       "actions": [
-        "ATTACK"
+        "ATTACK",
+        "USE",
+        "TAKE"
       ],
       "candidates": [
         {
-          "item": "epic_knights__japanese_armory:wood_tonfa"
-        },
-        {
-          "empty": true
+          "item": "runicclasses:reed_tonfa"
         }
       ]
     },
@@ -32,16 +31,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "head",
-      "color": "#B97732",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:straw_hat"
-        },
-        {
-          "item": "magistuarmory:coif"
+          "item": "runicclasses:still_water_helmet"
         }
       ]
     },
@@ -51,19 +48,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "chest",
-      "color": "#B97732",
       "candidates": [
         {
-          "item": "epic_knights__japanese_armory:kimono_chestplate"
-        },
-        {
-          "item": "magistuarmoryaddon:tunic"
-        },
-        {
-          "item": "magistuarmory:gambeson_chestplate"
+          "item": "runicclasses:still_water_chestplate"
         }
       ]
     },
@@ -73,16 +65,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "legs",
-      "color": "#B97732",
       "candidates": [
         {
-          "item": "epic_knights__japanese_armory:kimono_leggings"
-        },
-        {
-          "item": "magistuarmory:pantyhose"
+          "item": "runicclasses:still_water_leggings"
         }
       ]
     },
@@ -92,19 +82,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "feet",
-      "color": "#B97732",
       "candidates": [
         {
-          "item": "epic_knights__japanese_armory:kimono_boots"
-        },
-        {
-          "item": "magistuarmoryaddon:tunic_boots"
-        },
-        {
-          "item": "magistuarmory:gambeson_boots"
+          "item": "runicclasses:still_water_boots"
         }
       ]
     }

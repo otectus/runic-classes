@@ -37,7 +37,7 @@ Class definitions live at `data/runicclasses/classes/<class>.json`. Registered P
   "id": "runicclasses:fighter",
   "origin": "runicclasses:fighter",
   "icon": {
-    "item": "minecraft:iron_sword"
+    "item": "runicclasses:emblem_fighter"
   },
   "color": "#8C94A3",
   "stats": {
@@ -105,7 +105,7 @@ Class definitions live at `data/runicclasses/classes/<class>.json`. Registered P
   "id": "runicclasses:classless",
   "origin": "runicclasses:classless",
   "icon": {
-    "item": "minecraft:compass"
+    "item": "runicclasses:emblem_classless"
   },
   "color": "#BFA46A",
   "starter_bag": {

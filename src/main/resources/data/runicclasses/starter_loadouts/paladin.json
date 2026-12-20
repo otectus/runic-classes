@@ -8,31 +8,19 @@
       "count": 1,
       "required": true,
       "actions": [
-        "ATTACK"
+        "ATTACK",
+        "USE",
+        "TAKE"
       ],
       "candidates": [
         {
-          "item": "magistuarmory:stone_heavywarhammer"
-        },
-        {
-          "item": "magistuarmory:wood_heavywarhammer"
+          "item": "runicclasses:vow_brand"
         }
       ]
     },
     {
-      "id": "shield",
-      "role": "shield",
-      "count": 1,
-      "required": true,
-      "actions": [
-        "USE",
-        "EQUIP"
-      ],
-      "candidates": [
-        {
-          "item": "magistuarmory:wood_kiteshield"
-        }
-      ]
+      "id": "offhand",
+      "role": "intentionally_empty"
     },
     {
       "id": "head",
@@ -40,13 +28,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "head",
-      "color": "#CDBB83",
       "candidates": [
         {
-          "item": "magistuarmory:coif"
+          "item": "runicclasses:sun_gate_helmet"
         }
       ]
     },
@@ -56,16 +45,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "chest",
-      "color": "#CDBB83",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:chained_gambeson"
-        },
-        {
-          "item": "magistuarmory:gambeson_chestplate"
+          "item": "runicclasses:sun_gate_chestplate"
         }
       ]
     },
@@ -75,13 +62,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "legs",
-      "color": "#CDBB83",
       "candidates": [
         {
-          "item": "magistuarmory:pantyhose"
+          "item": "runicclasses:sun_gate_leggings"
         }
       ]
     },
@@ -91,16 +79,14 @@
       "count": 1,
       "required": true,
       "actions": [
-        "EQUIP"
+        "EQUIP",
+        "USE",
+        "TAKE"
       ],
       "equipment_slot": "feet",
-      "color": "#CDBB83",
       "candidates": [
         {
-          "item": "magistuarmoryaddon:chained_gambeson_boots"
-        },
-        {
-          "item": "magistuarmory:gambeson_boots"
+          "item": "runicclasses:sun_gate_boots"
         }
       ]
     }

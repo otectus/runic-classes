@@ -97,6 +97,18 @@ public final class LoadoutValidator {
             return def.id() + ": Treasure Bags type " + bag.bagType() + " from " + info.bagTypeSource() + " opens "
                     + info.bagTypeTable() + ", not " + bag.lootTable();
         }
+        if (info.table() != null) {
+            int eqCount = SupplyPlan.countClassEquipmentEntries(info.table());
+            if (eqCount > 1) {
+                return def.id() + ": loot table " + bag.lootTable() + " from " + info.tableSource()
+                        + " contains " + eqCount + " runicclasses:class_equipment entries (max 1)";
+            }
+            List<String> directGear = SupplyPlan.findDirectStarterGearItems(info.table());
+            if (!directGear.isEmpty()) {
+                return def.id() + ": loot table " + bag.lootTable() + " from " + info.tableSource()
+                        + " directly injects native starter gear " + directGear;
+            }
+        }
         return null;
     }
 

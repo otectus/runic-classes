@@ -71,6 +71,10 @@ public final class ClassEquipmentLootEntry extends LootPoolSingletonContainer {
 
     @Override
     protected void createItemStack(Consumer<ItemStack> output, LootContext context) {
+        if (!com.otectus.runicclasses.config.RCServerConfig.get(
+                com.otectus.runicclasses.config.RCServerConfig.STARTER_BAG_ENABLED, true)) {
+            return;
+        }
         Entity entity = context.getParamOrNull(LootContextParams.THIS_ENTITY);
         if (!(entity instanceof ServerPlayer player)) {
             EquipmentNotices.noPlayer(classId, entity == null ? "without this_entity" : "for a non-player entity");
@@ -82,7 +86,12 @@ public final class ClassEquipmentLootEntry extends LootPoolSingletonContainer {
             EquipmentNotices.noPlayer(classId, "with no starter loadout loaded for it");
             return;
         }
-        ResolvedLoadout resolved = LoadoutResolver.resolve(def, player, LoadoutResolver.Settings.fromConfig(), snapshot.revision());
+        // One equipment route (§4): bags and supply rolls emit ONLY eligible optional extras (tools, focuses,
+        // potions, instruments, optional legacy shield). Essential 5-piece sets + Ranger arrows are delivered
+        // exclusively via the direct server-authoritative StarterGrantService path in both NATIVE and LEGACY modes.
+        LoadoutDefinition extras = com.otectus.runicclasses.equipment.StarterPolicy.extrasOnly(def);
+        if (extras.allSlots().isEmpty()) return;
+        ResolvedLoadout resolved = LoadoutResolver.resolve(extras, player, LoadoutResolver.Settings.fromConfig(), snapshot.revision());
         for (ItemStack stack : resolved.stacks()) output.accept(stack);
         EquipmentNotices.unresolved(player, resolved);
     }

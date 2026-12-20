@@ -2,7 +2,7 @@
   "id": "runicclasses:barbarian",
   "origin": "runicclasses:barbarian",
   "icon": {
-    "item": "minecraft:iron_axe"
+    "item": "runicclasses:emblem_barbarian"
   },
   "color": "#A33A2A",
   "stats": {

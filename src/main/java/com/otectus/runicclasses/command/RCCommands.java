@@ -1,6 +1,7 @@
 package com.otectus.runicclasses.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -14,22 +15,24 @@ import com.otectus.runicclasses.equipment.LoadoutManager;
 import com.otectus.runicclasses.equipment.LoadoutResolver;
 import com.otectus.runicclasses.equipment.LoadoutValidator;
 import com.otectus.runicclasses.equipment.ResolvedLoadout;
+import com.otectus.runicclasses.equipment.StarterGateAudit;
+import com.otectus.runicclasses.host.Hosts;
+import com.otectus.runicclasses.host.NativeSelectionHost;
+import com.otectus.runicclasses.host.ProgressionHost;
+import com.otectus.runicclasses.integration.irons.IronsSpellsBridge;
 import com.otectus.runicclasses.integration.treasurebags.TreasureBagsBridge;
 import com.otectus.runicclasses.kit.CombatMemory;
+import com.otectus.runicclasses.kit.EffectDurations;
 import com.otectus.runicclasses.kit.KitDispatcher;
 import com.otectus.runicclasses.network.RCNetwork;
-import com.otectus.runicclasses.registry.RCPerks;
-import com.otectus.runicclasses.registry.RCPowers;
 import com.otectus.runicclasses.service.ClassHelper;
-import com.otectus.runicclasses.service.ClassReconciler;
+import com.otectus.runicclasses.service.GrantJournal;
+import com.otectus.runicclasses.service.GrantMigration;
 import com.otectus.runicclasses.service.RepickService;
 import com.otectus.runicclasses.service.StarterBagService;
+import com.otectus.runicclasses.service.StarterGrantService;
 import com.otectus.runicclasses.state.ClassState;
 import com.otectus.runicclasses.state.RCCapabilities;
-import io.github.edwinmindcraft.origins.api.OriginsAPI;
-import io.github.edwinmindcraft.origins.api.capabilities.IOriginContainer;
-import io.github.edwinmindcraft.origins.api.origin.OriginLayer;
-import io.github.edwinmindcraft.origins.common.OriginsCommon;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -39,15 +42,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code /runicclasses}: {@code info} for anyone about themselves; everything that changes state, or
- * looks at someone else, is permission level 2. The Class Orb is the player path for re-picking;
- * {@code choose} forces the same flow without an item, for testing and support.
+ * {@code /runicclasses} command tree. Host-independent: zero direct Origins or Runic Skills imports.
+ * Self-only commands: {@code info}, {@code select} (unchosen native mode), {@code progress},
+ * {@code equipment preview} (self). Operator commands: level 2; recovery commands: level 3.
  */
 public final class RCCommands {
 
@@ -66,6 +68,10 @@ public final class RCCommands {
                         .executes(ctx -> info(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player()).requires(s -> s.hasPermission(2))
                                 .executes(ctx -> info(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("select")
+                        .executes(ctx -> selectSelf(ctx, ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("progress")
+                        .executes(ctx -> progress(ctx, ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("choose").requires(s -> s.hasPermission(2))
                         .executes(ctx -> choose(ctx, ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
@@ -101,9 +107,63 @@ public final class RCCommands {
                                         .then(Commands.argument("player", EntityArgument.player())
                                                 .executes(ctx -> explain(ctx, StringArgumentType.getString(ctx, "class"),
                                                         EntityArgument.getPlayer(ctx, "player"))))))
-                        .then(Commands.literal("validate").requires(s -> s.hasPermission(2)).executes(RCCommands::equipmentValidate)))
+                        .then(Commands.literal("validate").requires(s -> s.hasPermission(2)).executes(RCCommands::equipmentValidate))
+                        .then(Commands.literal("claim")
+                                .executes(ctx -> equipmentClaim(ctx, ctx.getSource().getPlayerOrException())))
+                        .then(Commands.literal("verify").requires(s -> s.hasPermission(2))
+                                .executes(ctx -> equipmentVerify(ctx, null))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> equipmentVerify(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("convert").requires(s -> s.hasPermission(3))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("class", StringArgumentType.word()).suggests(CLASSES)
+                                                .executes(ctx -> equipmentConvert(ctx, EntityArgument.getPlayer(ctx, "player"),
+                                                        StringArgumentType.getString(ctx, "class"))))))
+                        .then(Commands.literal("recover").requires(s -> s.hasPermission(3))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("sequence", IntegerArgumentType.integer(0))
+                                                .then(Commands.argument("token", StringArgumentType.word())
+                                                        .then(Commands.argument("slots", StringArgumentType.word())
+                                                                .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                                                        .executes(ctx -> equipmentRecover(
+                                                                                ctx,
+                                                                                EntityArgument.getPlayer(ctx, "player"),
+                                                                                IntegerArgumentType.getInteger(ctx, "sequence"),
+                                                                                StringArgumentType.getString(ctx, "token"),
+                                                                                StringArgumentType.getString(ctx, "slots"),
+                                                                                StringArgumentType.getString(ctx, "reason"))))))))))
                 .then(Commands.literal("validate").requires(s -> s.hasPermission(2)).executes(RCCommands::validate))
                 .then(Commands.literal("diagnostics").requires(s -> s.hasPermission(2)).executes(RCCommands::diagnostics)));
+    }
+
+    private static int selectSelf(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        if (Hosts.selection().isOrigins() || !(Hosts.selection() instanceof NativeSelectionHost nativeHost)) {
+            ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.select.origins_active"));
+            return 0;
+        }
+        if (!nativeHost.openIfUnchosen(player)) {
+            ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.select.already_chosen"));
+            return 0;
+        }
+        return 1;
+    }
+
+    private static int progress(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        ClassState state = RCCapabilities.get(player);
+        if (state == null) {
+            ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.no_origins"));
+            return 0;
+        }
+        ProgressionHost.ProgressView view = Hosts.progression().describe(player, state);
+        if (!Hosts.progression().isRunicSkills()) {
+            RCNetwork.sendNativeProgress(player, true, view);
+            return 1;
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("Progression [" + view.hostId() + "]: primary Lv "
+                + view.effectiveRank() + "/" + view.maxRank()
+                + (view.nextEligiblePerk().isEmpty() ? "" : ", next perk: " + view.nextEligiblePerk())
+                + ", powers: " + view.powerStates()), false);
+        return 1;
     }
 
     private static int info(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
@@ -138,6 +198,12 @@ public final class RCCommands {
         }
         source.sendSuccess(() -> Component.translatable("commands.runicclasses.info.bag", bag,
                 state.firstClass.isEmpty() ? "-" : state.firstClass), false);
+        GrantJournal.Entry journalEntry = player.getServer() == null ? null : GrantJournal.get(player.getServer()).find(player.getUUID());
+        int seq = journalEntry != null ? journalEntry.sequence : state.grantSequence;
+        String tokenHint = source.hasPermission(3) ? ", recoveryToken=" + GrantJournal.recoveryToken(player.getUUID(), seq) : "";
+        source.sendSuccess(() -> Component.literal("Starter grant: gear=" + state.gearStatus
+                + " (mask=0x" + Integer.toHexString(state.deliveredMask) + ", pending=" + state.remaining.size()
+                + "), supplies=" + state.suppliesStatus + ", seq=" + seq + tokenHint), false);
         return 1;
     }
 
@@ -152,26 +218,17 @@ public final class RCCommands {
     }
 
     private static int set(CommandContext<CommandSourceStack> ctx, ServerPlayer player, String classPath) {
-        ResourceLocation id = classPath.contains(":") ? ResourceLocation.tryParse(classPath) : ClassIds.id(classPath);
-        ClassDefinition def = id == null ? null : ClassDataManager.server().byId(id);
-        OriginLayer layer = OriginsAPI.getLayersRegistry().get(ClassIds.CLASS_LAYER.location());
-        if (def == null || layer == null || !layer.contains(def.origin())) {
+        ResourceLocation id = classId(classPath);
+        if (id == null || !Hosts.selection().isValidChoice(player, id)) {
             ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.set.unknown", classPath));
             return 0;
         }
-        IOriginContainer container = IOriginContainer.get(player).resolve().orElse(null);
-        if (container == null) {
+        if (!Hosts.selection().setClass(player, id, true)) {
             ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.no_origins"));
             return 0;
         }
-        boolean hadAll = container.hadAllOrigins();
-        container.setOrigin(ClassIds.CLASS_LAYER, ClassIds.originKey(def.origin()));
-        container.onChosen(ClassIds.originKey(def.origin()), hadAll);
-        OriginsCommon.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), container.getSynchronizationPacket());
-        container.synchronize();
-        ClassReconciler.reconcile(player);
         ctx.getSource().sendSuccess(() -> Component.translatable("commands.runicclasses.set.success",
-                player.getDisplayName(), def.id().toString()), true);
+                player.getDisplayName(), id.toString()), true);
         return 1;
     }
 
@@ -193,7 +250,6 @@ public final class RCCommands {
         }
         ClassDefinition def;
         if (classPath == null && !state.pendingBagClass.isEmpty()) {
-            // The kit the player is owed: the class they first qualified with.
             ResourceLocation owed = ResourceLocation.tryParse(state.pendingBagClass);
             def = owed == null ? null : ClassDataManager.server().byId(owed);
             if (def == null) {
@@ -207,7 +263,7 @@ public final class RCCommands {
                 return 0;
             }
         } else {
-            ResourceLocation id = classPath.contains(":") ? ResourceLocation.tryParse(classPath) : ClassIds.id(classPath);
+            ResourceLocation id = classId(classPath);
             def = id == null ? null : ClassDataManager.server().byId(id);
             if (def == null) {
                 ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.set.unknown", classPath));
@@ -219,7 +275,6 @@ public final class RCCommands {
             return 0;
         }
         if (!player.isAlive()) {
-            // A dead player's inventory is not carried over to the respawned player.
             ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.bag.dead", player.getDisplayName()));
             return 0;
         }
@@ -228,7 +283,6 @@ public final class RCCommands {
             ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.bag.nothing", def.id().toString(), delivery.problem()));
             return 0;
         }
-        // force hands out another kit; the record of the first grant (or of a legacy bag) stays as it is.
         boolean extra = state.starterBagGranted;
         if (!extra) {
             StarterBagService.record(state, def);
@@ -272,14 +326,25 @@ public final class RCCommands {
 
     private static int diagnostics(CommandContext<CommandSourceStack> ctx) {
         ctx.getSource().sendSuccess(() -> Component.translatable("commands.runicclasses.diagnostics",
-                ClassDataManager.server().byId().size(), RCPerks.all().size(), RCPowers.all().size(),
-                KitDispatcher.onlineMemberCount(), ClassHelper.memoCount() + CombatMemory.size()), false);
+                ClassDataManager.server().byId().size(),
+                Hosts.progression().registeredPerkCount(),
+                Hosts.progression().registeredPowerCount(),
+                KitDispatcher.onlineMemberCount(),
+                ClassHelper.memoCount() + CombatMemory.size()), false);
+        ctx.getSource().sendSuccess(() -> Component.literal("Hosts: selection=" + Hosts.selection().id()
+                + ", progression=" + Hosts.progression().id()
+                + ", gate=" + (Hosts.equipmentGate().isHealthy() ? (Hosts.equipmentGate().isEnforcing() ? "runicskills" : "native") : "DEGRADED(fail-closed)")
+                + ", irons=" + IronsSpellsBridge.status()
+                + ", durations=" + EffectDurations.status()), false);
+        for (String diag : Hosts.diagnostics()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("Host diagnostic: " + diag).withStyle(ChatFormatting.YELLOW), false);
+        }
         LoadoutValidator.Report report = LoadoutValidator.validate(ctx.getSource().getServer());
         ctx.getSource().sendSuccess(() -> Component.translatable("commands.runicclasses.diagnostics.equipment",
                 report.loadouts(), report.revision(), report.malformed().stream().filter(l -> l.startsWith("ERROR")).count(),
                 report.unavailable().size(), report.route().size()), false);
         long owed = ctx.getSource().getServer().getPlayerList().getPlayers().stream()
-                .map(RCCapabilities::get).filter(s -> s != null && !s.starterBagGranted && !s.pendingBagClass.isEmpty()).count();
+                .map(RCCapabilities::get).filter(s -> s != null && !s.starterBagGranted && (!s.pendingBagClass.isEmpty() || !s.owedClass.isEmpty())).count();
         ctx.getSource().sendSuccess(() -> Component.translatable("commands.runicclasses.diagnostics.kits",
                 StarterBagService.delivered(), StarterBagService.failedAttempts(), owed), false);
         return 1;
@@ -291,10 +356,6 @@ public final class RCCommands {
         return classPath.contains(":") ? ResourceLocation.tryParse(classPath) : ClassIds.id(classPath);
     }
 
-    /**
-     * A preview: resolves the named kit for a player without giving anything, using any grant or
-     * rolling any random pool. Anyone may preview for themselves; another player needs level 2.
-     */
     private static int preview(CommandContext<CommandSourceStack> ctx, String classPath, ServerPlayer player) {
         CommandSourceStack source = ctx.getSource();
         if (source.getEntity() != player && !source.hasPermission(2)) {
@@ -338,7 +399,6 @@ public final class RCCommands {
         return 1;
     }
 
-    /** Lists a table's fixed supplies (one item, one roll, constant count); false when any pool is random. */
     private static boolean fixedSupplies(com.google.gson.JsonObject table, List<String> out) {
         if (!table.has("pools") || !table.get("pools").isJsonArray()) return false;
         for (var poolElement : table.getAsJsonArray("pools")) {
@@ -368,7 +428,6 @@ public final class RCCommands {
         return true;
     }
 
-    /** Operators: every candidate, why it was taken or skipped, and where the data came from. */
     private static int explain(CommandContext<CommandSourceStack> ctx, String classPath, ServerPlayer player) {
         CommandSourceStack source = ctx.getSource();
         ResourceLocation id = classId(classPath);
@@ -435,5 +494,81 @@ public final class RCCommands {
         if (!report.absent().isEmpty()) source.sendSuccess(() -> Component.translatable("commands.runicclasses.equipment.validate.line",
                 report.absent().size() + " candidate(s) belong to optional mods that are not installed (normal)."), false);
         return report.clean() ? 1 : 0;
+    }
+
+    private static int equipmentClaim(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
+        ClassState state = RCCapabilities.get(player);
+        if (state == null) {
+            ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.no_origins"));
+            return 0;
+        }
+        if (!state.hasPendingRemaining()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable("commands.runicclasses.equipment.claim.none"), false);
+            return 0;
+        }
+        StarterGrantService.ClaimResult result = StarterGrantService.claimPending(player, state);
+        if (result.claimed() > 0) RCNetwork.syncState(player);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.runicclasses.equipment.claim.result",
+                result.claimed(), result.stillPending()), false);
+        return result.claimed() > 0 ? 1 : 0;
+    }
+
+    private static int equipmentVerify(CommandContext<CommandSourceStack> ctx, @javax.annotation.Nullable ServerPlayer target) {
+        CommandSourceStack source = ctx.getSource();
+        StarterGateAudit.Report report = StarterGateAudit.run(source.getServer(), target);
+        String subject = target == null ? "Level-1 baseline" : target.getGameProfile().getName();
+        source.sendSuccess(() -> Component.translatable("commands.runicclasses.equipment.verify.header",
+                subject, report.itemsChecked()), false);
+        if (report.clean()) {
+            source.sendSuccess(() -> Component.translatable("commands.runicclasses.equipment.verify.ok",
+                    report.itemsChecked()).withStyle(ChatFormatting.GREEN), false);
+            return 1;
+        }
+        int totalFailures = report.gateFailures().size() + report.economyFailures().size();
+        source.sendSuccess(() -> Component.translatable("commands.runicclasses.equipment.verify.fail",
+                totalFailures).withStyle(ChatFormatting.RED), false);
+        for (String line : report.gateFailures()) {
+            source.sendSuccess(() -> Component.literal("  GATE: " + line).withStyle(ChatFormatting.RED), false);
+        }
+        for (String line : report.economyFailures()) {
+            source.sendSuccess(() -> Component.literal("  ECONOMY: " + line).withStyle(ChatFormatting.YELLOW), false);
+        }
+        return 0;
+    }
+
+    private static int equipmentConvert(CommandContext<CommandSourceStack> ctx, ServerPlayer target, String classPath) {
+        ClassState state = RCCapabilities.get(target);
+        if (state == null) {
+            ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.no_origins"));
+            return 0;
+        }
+        String slug = classPath.contains(":") ? classPath.substring(classPath.indexOf(':') + 1) : classPath;
+        GrantMigration.ConversionResult res = GrantMigration.convertLegacyBag(target, state, slug);
+        if (!res.ok()) {
+            ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.equipment.convert.denied", res.detail()));
+            return 0;
+        }
+        RCNetwork.syncState(target);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.runicclasses.equipment.convert.ok",
+                slug, target.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int equipmentRecover(CommandContext<CommandSourceStack> ctx, ServerPlayer target, int sequence,
+                                        String token, String slotsCsv, String reason) {
+        ClassState state = RCCapabilities.get(target);
+        if (state == null) {
+            ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.no_origins"));
+            return 0;
+        }
+        StarterGrantService.RecoveryResult res = StarterGrantService.recover(target, state, sequence, token, slotsCsv, reason);
+        if (!res.ok()) {
+            ctx.getSource().sendFailure(Component.translatable("commands.runicclasses.equipment.recover.mismatch", res.detail()));
+            return 0;
+        }
+        RCNetwork.syncState(target);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.runicclasses.equipment.recover.ok",
+                res.slotsIssued(), target.getDisplayName(), state.owedClass.isEmpty() ? state.starterBagClass : state.owedClass, reason), true);
+        return 1;
     }
 }

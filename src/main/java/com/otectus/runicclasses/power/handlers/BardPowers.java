@@ -23,7 +23,6 @@ public final class BardPowers implements ClassModule {
     public void outgoing(Hit hit) {
         if (!(hit.melee || hit.projectile || hit.magic)) return;
         ServerPlayer p = hit.member;
-        // The dispatcher stamps this hit as combat after the modules run, so this measures the lull before it.
         triggerOpeningVerseAfterLull(p, hit.now);
         if (Powers.trigger(p, DISSONANCE, hit.now, hit.target)) {
             int duration = Powers.ticks(DISSONANCE, "duration_ticks", 80);
@@ -34,7 +33,6 @@ public final class BardPowers implements ClassModule {
         }
     }
 
-    /** Alternate opener from a newly started performance; it shares the hit trigger's lull and cooldown. */
     public static void performanceStarted(ServerPlayer player, long now) {
         triggerOpeningVerseAfterLull(player, now);
     }
@@ -55,10 +53,9 @@ public final class BardPowers implements ClassModule {
         if (!hit.crossesBelow(Powers.value(ANTHEM, "health_threshold", 0.30))) return;
         if (!Powers.trigger(member, ANTHEM, hit.now, ally)) return;
         int duration = Powers.ticks(ANTHEM, "duration_ticks", 120);
-        Deferred.later(() -> {
-            if (!ally.isAlive()) return;
-            ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, 1));
-            ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, 1));
+        Deferred.forAlly(member, ally, (owner, liveAlly) -> {
+            liveAlly.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, 1));
+            liveAlly.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, 1));
         });
     }
 }

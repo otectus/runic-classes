@@ -18,8 +18,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import javax.annotation.Nullable;
 
 /**
- * The typed half of the Iron's Spells bridge (compiled against 1.20.1-3.16.3, the file Runic Skills
- * uses). Only ever loaded by name from {@link IronsSpellsBridge#init()} after the mod is confirmed.
+ * Typed half of the Iron's Spells bridge. Loaded reflectively only when {@code irons_spellbooks} is installed.
  */
 public final class IronsSpellsEvents implements IronsSpellsBridge.Impl {
 
@@ -49,7 +48,8 @@ public final class IronsSpellsEvents implements IronsSpellsBridge.Impl {
 
     private void onHeal(SpellHealEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer caster) || event.getTargetEntity() == null) return;
-        KitDispatcher.spellHealed(caster, event.getTargetEntity());
+        if (event.getHealAmount() <= 0.0f) return;
+        KitDispatcher.spellHealed(caster, event.getTargetEntity(), event.getHealAmount());
     }
 
     @Override
@@ -64,12 +64,22 @@ public final class IronsSpellsEvents implements IronsSpellsBridge.Impl {
     }
 
     @Override
+    public boolean hasRefundableCooldown(ServerPlayer player, String spellId, double fraction) {
+        MagicData data = MagicData.getPlayerMagicData(player);
+        if (data == null || spellId == null || fraction <= 0) return false;
+        CooldownInstance instance = data.getPlayerCooldowns().getSpellCooldowns().get(spellId);
+        if (instance == null || instance.getCooldownRemaining() <= 0) return false;
+        int refund = (int) Math.floor(instance.getSpellCooldown() * Math.min(1.0, fraction));
+        return refund > 0;
+    }
+
+    @Override
     public boolean refundCooldown(ServerPlayer player, String spellId, double fraction) {
         MagicData data = MagicData.getPlayerMagicData(player);
         if (data == null || spellId == null || fraction <= 0) return false;
         PlayerCooldowns cooldowns = data.getPlayerCooldowns();
         CooldownInstance instance = cooldowns.getSpellCooldowns().get(spellId);
-        if (instance == null) return false;
+        if (instance == null || instance.getCooldownRemaining() <= 0) return false;
         int refund = (int) Math.floor(instance.getSpellCooldown() * Math.min(1.0, fraction));
         if (refund <= 0) return false;
         cooldowns.decrementCooldown(instance, refund);

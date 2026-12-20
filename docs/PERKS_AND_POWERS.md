@@ -1,6 +1,6 @@
 # Perks, Powers & Class Mechanics
 
-Runic Classes plugs directly into **Runic Skills'** registries, skill caps, progression formulas, and event loops. This guide covers how class Perks, Powers, combat rules, auras, item tags, and Bard performances work in gameplay.
+Runic Classes plugs directly into **Runic Skills'** registries, skill caps, progression formulas, and event loops when Runic Skills is installed—and automatically falls back to its built-in **native Forge single-track progression** (`1..40`, unlocked with vanilla XP via `/runicclasses progress`) when Runic Skills is absent. This guide covers how class Perks, Powers, combat rules, auras, item tags, and Bard performances work in gameplay.
 
 ---
 
@@ -55,10 +55,10 @@ Each class adds **3 exclusive Powers** (one Mark, one Seal, one Crown) under its
 - **Incoming Reductions (`Hit`):** Incoming reductions (e.g., Ranger's *Warden of the Wild*) sum together and cap at **`90%`** reduction (`amount * (1 - min(0.9, reduction))`).
 - **Secondary Procs (`Combat.secondaryHurt`):** Direct bonus damage effects—Rogue's *Deathmark*, Ranger's *Second Arrow*, Druid's *Thorns* / *Thorned Mantle*, Sorcerer's *Arcane Upwelling* lightning, Warlock's *The Debt Comes Due*, and Artificer's *Arc Capacitor*—dispatch through Runic Skills' `DamageContext.Origin.OTHER_RUNIC_SECONDARY`, preventing infinite proc loops.
 
-### Co-op-Safe Ally & Enemy Rules
+### Co-op-Safe Ally & Enemy Rules (`AllyPolicy`)
 
-Class area buffs, heals, and attacks follow strict server-side targeting (`Combat.isAlly` / `Combat.isEnemy`):
-- **Allies:** You, other living non-spectator players (unless both players belong to different scoreboard teams that are not allied), and your own tamed animals (`TamableAnimal`).
+Class area buffs, heals, and attacks follow strict server-side targeting (`AllyPolicy` / `Combat.isEnemy`):
+- **Allies (`AllyPolicy`):** Configurable via `combat.allyPolicy` (`TEAM_ONLY`, `TEAM_OR_PARTY` [default], `ALL_PLAYERS`). Under `TEAM_OR_PARTY`, allies include you, scoreboard teammates, same-party players (FTB Teams / allied teams), and your own tamed animals (`TamableAnimal`)—never unrelated strangers when teams/parties are active.
 - **Enemies:** Living hostile mobs (`Enemy`), plus any mob currently targeting you or an ally. Passive mobs, armor stands, and non-hostile players are never hit by class AoE damage or debuffs.
 
 ### Shared 60-Second Lethal-Hit Lockout
@@ -88,10 +88,10 @@ Runic Classes registers three beneficial status effects (`RCEffects`) used by pa
 
 | Class | Mechanic | Rule & Tag |
 | :--- | :--- | :--- |
-| **Monk** | **Monk Weapons** | `#runicclasses:monk_weapons` (defaults to `epic_knights__japanese_armory:wood_tonfa`) works for **Deflect**, **Flurry**, **Opening Palm**, and **Quivering Strike** when held with an **empty off hand** and permitted by Runic Skills (`ATTACK`). **Open Hand** adds `+3` unarmed or `+1` with a Monk weapon—never both. Swords, katanas, and shields never qualify. |
+| **Monk** | **Monk Weapons** | `#runicclasses:monk_weapons` (includes `runicclasses:reed_tonfa` and optional `epic_knights__japanese_armory:wood_tonfa`) works for **Deflect**, **Flurry**, **Opening Palm**, and **Quivering Strike** when held with an **empty off hand** and permitted by Runic Skills (`ATTACK`). **Open Hand** adds `+3` unarmed or `+1` with a Monk weapon—never both. Swords, katanas, and shields never qualify. |
 | **Monk** | **Light Armor** | **Flowing Step** checks chest defense `< 6` (lighter than iron). **Perfect Form** checks all 4 armor slots (`head < 2`, `feet < 2`, `legs < 5`, `chest < 6`). |
-| **Fighter** | **Weapon Drill** | Accepts `#minecraft:swords`, `#minecraft:axes`, `#forge:tools/spears`, `#spartanweaponry:spears`, and `#runicclasses:drill_weapons` (Epic Knights short swords, Addon steel arming sword, Japanese Armory katanas). |
-| **Artificer** | **Spring Trap & Crafting** | **Spring Trap** accepts any `DiggerItem` (pickaxe, axe, shovel, hoe) or `#runicclasses:artificer_tools` (`wood_heavywarhammer`, `stone_heavywarhammer`, `blacksmith_hammer`), never swords. **Keen Edge** and **Master Infuser** apply to non-armor damageable crafted gear (`ItemBonusTags.BONUS_DURABILITY` keeps the largest stamp rather than stacking additively). |
+| **Fighter** | **Weapon Drill** | Accepts `#minecraft:swords`, `#minecraft:axes`, `#forge:tools/spears`, `#spartanweaponry:spears`, and `#runicclasses:drill_weapons` (including `runicclasses:line_sword` plus optional Epic Knights short swords, steel arming swords, and katanas). |
+| **Artificer** | **Spring Trap & Crafting** | **Spring Trap** accepts any `DiggerItem` (pickaxe, axe, shovel, hoe) or `#runicclasses:artificer_tools` (`runicclasses:rivet_mallet` plus optional `wood_heavywarhammer`, `stone_heavywarhammer`, `blacksmith_hammer`), never swords. **Keen Edge** and **Master Infuser** apply to non-armor damageable crafted gear (via Runic Skills' `ItemBonusTags.BONUS_DURABILITY` when installed, or native bonus durability tags when standalone). |
 | **Druid** | **Nature & Crops** | **Bark Skin**, **Rooted**, and **Vine Lash** check `#runicclasses:natural_ground` (`#minecraft:dirt`, `#minecraft:leaves`, `#minecraft:logs`, `#minecraft:planks`). **Herb Craft** checks `#runicclasses:herb_foods`. **Lord of the Grove** ticks `#runicclasses:grove_crops`. |
 
 ---

@@ -412,7 +412,7 @@ public class BardInstrumentGameTest {
             expect(instrument.getTag() != null && "minecraft:ponder_goat_horn".equals(instrument.getTag().getString("instrument")),
                     "vanilla fallback horn must carry minecraft:ponder_goat_horn");
         }
-        expect(EquipmentEligibility.allows(bard, instrument, LockAction.USE),
+        expect(EquipmentEligibility.allows(bard, instrument, com.otectus.runicclasses.host.GateAction.USE),
                 "fresh Bard must be allowed to USE " + expectedId);
         helper.succeed();
     }
