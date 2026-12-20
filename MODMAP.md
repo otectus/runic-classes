@@ -8,6 +8,7 @@ Machine-generated map of this mod. Read this first when picking the project up.
 
 | | |
 |---|---|
+| Loader | forge-1.20.1 |
 | Minecraft | 1.20.1 |
 | Forge | 47.4.23 |
 | Java | 17 |
@@ -15,7 +16,7 @@ Machine-generated map of this mod. Read this first when picking the project up.
 | ForgeGradle | 6.0.24 |
 | Mappings | parchment 2023.09.03-1.20.1 |
 | Parchment plugin | yes |
-| Mixins | no |
+| Mixins | yes |
 | Datagen wired into resources | no |
 
 ## Source layout
@@ -29,7 +30,7 @@ com.otectus.runicclasses.data                        7 files
 com.otectus.runicclasses.equipment                   11 files
 com.otectus.runicclasses.event                       1 file
 com.otectus.runicclasses.integration.ars             1 file
-com.otectus.runicclasses.integration.instruments     4 files
+com.otectus.runicclasses.integration.instruments     6 files
 com.otectus.runicclasses.integration.instruments.mixin 1 file
 com.otectus.runicclasses.integration.irons           3 files
 com.otectus.runicclasses.integration.runicskills     1 file
@@ -95,6 +96,8 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 
 
+
+
 ## Current focus
 
 0.1.3 adds full Bard instrument integration for Effective Instruments 1.6.0, Genshin Instruments 5.0,
@@ -111,9 +114,10 @@ gating), alongside the 0.1.2 optional caster starter equipment. See [Bard perfor
   in `tools/equipment_catalog.py` and resolved from the registry and tags; no Epic Knights class is
   imported (two-handedness is read reflectively in `equipment/Handedness`).
 - Runic Skills stays authoritative: the resolver asks `canUseItemSilent` per slot action, grants no
-  levels and registers no exemption. Fresh-character usability came from Runic Skills 2.4.1's material
-  evidence for the Epic Knights family, not from Runic Classes; the catalog's `gate` values are pinned
-  to the live game by `theCatalogGatesMatchRunicSkills`.
+  levels and registers no exemption in code. Instead, `data/runicclasses/runicskills/gates/starter_stone_weapons.json`
+  ships datapack allow rules for the six starter stone weapons (matching vanilla stone weapons, still
+  overridable via `runicskills.lockItems.json5`); the catalog's `gate` values are pinned to the live game
+  by `theCatalogGatesMatchRunicSkills`.
 - The longbow and plank-repaired wood shields count as wood tier (ungated) in Runic Skills 2.4.1, chosen
   so a fresh Ranger, Fighter and Paladin have their bow and shield.
 - One `runicclasses:class_equipment` loot entry inside the bag table serves both routes (direct grant and

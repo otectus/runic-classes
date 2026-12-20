@@ -46,19 +46,22 @@ TIER_ORDER = {'wood': 0, 'cloth': 0, 'stone': 1, 'copper': 2, 'iron': 2, 'none':
 # the generator can state which candidate a fresh character actually receives. The GameTests check
 # these against the live game; a wrong entry fails there.
 ITEMS = {
-    # Epic Knights weapons. Wood tier copies Tiers.WOOD and is ungated. Stone copies Tiers.STONE: the
-    # short sword keeps the keyword gate (Strength 2 + Dexterity 2); the others are decided by Runic
-    # Skills' calibrated automatic gates (Strength 4). Verified live by theCatalogGatesMatchRunicSkills.
-    E + 'stone_lochaberaxe': dict(kind='melee', tier='stone', two_handed=1, gate={'strength': 4}),
+    # Epic Knights weapons. Wood tier copies Tiers.WOOD and is ungated. Stone copies Tiers.STONE,
+    # which Runic Skills normally auto-gates (Strength 2 + Dexterity 2 on shortswords, Strength 4 on
+    # the rest); Runic Classes ships data/runicclasses/runicskills/gates/starter_stone_weapons.json so
+    # fresh characters both receive and can wield their stone starter weapon (matching vanilla stone
+    # weapons) while keeping the wood variant as fallback if an operator overrides locks via config.
+    E + 'stone_lochaberaxe': dict(kind='melee', tier='stone', two_handed=1),
     E + 'wood_lochaberaxe': dict(kind='melee', tier='wood', two_handed=1),
-    E + 'stone_shortsword': dict(kind='melee', tier='stone', gate={'strength': 2, 'dexterity': 2}),
+    E + 'stone_shortsword': dict(kind='melee', tier='stone'),
     E + 'wood_shortsword': dict(kind='melee', tier='wood'),
-    E + 'stone_stylet': dict(kind='melee', tier='stone', gate={'strength': 4}),
+    E + 'stone_stylet': dict(kind='melee', tier='stone'),
     E + 'wood_stylet': dict(kind='melee', tier='wood'),
-    E + 'stone_heavymace': dict(kind='melee', tier='stone', gate={'strength': 4}),
+    E + 'stone_heavymace': dict(kind='melee', tier='stone'),
     E + 'wood_heavymace': dict(kind='melee', tier='wood'),
+    E + 'stone_guisarme': dict(kind='melee', tier='stone', two_handed=1),
     E + 'wood_guisarme': dict(kind='melee', tier='wood', two_handed=1),
-    E + 'stone_heavywarhammer': dict(kind='melee', tier='stone', gate={'strength': 4}),
+    E + 'stone_heavywarhammer': dict(kind='melee', tier='stone'),
     E + 'wood_heavywarhammer': dict(kind='melee', tier='wood'),
     E + 'longbow': dict(kind='ranged', tier='wood'),
     E + 'wood_heatershield': dict(kind='shield', tier='wood'),
@@ -204,6 +207,16 @@ def outfit(set_name, color):
     return out
 
 
+# Starter stone weapons exempted via data/runicclasses/runicskills/gates/starter_stone_weapons.json.
+STARTER_STONE_WEAPONS = [
+    E + 'stone_lochaberaxe',
+    E + 'stone_shortsword',
+    E + 'stone_stylet',
+    E + 'stone_heavymace',
+    E + 'stone_guisarme',
+    E + 'stone_heavywarhammer',
+]
+
 # class -> (primary/offhand slots, outfit set, dye colour, functional slots, bundles, constraints, ordinary supplies)
 LOADOUTS = {
     'barbarian': dict(slots=[melee(E + 'stone_lochaberaxe', E + 'wood_lochaberaxe'), empty('offhand')],
@@ -220,7 +233,7 @@ LOADOUTS = {
                        slot('primary', 'ranged', [c(E + 'longbow')]),
                        slot('ammunition', 'utility', [c(M + 'arrow')], count=16)]}],
                    supplies=[]),
-    'bard': dict(slots=[melee(E + 'wood_shortsword'), empty('offhand')], set='performer', color='#E6D7BA',
+    'bard': dict(slots=[melee(E + 'stone_shortsword', E + 'wood_shortsword'), empty('offhand')], set='performer', color='#E6D7BA',
                  functional=[slot('instrument', 'utility', [c(IM + 'lute'), c(G + 'windsong_lyre'),
                                                             c(M + 'goat_horn', HORN_NBT)])],
                  supplies=[(M + 'cookie', 8)]),
@@ -231,13 +244,13 @@ LOADOUTS = {
                        N + 'glyph_projectile', N + 'glyph_light'), irons_scroll(I + 'heal')], required=False),
                        slot('potion', 'utility', [c(M + 'potion', HEALING_NBT)], required=False)],
                    supplies=[(M + 'candle', 2)]),
-    'druid': dict(slots=[melee(J + 'iron_kama', E + 'wood_guisarme'), empty('offhand')],
+    'druid': dict(slots=[melee(J + 'iron_kama', E + 'stone_guisarme', E + 'wood_guisarme'), empty('offhand')],
                   set='wild_traveler', color='#657A42',
                   functional=[slot('spell_focus', 'spell_focus', [ars_focus('Bountiful Touch',
                       N + 'glyph_touch', N + 'glyph_harvest'), irons_scroll(I + 'root')], required=False),
                       slot('hoe', 'tool', [c(M + 'stone_hoe')], actions=['MINE', 'USE'])],
                   supplies=[(M + 'wheat_seeds', 8), (M + 'bone_meal', 4)]),
-    'sorcerer': dict(slots=[melee(E + 'wood_stylet'), empty('offhand')], set='traveler', color='#983E38',
+    'sorcerer': dict(slots=[melee(E + 'stone_stylet', E + 'wood_stylet'), empty('offhand')], set='traveler', color='#983E38',
                      functional=[slot('spell_focus', 'spell_focus', [ars_focus('Arcane Bolt',
                          N + 'glyph_projectile', N + 'glyph_harm'), irons_scroll(I + 'firebolt')], required=False)],
                      supplies=[(M + 'redstone', 8), (M + 'glass_bottle', 4)]),
@@ -245,16 +258,16 @@ LOADOUTS = {
                     color='#443153', functional=[slot('spell_focus', 'spell_focus', [ars_focus("Patron's Grasp",
                         N + 'glyph_projectile', N + 'glyph_snare'), irons_scroll(I + 'shadow_slash')], required=False)],
                     supplies=[(M + 'bone', 8), (M + 'black_candle', 2)]),
-    'wizard': dict(slots=[melee(E + 'wood_stylet'), empty('offhand')], set='traveler', color='#354C82',
+    'wizard': dict(slots=[melee(E + 'stone_stylet', E + 'wood_stylet'), empty('offhand')], set='traveler', color='#354C82',
                    functional=[slot('spell_focus', 'spell_focus', [irons_focus(I + 'magic_missile'),
                        ars_focus('Arcane Excavation', N + 'glyph_projectile', N + 'glyph_break')], required=False)],
                    supplies=[(M + 'book', 3), (M + 'lapis_lazuli', 8)]),
-    'artificer': dict(slots=[melee(E + 'wood_heavywarhammer'), empty('offhand')], set='padded', color='#8D5C3A',
+    'artificer': dict(slots=[melee(E + 'stone_heavywarhammer', E + 'wood_heavywarhammer'), empty('offhand')], set='padded', color='#8D5C3A',
                       functional=[slot('pickaxe', 'tool', [c(M + 'stone_pickaxe')])],
                       supplies=[(M + 'copper_ingot', 4), (M + 'redstone', 8)]),
     'paladin': dict(slots=[melee(E + 'stone_heavywarhammer', E + 'wood_heavywarhammer'), shield(E + 'wood_kiteshield')],
                     set='field_mail', color='#CDBB83', supplies=[(M + 'candle', 2)]),
-    'classless': dict(slots=[melee(E + 'wood_shortsword'), empty('offhand')], set='classless_traveler',
+    'classless': dict(slots=[melee(E + 'stone_shortsword', E + 'wood_shortsword'), empty('offhand')], set='classless_traveler',
                       color='#A28B65', supplies=[]),
 }
 
@@ -279,7 +292,7 @@ UPGRADES = {
 
 # Tags this mod owns. Explicit optional entries only: no namespace sweeps.
 MONK_WEAPONS = [J + 'wood_tonfa']
-ARTIFICER_TOOLS = [E + 'wood_heavywarhammer', E + 'blacksmith_hammer']
+ARTIFICER_TOOLS = [E + 'wood_heavywarhammer', E + 'stone_heavywarhammer', E + 'blacksmith_hammer']
 DRILL_EXTRA = [E + 'wood_shortsword', E + 'stone_shortsword', A + 'steel_arming_sword_type_xiii',
                J + 'wood_katana', J + 'iron_katana']
 

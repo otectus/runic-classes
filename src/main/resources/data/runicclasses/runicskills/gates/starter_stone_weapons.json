@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "requires_mods": [
+    "magistuarmory"
+  ],
+  "rules": [
+    {
+      "id": "runicclasses:starter_stone_lochaberaxe",
+      "target": {
+        "kind": "item",
+        "id": "magistuarmory:stone_lochaberaxe"
+      },
+      "actions": [
+        "equip",
+        "use",
+        "attack",
+        "craft",
+        "take",
+        "mine"
+      ],
+      "result": {
+        "type": "allow"
+      }
+    },
+    {
+      "id": "runicclasses:starter_stone_shortsword",
+      "target": {
+        "kind": "item",
+        "id": "magistuarmory:stone_shortsword"
+      },
+      "actions": [
+        "equip",
+        "use",
+        "attack",
+        "craft",
+        "take",
+        "mine"
+      ],
+      "result": {
+        "type": "allow"
+      }
+    },
+    {
+      "id": "runicclasses:starter_stone_stylet",
+      "target": {
+        "kind": "item",
+        "id": "magistuarmory:stone_stylet"
+      },
+      "actions": [
+        "equip",
+        "use",
+        "attack",
+        "craft",
+        "take",
+        "mine"
+      ],
+      "result": {
+        "type": "allow"
+      }
+    },
+    {
+      "id": "runicclasses:starter_stone_heavymace",
+      "target": {
+        "kind": "item",
+        "id": "magistuarmory:stone_heavymace"
+      },
+      "actions": [
+        "equip",
+        "use",
+        "attack",
+        "craft",
+        "take",
+        "mine"
+      ],
+      "result": {
+        "type": "allow"
+      }
+    },
+    {
+      "id": "runicclasses:starter_stone_guisarme",
+      "target": {
+        "kind": "item",
+        "id": "magistuarmory:stone_guisarme"
+      },
+      "actions": [
+        "equip",
+        "use",
+        "attack",
+        "craft",
+        "take",
+        "mine"
+      ],
+      "result": {
+        "type": "allow"
+      }
+    },
+    {
+      "id": "runicclasses:starter_stone_heavywarhammer",
+      "target": {
+        "kind": "item",
+        "id": "magistuarmory:stone_heavywarhammer"
+      },
+      "actions": [
+        "equip",
+        "use",
+        "attack",
+        "craft",
+        "take",
+        "mine"
+      ],
+      "result": {
+        "type": "allow"
+      }
+    }
+  ]
+}

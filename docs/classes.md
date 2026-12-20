@@ -191,7 +191,7 @@ Outfit: Field mail, dyed `#596775` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `magistuarmory:stone_shortsword` -> `magistuarmory:wood_shortsword` | `magistuarmory:wood_shortsword` |
+| primary | `magistuarmory:stone_shortsword` -> `magistuarmory:wood_shortsword` | `magistuarmory:stone_shortsword` |
 | shield | `magistuarmory:wood_heatershield` | `magistuarmory:wood_heatershield` |
 | head | `magistuarmory:coif` | `magistuarmory:coif` |
 | chest | `magistuarmoryaddon:chained_gambeson` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:chained_gambeson` |
@@ -221,7 +221,7 @@ Outfit: Traveler, dyed `#34343E` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `epic_knights__japanese_armory:iron_kunai` -> `magistuarmory:stone_stylet` -> `magistuarmory:wood_stylet` | `magistuarmory:wood_stylet` |
+| primary | `epic_knights__japanese_armory:iron_kunai` -> `magistuarmory:stone_stylet` -> `magistuarmory:wood_stylet` | `magistuarmory:stone_stylet` |
 | offhand | (bare by design) | - |
 | head | `magistuarmory:coif` | `magistuarmory:coif` |
 | chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
@@ -252,7 +252,7 @@ Outfit: Performer, dyed `#E6D7BA` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `magistuarmory:wood_shortsword` | `magistuarmory:wood_shortsword` |
+| primary | `magistuarmory:stone_shortsword` -> `magistuarmory:wood_shortsword` | `magistuarmory:stone_shortsword` |
 | offhand | (bare by design) | - |
 | head | `magistuarmoryaddon:fancy_hat` -> `magistuarmory:coif` | `magistuarmoryaddon:fancy_hat` |
 | chest | `magistuarmoryaddon:purple_puff_and_slash_chestplate` -> `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:purple_puff_and_slash_chestplate` |
@@ -268,7 +268,7 @@ Outfit: Field mail, dyed `#DDD3AD` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `magistuarmory:stone_heavymace` -> `magistuarmory:wood_heavymace` | `magistuarmory:wood_heavymace` |
+| primary | `magistuarmory:stone_heavymace` -> `magistuarmory:wood_heavymace` | `magistuarmory:stone_heavymace` |
 | offhand | (bare by design) | - |
 | head | `magistuarmory:coif` | `magistuarmory:coif` |
 | chest | `magistuarmoryaddon:chained_gambeson` -> `magistuarmory:gambeson_chestplate` | `magistuarmory:gambeson_chestplate` |
@@ -285,7 +285,7 @@ Outfit: Wild traveler, dyed `#657A42` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `epic_knights__japanese_armory:iron_kama` -> `magistuarmory:wood_guisarme` | `magistuarmory:wood_guisarme` |
+| primary | `epic_knights__japanese_armory:iron_kama` -> `magistuarmory:stone_guisarme` -> `magistuarmory:wood_guisarme` | `magistuarmory:stone_guisarme` |
 | offhand | (bare by design) | - |
 | head | `magistuarmoryaddon:straw_hat` -> `magistuarmory:coif` | `magistuarmoryaddon:straw_hat` |
 | chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
@@ -302,7 +302,7 @@ Outfit: Traveler, dyed `#983E38` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `magistuarmory:wood_stylet` | `magistuarmory:wood_stylet` |
+| primary | `magistuarmory:stone_stylet` -> `magistuarmory:wood_stylet` | `magistuarmory:stone_stylet` |
 | offhand | (bare by design) | - |
 | head | `magistuarmory:coif` | `magistuarmory:coif` |
 | chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
@@ -318,7 +318,7 @@ Outfit: Traveler, dyed `#443153` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `magistuarmory:stone_stylet` -> `magistuarmory:wood_stylet` | `magistuarmory:wood_stylet` |
+| primary | `magistuarmory:stone_stylet` -> `magistuarmory:wood_stylet` | `magistuarmory:stone_stylet` |
 | offhand | (bare by design) | - |
 | head | `magistuarmory:coif` | `magistuarmory:coif` |
 | chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
@@ -334,7 +334,7 @@ Outfit: Traveler, dyed `#354C82` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `magistuarmory:wood_stylet` | `magistuarmory:wood_stylet` |
+| primary | `magistuarmory:stone_stylet` -> `magistuarmory:wood_stylet` | `magistuarmory:stone_stylet` |
 | offhand | (bare by design) | - |
 | head | `magistuarmory:coif` | `magistuarmory:coif` |
 | chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |
@@ -350,7 +350,7 @@ Outfit: Padded, dyed `#8D5C3A` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `magistuarmory:wood_heavywarhammer` | `magistuarmory:wood_heavywarhammer` |
+| primary | `magistuarmory:stone_heavywarhammer` -> `magistuarmory:wood_heavywarhammer` | `magistuarmory:stone_heavywarhammer` |
 | offhand | (bare by design) | - |
 | head | `magistuarmory:coif` | `magistuarmory:coif` |
 | chest | `magistuarmory:gambeson_chestplate` | `magistuarmory:gambeson_chestplate` |
@@ -366,7 +366,7 @@ Outfit: Field mail, dyed `#CDBB83` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `magistuarmory:stone_heavywarhammer` -> `magistuarmory:wood_heavywarhammer` | `magistuarmory:wood_heavywarhammer` |
+| primary | `magistuarmory:stone_heavywarhammer` -> `magistuarmory:wood_heavywarhammer` | `magistuarmory:stone_heavywarhammer` |
 | shield | `magistuarmory:wood_kiteshield` | `magistuarmory:wood_kiteshield` |
 | head | `magistuarmory:coif` | `magistuarmory:coif` |
 | chest | `magistuarmoryaddon:chained_gambeson` -> `magistuarmory:gambeson_chestplate` | `magistuarmory:gambeson_chestplate` |
@@ -381,7 +381,7 @@ Outfit: Classless traveler, dyed `#A28B65` where the piece is dyeable.
 
 | Slot | Candidates | Fresh (full stack) |
 |---|---|---|
-| primary | `magistuarmory:wood_shortsword` | `magistuarmory:wood_shortsword` |
+| primary | `magistuarmory:stone_shortsword` -> `magistuarmory:wood_shortsword` | `magistuarmory:stone_shortsword` |
 | offhand | (bare by design) | - |
 | head | (bare by design) | - |
 | chest | `magistuarmoryaddon:tunic` -> `magistuarmory:gambeson_chestplate` | `magistuarmoryaddon:tunic` |

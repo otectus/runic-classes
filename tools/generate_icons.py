@@ -7,7 +7,7 @@ Usage:
 
 Uses Runic Skills' icon generator (tools/icongen/gen.py: glyph library, palettes, badges, carved
 shading) so class icons share its art direction exactly. Its location defaults to the sibling
-checkout ../runic-skills/tools/icongen and can be overridden with RS_ICONGEN_DIR. Art direction per
+checkout ../RunicSkills/tools/icongen and can be overridden with RS_ICONGEN_DIR. Art direction per
 icon (glyph, secondary palette, badge) lives in generate_classes.py's KIT; the primary palette is
 the class's. Power icons carry Runic Skills' carved tier tally (one, two or three notches).
 Requires Pillow; the committed PNGs are what the build ships, so only artists need to run this.
@@ -19,7 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'runicclasses', 'textures')
-ICONGEN = os.environ.get('RS_ICONGEN_DIR', os.path.join(os.path.dirname(ROOT), 'runic-skills', 'tools', 'icongen'))
+ICONGEN = os.environ.get('RS_ICONGEN_DIR', os.path.join(os.path.dirname(ROOT), 'RunicSkills', 'tools', 'icongen'))
 
 sys.path.insert(0, HERE)
 sys.path.insert(0, ICONGEN)

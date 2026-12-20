@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.5] - 2026-12-13 - Stone starter weapons, Genshin Instruments 5.2+ compatibility, and documentation
+
+- **Stone-tier starter weapons & Runic Skills gate rules**:
+  - Shipped generated Runic Skills datapack gate rules (`data/runicclasses/runicskills/gates/starter_stone_weapons.json`, requiring `magistuarmory`) allowing the six Epic Knights starter stone weapons (`magistuarmory:stone_lochaberaxe`, `stone_shortsword`, `stone_stylet`, `stone_heavymace`, `stone_guisarme`, `stone_heavywarhammer`) for all actions so fresh characters can equip and wield them like vanilla stone weapons while keeping server/pack config overrides possible.
+  - Updated starter loadouts for **Bard**, **Druid**, **Sorcerer**, **Wizard**, **Artificer**, and **Classless** to prefer their stone-tier Epic Knights weapon ahead of the wood fallback, joining **Barbarian**, **Fighter**, **Rogue**, **Cleric**, **Warlock**, and **Paladin** so all twelve Epic Knights weapon classes start with stone weapons instead of falling back to wood (Monk keeps Japanese Armory's `wood_tonfa`; Ranger keeps the `longbow`).
+  - Added `magistuarmory:stone_heavywarhammer` to `runicclasses:artificer_tools` so the Artificer's stone starter hammer triggers **Spring Trap**.
+- **Genshin Instruments `5.2+` support (`GenshinInstrumentBridge`, `Genshin52ArchitecturyBridge`, `Genshin50ForgeBridge`)**: Quarantined Genshin Instruments 5.0's Forge `EventBus` listeners (`@SubscribeEvent` on `NoteSoundPlayedEvent` / `HeldNoteSoundPlayedEvent` + `InstrumentOpenProvider`) away from mod construction and added runtime API detection with a reflective Architectury callback (`dev.architectury.event.Event`) + `InstrumentEntityData` adapter for Genshin Instruments `5.2+`. Prevents dedicated-server and client mod-loading `IllegalArgumentException` crashes against `genshinstrument 5.2+` while preserving full `5.0` Forge event compatibility.
+- **Documentation**: Added the player, server-owner, and pack-author documentation suite under `docs/` (`README.md`, `GETTING_STARTED.md`, `CLASSES.md`, `PERKS_AND_POWERS.md`, `STARTER_KITS.md`, `COMMANDS.md`, `CONFIGURATION.md`, `COMPATIBILITY.md`, `PACK_AUTHORS.md`, `FAQ.md`, and `manifest.json`), linked it from `README.md`, updated `docs/equipment.md` and `docs/classes.md` for stone starter weapons and Genshin Instruments `5.2+`, and removed the superseded `docs/plan.md`.
+- **Tests & generator**: Updated `tools/equipment_catalog.py` and `tools/generate_classes.py` to generate `starter_stone_weapons.json` and refreshed manifests, updated `EquipmentCombatGameTest` and `StarterEquipmentGameTest` for stone starter weapons, and added `GenshinInstrumentBridgeTest` unit tests for API-mode classification and Architectury proxy registration/phase filtering.
+
 ## [0.1.4] - 2026-12-04 - Rewritten class, perk, and power descriptions
 
 - **Class selection screen**: Replaced poetic class lore and generic "Class Perks" / "Class Powers" boilerplate with plain-English class overviews and concrete **Aptitudes & Starter Kit**, **Class Perks**, and **Class Powers** summaries for all thirteen classes and Classless.

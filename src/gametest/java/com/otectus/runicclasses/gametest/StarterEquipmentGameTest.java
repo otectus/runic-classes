@@ -315,7 +315,8 @@ public class StarterEquipmentGameTest {
         expect(got.containsKey("magistuarmory:wood_heatershield"), "the Fighter shield comes with a Fighter bag: " + got);
         expect(got.containsKey("magistuarmory:wood_shortsword") || got.containsKey("magistuarmory:stone_shortsword"),
                 "a Fighter primary comes with a Fighter bag: " + got);
-        expect(!got.containsKey("magistuarmory:wood_stylet"), "not the Wizard's own kit: " + got);
+        expect(!got.containsKey("magistuarmory:stone_stylet") && !got.containsKey("magistuarmory:wood_stylet"),
+                "not the Wizard's own kit: " + got);
         expect(got.getOrDefault("minecraft:cooked_beef", 0) == 6, "the Fighter supplies: " + got);
         helper.succeed();
     }

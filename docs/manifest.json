@@ -1,0 +1,113 @@
+{
+  "project_slug": "runic-classes",
+  "project_title": "Runic Classes",
+  "mod_id": "runicclasses",
+  "publish_to_site": true,
+  "versions": [
+    "1.20.1"
+  ],
+  "loaders": [
+    "Forge"
+  ],
+  "guides": [
+    {
+      "file": "GETTING_STARTED.md",
+      "slug": "runic-classes-getting-started",
+      "title": "Runic Classes: Getting Started",
+      "nav_title": "Getting Started",
+      "section": "players",
+      "order": 1,
+      "summary": "Install Runic Classes on 1.20.1 Forge, craft the Class Orb, review required and optional mods, and follow a first-10-minutes walkthrough."
+    },
+    {
+      "file": "CLASSES.md",
+      "slug": "runic-classes-playable-classes",
+      "title": "Runic Classes: All 13 Classes & Classless",
+      "nav_title": "Playable Classes",
+      "section": "players",
+      "order": 2,
+      "summary": "Complete guide to all 13 playable classes and Classless, starting Aptitudes, cap raises, Class Orb swaps, and all 78 Perks and 39 Powers."
+    },
+    {
+      "file": "PERKS_AND_POWERS.md",
+      "slug": "runic-classes-perks-and-powers",
+      "title": "Runic Classes: Perks, Powers & Class Mechanics",
+      "nav_title": "Perks & Powers",
+      "section": "players",
+      "order": 3,
+      "summary": "Deep dive into the 8-36 Perk ladder, Mark/Seal/Crown prerequisites, additive combat math, lethal-save lockouts, and Bard performances."
+    },
+    {
+      "file": "STARTER_KITS.md",
+      "slug": "runic-classes-starter-kits",
+      "title": "Runic Classes: Starter Kits & Epic Knights Equipment",
+      "nav_title": "Starter Kits & Equipment",
+      "section": "players",
+      "order": 4,
+      "summary": "How one-time starter kits resolve dyed Epic Knights gear, Treasure Bags vs loose items, Runic Skills locks, and caster spell focuses."
+    },
+    {
+      "file": "COMMANDS.md",
+      "slug": "runic-classes-commands",
+      "title": "Runic Classes: Commands",
+      "nav_title": "Commands",
+      "section": "pack-makers",
+      "order": 5,
+      "summary": "Reference for every /runicclasses subcommand, permission level, player kit preview, equipment explain trace, and pack validation tool."
+    },
+    {
+      "file": "CONFIGURATION.md",
+      "slug": "runic-classes-configuration",
+      "title": "Runic Classes: Configuration",
+      "nav_title": "Configuration",
+      "section": "pack-makers",
+      "order": 6,
+      "summary": "File locations, client sync, defaultconfigs guidance, and every option in runicclasses-server.toml and runicclasses-common.toml."
+    },
+    {
+      "file": "COMPATIBILITY.md",
+      "slug": "runic-classes-compatibility",
+      "title": "Runic Classes: Compatibility & Mod Integrations",
+      "nav_title": "Compatibility",
+      "section": "pack-makers",
+      "order": 7,
+      "summary": "Dependency matrix, client/server sync protocol, Runic Skills hooks, Runic Races layering, Epic Knights, magic mods, and Bard instruments."
+    },
+    {
+      "file": "PACK_AUTHORS.md",
+      "slug": "runic-classes-pack-authors",
+      "title": "Runic Classes: Pack Authors & Datapacks",
+      "nav_title": "Pack Authors",
+      "section": "pack-makers",
+      "order": 8,
+      "summary": "Datapack schemas and inline JSON examples for class definitions, Power overrides, starter loadouts, bag loot tables, tags, and recipes."
+    },
+    {
+      "file": "classes.md",
+      "slug": "runic-classes-class-and-kit-reference",
+      "title": "Runic Classes: Class & Kit Data Reference",
+      "nav_title": "Class & Kit Reference",
+      "section": "reference",
+      "order": 9,
+      "summary": "Generated reference listing all 13 classes, Classless, and slot-by-slot candidate fallback chains and fresh starter equipment tables."
+    },
+    {
+      "file": "equipment.md",
+      "slug": "runic-classes-starter-equipment-spec",
+      "title": "Runic Classes: Starter Equipment Specification",
+      "nav_title": "Starter Equipment Spec",
+      "section": "reference",
+      "order": 10,
+      "summary": "Technical specification for class_equipment resolution, Treasure Bags checks, legacy player auditing, and pack bag override migration."
+    },
+    {
+      "file": "FAQ.md",
+      "slug": "runic-classes-faq",
+      "title": "Runic Classes: FAQ & Troubleshooting",
+      "nav_title": "FAQ & Troubleshooting",
+      "section": "players",
+      "order": 11,
+      "summary": "Troubleshooting answers for missing starter bags, locked gear fallbacks, Class Orb level clamps, Bard triggers, and reload failures."
+    }
+  ]
+}

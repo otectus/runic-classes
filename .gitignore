@@ -17,6 +17,7 @@ out/
 
 # Forge run directory
 run/
+logs/
 
 # Local and sibling jars (Dependencies/ from the Origins release; libs/ via tools/sync_runicskills_lib.py)
 Dependencies/*.jar

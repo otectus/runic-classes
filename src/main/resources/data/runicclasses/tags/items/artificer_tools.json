@@ -6,6 +6,10 @@
       "required": false
     },
     {
+      "id": "magistuarmory:stone_heavywarhammer",
+      "required": false
+    },
+    {
       "id": "magistuarmory:blacksmith_hammer",
       "required": false
     }

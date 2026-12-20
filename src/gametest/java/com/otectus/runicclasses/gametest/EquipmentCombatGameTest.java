@@ -132,8 +132,8 @@ public class EquipmentCombatGameTest {
 
     @GameTest(template = EMPTY)
     public static void springTrapTakesTheHammerAndThePickaxeButNotASword(GameTestHelper helper) {
-        ItemStack hammer = item("magistuarmory:wood_heavywarhammer");
-        ItemStack shortsword = item("magistuarmory:wood_shortsword");
+        ItemStack hammer = item("magistuarmory:stone_heavywarhammer");
+        ItemStack shortsword = item("magistuarmory:stone_shortsword");
         ServerPlayer plain = member(helper, "eq_trap_plain", "classless");
         String[] names = {"eq_trap_hammer", "eq_trap_pick", "eq_trap_sword"};
         ItemStack[] held = {hammer, new ItemStack(Items.STONE_PICKAXE), shortsword};
@@ -154,7 +154,7 @@ public class EquipmentCombatGameTest {
 
     @GameTest(template = EMPTY)
     public static void weaponDrillCoversTheGrantedShortSword(GameTestHelper helper) {
-        ItemStack shortsword = item("magistuarmory:wood_shortsword");
+        ItemStack shortsword = item("magistuarmory:stone_shortsword");
         expect(!shortsword.isEmpty(), "Epic Knights is required");
         ServerPlayer fighter = member(helper, "eq_drill", "fighter");
         ServerPlayer plain = member(helper, "eq_drill_plain", "classless");

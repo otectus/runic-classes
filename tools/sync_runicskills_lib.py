@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copies the Runic Skills jar the build compiles against into libs/ (read-only on the source).
 
-Runic Skills (../runic-skills) has no Maven coordinate. Run its `build` first; this copies
+Runic Skills (../RunicSkills) has no Maven coordinate. Run its `build` first; this copies
 `build/libs/runicskills-<v>.jar` into libs/ under the exact name the `local.mods` Ivy repository in
 build.gradle resolves. The version comes from gradle.properties (`runicskills_version`). `*.jar`
 under libs/ is gitignored, so a fresh clone needs this run once before it compiles.
@@ -15,7 +15,7 @@ import shutil
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCE_REPO = ROOT.parent / 'runic-skills'
+SOURCE_REPO = ROOT.parent / 'RunicSkills'
 
 
 def properties():
@@ -38,7 +38,7 @@ def main():
     libs.mkdir(exist_ok=True)
     target = libs / name
     if not source.is_file():
-        print(f'MISSING source {source} (build ../runic-skills first)')
+        print(f'MISSING source {source} (build ../RunicSkills first)')
         return 1
     stale = not target.is_file() or source.stat().st_mtime > target.stat().st_mtime + 1
     if not stale:

@@ -1,5 +1,7 @@
 # Starter equipment
 
+> For a player-oriented overview of starter kits and gear synergies, see [Starter Kits & Equipment](STARTER_KITS.md). For inline JSON schemas and datapack examples, see [Pack Authors](PACK_AUTHORS.md).
+
 Each class and Classless draws its outfit and martial equipment from the
 **Epic Knights** family: Epic Knights (required), **Epic Knights: Addon** and **Epic Knights: Japanese
 Armory** (both optional, used automatically when installed). Five caster classes also have optional
@@ -118,7 +120,7 @@ Genshin Instruments, the next choice is a Windsong Lyre. The final choice is a v
 with the Ponder call. Runic Skills checks the actual stack in candidate order (`USE` action); under
 Runic Skills 2.4.2's defaults these wooden instruments are ungated for a fresh Bard.
 
-Genuine server-validated performances on any supported instrument (Genshin Instruments 5.0,
+Genuine server-validated performances on any supported instrument (Genshin Instruments 5.0 or 5.2+,
 Immersive Melodies 0.8.5, or a vanilla Goat Horn) drive three Bard abilities through a shared
 30-tick performance window:
 
@@ -133,7 +135,7 @@ Server-side validation prevents spoofing and broken-item abuse:
 - **Vanilla Goat Horn**: only a genuine use start (`LivingEntityUseItemEvent.Start`) counts; holding a
   horn never does.
 - **Genshin Instruments**: only `NoteSoundPlayedEvent` and `HeldNoteSoundPlayedEvent` (`ATTACK` phase)
-  from a server-verified `InstrumentOpenProvider` session whose held item or nearby block entity matches
+  from a server-verified `InstrumentOpenProvider` (5.0) or `InstrumentEntityData` (5.2+) open session whose held item or nearby block entity matches
   the note metadata and passes Runic Skills `USE` eligibility count.
 - **Immersive Melodies**: sheet playback requires a held instrument with active playback (`playing=true`,
   `start_time <= now`) and at least one enabled track; free-play notes are observed server-side via the
@@ -165,14 +167,20 @@ the opener’s eligibility. If no focus is available, the rest of the kit still 
 ### Under default Runic Skills locks
 
 Runic Skills gates equipment, and a fresh class member has its two class Aptitudes at 8 and the rest at
-1. Runic Skills 2.4.1 gates Epic Knights-family wood, stone and cloth gear like its vanilla equivalent
-(wood and cloth are free, plank-repaired shields and the longbow are wood). Some candidates are still
-gated for a fresh character, so the chains fall back:
+1. Runic Skills 2.4.1+ gates Epic Knights-family wood, stone and cloth gear like its vanilla equivalent
+(wood and cloth are free, plank-repaired shields and the longbow are wood). To ensure classes start with
+stone-tier weapons instead of falling back to wood, Runic Classes ships
+`data/runicclasses/runicskills/gates/starter_stone_weapons.json` allowing the six starter stone weapons
+(`stone_lochaberaxe`, `stone_shortsword`, `stone_stylet`, `stone_heavymace`, `stone_guisarme`,
+`stone_heavywarhammer`) for all actions while keeping the wood variant as fallback if an operator overrides
+locks in config. Other candidates remain gated for a fresh character, so the chains fall back:
 
-- stone weapons and the stone stiletto need Strength 4 (the short sword: Strength 2 and Dexterity 2), so
-  only the Barbarian starts with a stone weapon; everyone else gets the wooden one;
+- the six starter stone weapons (`stone_lochaberaxe`, `stone_shortsword`, `stone_stylet`,
+  `stone_heavymace`, `stone_guisarme`, `stone_heavywarhammer`) are ungated via
+  `starter_stone_weapons.json`, so all twelve Epic Knights weapon classes start with stone (Monk still
+  uses Japanese Armory's `wood_tonfa`, as no stone tonfa exists);
 - the kunai (Strength 8, Dexterity 6) and the kama (Strength 4) are reached only with those levels, so a
-  fresh Rogue gets the wooden stiletto and a fresh Druid the wooden guisarme;
+  fresh Rogue gets the stone stiletto and a fresh Druid the stone guisarme;
 - the Addon's chained gambeson needs Endurance 7 (Fighter yes; Cleric and Paladin wear the gambeson), and
   its boots Endurance 16, so field mail boots are the gambeson boots;
 - Runic Skills' curated vanilla list gates drinking a potion at Fortune 4, so the Cleric's optional
@@ -192,7 +200,7 @@ Runic Skills shows up as a failing test rather than a silently different kit.
 - **Fighter:** `runicclasses:drill_weapons` also lists the Epic Knights short swords, the Addon's arming
   sword and the Japanese katanas (all `required: false`).
 - **Artificer:** Spring Trap accepts a digging tool or a hammer in `runicclasses:artificer_tools` (the
-  wooden heavy war hammer and the blacksmith hammer), never a sword. The real stone pickaxe stays in the
+  wooden/stone heavy war hammer and the blacksmith hammer), never a sword. The real stone pickaxe stays in the
   kit as the mining tool.
 - **Fighter and Paladin:** Epic Knights shields expose Forge's shield-block action and block through the
   ordinary `ShieldBlockEvent`, which every shield effect already listens to; no second shield event is
@@ -269,17 +277,3 @@ and inspect an individual selection with `/runicclasses equipment explain wizard
 Restart the instance after replacing the mod jar. Unopened bags roll the updated table when opened.
 For a player who already opened an old kit, `/runicclasses bag give <player> <class> force` grants
 a complete replacement, including the survival supplies.
-
-## Development profiles
-
-`./gradlew runGameTestServer` runs the full stack. `-PequipmentProfile=base|addon|japanese|full|none`
-selects the equipment mods (`none` drops the required Epic Knights to check Forge's dependency error), and
-`-PtreasureBags=true` adds Treasure Bags 1.20.1-1.9.0 and Silent Lib 1.20.1-8.0.0 from `Dependencies/`
-(gitignored, the jars the Ultima pack ships). With it, `-PtreasureBagsDisabledGroups=runicclasses` puts the
-class bag types' group in Treasure Bags' own `disabledGroups`: the mod is installed but no class bag
-can be used. `-PironsSpells=true` adds Iron's Spells 3.16.3 and its dependencies,
-`-ParsNouveau=true` adds Ars Nouveau 4.12.7, `-PinstrumentMods=genshin,melodies,effective` adds any
-subset of Genshin Instruments 5.0, Immersive Melodies 0.8.5 and Effective Instruments 1.6.0, and `-PrunicRaces=true`
-adds Runic Races from `libs/` (copy its jar there). The GameTests compare every kit with the manifest
-generated for whichever profile is loaded, through whichever route the server uses. Each run starts from a
-fresh `run/gametest/world`.

@@ -36,8 +36,14 @@ budget by the same amount, so a class shapes where a player specialises, not how
 | Classless | - | - | no class grants |
 
 Lore and each class's starter kit: [`docs/classes.md`](docs/classes.md). Every Perk and Power with its
-numbers: the in-game
-tooltips, or `data/runicclasses/classes/*.json`. Design and rationale: [`docs/plan.md`](docs/plan.md).
+numbers: the in-game tooltips, or `data/runicclasses/classes/*.json`.
+
+## Documentation
+
+- [Documentation Hub](docs/README.md) — Index of all player, server-owner, and pack-author guides.
+- [Getting Started](docs/GETTING_STARTED.md) — Requirements, controls, Class Orb recipe, and first-10-minutes walkthrough.
+- [Playable Classes](docs/CLASSES.md) · [Perks & Powers](docs/PERKS_AND_POWERS.md) · [Starter Kits & Equipment](docs/STARTER_KITS.md) · [FAQ](docs/FAQ.md)
+- [Commands](docs/COMMANDS.md) · [Configuration](docs/CONFIGURATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Pack Authors](docs/PACK_AUTHORS.md)
 
 ## Requirements
 

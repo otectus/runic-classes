@@ -116,7 +116,7 @@ def disabledBagGroups = (findProperty('treasureBagsDisabledGroups') ?: '').toStr
 def withIrons = (findProperty('ironsSpells') ?: 'false').toString().toBoolean()
 def withArs = (findProperty('arsNouveau') ?: 'false').toString().toBoolean()
 //   -PrunicRaces=true     adds Runic Races (heritage and race layers before the class layer) from
-//                         libs/runic_races-<runicraces_test_version>.jar, copied from ../runic-races/build/libs
+//                         libs/runic_races-<runicraces_test_version>.jar, copied from ../RunicRaces/build/libs
 def withRunicRaces = (findProperty('runicRaces') ?: 'false').toString().toBoolean()
 // A comma-separated set lets GameTests exercise each provider independently and together.
 def instrumentCoordinates = [
@@ -269,5 +269,5 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 
 // libs/runicskills-<v>.jar must be synced before anything compiles; say so instead of failing obscurely.
 if (!file("libs/runicskills-${runicskills_version}.jar").isFile()) {
-    logger.warn("libs/runicskills-${runicskills_version}.jar is missing: build ../runic-skills, then run python3 tools/sync_runicskills_lib.py")
+    logger.warn("libs/runicskills-${runicskills_version}.jar is missing: build ../RunicSkills, then run python3 tools/sync_runicskills_lib.py")
 }

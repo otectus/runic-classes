@@ -560,6 +560,19 @@ def build_outputs():
              {'replace': False, 'values': [{'id': i, 'required': False} for i in EQ.MONK_WEAPONS]})
     put_json(os.path.join(tag_dir, 'artificer_tools.json'),
              {'replace': False, 'values': [{'id': i, 'required': False} for i in EQ.ARTIFICER_TOOLS]})
+    put_json(os.path.join(rel_data, 'runicskills', 'gates', 'starter_stone_weapons.json'), {
+        'schema_version': 1,
+        'requires_mods': [EQ.NS_EPIC],
+        'rules': [
+            {
+                'id': 'runicclasses:starter_' + item.split(':', 1)[1],
+                'target': {'kind': 'item', 'id': item},
+                'actions': ['equip', 'use', 'attack', 'craft', 'take', 'mine'],
+                'result': {'type': 'allow'},
+            }
+            for item in EQ.STARTER_STONE_WEAPONS
+        ],
+    })
 
     lang.update(lang_src['misc'])
     put_json(os.path.join(rel_assets, 'lang', 'en_us.json'), dict(sorted(lang.items())))
@@ -710,7 +723,8 @@ def java_kit():
 def managed_dirs():
     """Directories whose JSON files this generator owns entirely (stale files are reported)."""
     return [os.path.join(DATA, d) for d in ('classes', 'origins', 'powers', 'origin_layers', 'starter_loadouts',
-                                             os.path.join('loot_tables', 'bags'), 'treasurebags_types')]
+                                             os.path.join('loot_tables', 'bags'), 'treasurebags_types',
+                                             os.path.join('runicskills', 'gates'))]
 
 
 def main(argv):
