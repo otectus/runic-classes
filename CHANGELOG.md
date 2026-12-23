@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.1] - 2026-12-23 - MCA Reborn Allies, Bard Trade Hardening, Death-Rescue Priority & Full Art Pass
+
+- **MCA Reborn ally integration (`AllyPolicy`, `KitDispatcher`)**:
+  - Added a zero-static-linkage reflective bridge probing all four MCA package roots so living, non-hostile MCA villagers (`VillagerEntityMCA`) who are the player's (or an allied player's) spouse, engaged/promised partner, immediate/blood family in `FamilyTree`, actively following or job-assigned, friendly village guards/archers/hired mercenaries in good standing, or befriended villagers qualify as allies for class buffs, heals, and ally-damaged reactions (Bard auras/Anthem/Crescendo, Cleric Beacon/Ward of Light, Paladin Righteous Blow/Laying of Hands/Oathkeeper).
+  - Strictly excluded hostile outlaws (`isHostile()` and `mca:outlaw`), villagers with negative hearts/reputation, deceased family tree nodes, and `ZombieVillagerEntityMCA` from ever qualifying as allies.
+- **Bard `Silver Tongue` modded villagers, Numismatic deferral & discount rollback (`BardPerks`, `KitDispatcher`, `ClassModule`, `ClassLifecycleHandler`)**:
+  - Broadened `Silver Tongue` from vanilla `EntityType.VILLAGER` to all `AbstractVillager` merchants except `WanderingTrader`, enabling Bard trade discounts with MCA Reborn and other modded villagers.
+  - Added per-session `TradeDiscountTracker` tied to `PlayerContainerEvent.Close`, player logout, and server stop so duplicate container opens or merchants that omit `resetSpecialPrices()` never double-stack discounts, while vanilla `resetSpecialPrices()` zeroing never overcharges subsequent customers.
+  - When **Runecraft Core** (`runecraftcore`) is loaded, `Silver Tongue` skips `numismaticoverhaul` coin offers so coin haggling defers to Runecraft Core's `VillagerCoinHagglerMixin` (standalone Runic Classes continues discounting them normally).
+- **Class death-rescue priority (`KitDispatcher`)**:
+  - Raised `KitDispatcher.onDeath` to `EventPriority.HIGH` so class death-rescue abilities cancel lethal damage before `NORMAL`/`LOWEST` death observers run.
+- **Full pixel-art & worn armor tailoring pass (236 textures)**:
+  - Redrew all 208 native `16×16` sprites (14 class emblems, 14 starter weapons and 3 Hazel Bow pull states, 56 starter armor icons, Class Orb, 78 perk icons, 39 power icons, and 3 mob effect icons) and tailored all 28 `64×32` worn humanoid armor layers across all 14 starter sets while keeping item IDs, model paths, and armor material names unchanged (including aligning the Cleft Hatchet blade orientation with vanilla axes).
+
 ## [0.2.0] - 2026-12-20 - Standalone Forge, Unique Starter Equipment, Bespoke Emblems & Hardened Lifecycle
 
 - **Standalone Forge & Optional Host Isolation (CRIT-03)**:

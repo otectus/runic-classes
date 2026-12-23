@@ -89,6 +89,8 @@ public interface ClassModule {
 
     default void containerOpened(ServerPlayer member, AbstractContainerMenu menu) {}
 
+    default void containerClosed(ServerPlayer member, AbstractContainerMenu menu) {}
+
     default void spellCast(ServerPlayer member, SpellCast cast) {}
 
     default int spellLevelBonus(ServerPlayer member) { return 0; }

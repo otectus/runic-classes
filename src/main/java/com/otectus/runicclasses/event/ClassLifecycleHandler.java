@@ -17,6 +17,7 @@ import com.otectus.runicclasses.kit.PerkAttributes;
 import com.otectus.runicclasses.kit.UseReceipt;
 import com.otectus.runicclasses.network.C2SClassAction;
 import com.otectus.runicclasses.network.RCNetwork;
+import com.otectus.runicclasses.perk.handlers.BardPerks;
 import com.otectus.runicclasses.service.ClassHelper;
 import com.otectus.runicclasses.service.ClassReconciler;
 import com.otectus.runicclasses.service.ClassTransition;
@@ -76,6 +77,7 @@ public final class ClassLifecycleHandler {
         CombatMemory.clear(uuid);
         UseReceipt.forget(uuid);
         AllyPolicy.forget(uuid);
+        BardPerks.forget(uuid);
         C2SClassAction.forget(uuid);
         KitDispatcher.removePlayer(uuid);
         EquipmentNotices.forget(uuid);
@@ -180,6 +182,7 @@ public final class ClassLifecycleHandler {
         CombatMemory.clearAll();
         UseReceipt.clearAll();
         AllyPolicy.clear();
+        BardPerks.clear();
         Deferred.clear();
         BarbarianKnockback.clear();
         KitDispatcher.clear();

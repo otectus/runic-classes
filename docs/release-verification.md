@@ -84,7 +84,46 @@ Executed in disposable `/tmp/rc-runtime-test/` directories (removed after log ve
 
 ## 6. Visual Asset Verification
 
-All `115` bespoke PNG textures and `87` item models were generated deterministically via `tools/generate_starter_assets.py` and visually inspected across **two full art-direction review passes** using the 6 labeled review sheets under `build/art_review/` (excluded from the production JAR):
+The mod ships 208 native 16×16 sprites and 28 vanilla 64×32 armor layers. The 16×16 sprites include the three mob effects. Minecraft draws those sprites into its standard effect slots. The class screens still use `GuiGraphics.renderItem(ItemStack, int, int)`. The item IDs, model parents and armor material names are unchanged.
+
+### Armor review
+
+- The [armor comparison](art/armor_revision.png) pairs the worktree immediately before the tailoring pass with the revised sets. Each row shows front, back and both profiles, then the four inventory sprites enlarged and at 16×16.
+- The [in-world lineup](art/armor_world.png) shows all 14 sets in daylight. The camera faced a row of equipped client-side players 11 blocks ahead. The temporary Forge check selected the standard and slim player renderers in turn. The two strips are labeled crops at the original screen resolution.
+- The [turnaround](art/armor_angles.png) shows eight horizontal views plus views of the crowns and soles. The [walking cycle](art/armor_stride.png) samples ten poses. Both sheets use Forge's inventory entity renderer with registered armor equipped on player entities. The probe advanced `WalkAnimationState.update(float, float)` between samples. These are posed renders. The probe is absent from the mod JAR.
+
+### Collection review
+
+- Compare the former artwork with [Barbarian through Cleric](art/06_before_after_classes_1.png) and [Druid through Classless, bow states, orb and effects](art/06_before_after_classes_2.png).
+- Inspect the [equipped views and both UV layers](art/07_before_after_equipped.png) and the [native-size sheet on dark and light backgrounds](art/08_native_readability.png).
+- The [Forge render capture](art/forge.png) shows all sets on baked player geometry, with the inventory sprites, ability textures, effect atlas sprites and three baked bow overrides. The client ran with Origins and Runic Skills enabled and the equipment profile set to `none`.
+- The [equipped player capture](art/equipped.png) uses the inventory entity renderer in a fresh Forge world with the same resource packs enabled. The [Cleft Hatchet comparison](art/hatchet.png) shows the blade facing the same direction as the iron axe in both hands. A temporary client check equipped the registered items on player entities. It also queried `ItemRenderer.getModel(ItemStack, Level, LivingEntity, int)` with a simulated bow use duration. The idle sprite appeared before use, then `runicclasses:item/hazel_bow_pulling_0` at ticks 0 and 12, `_1` at 13 and 17, and `_2` at 18, 20 and 22.
+
+### Runecraft texture priority
+
+The local `Runecraft_Textures.zip` also supplies `assets/runicclasses/textures/item/class_orb.png` and all three icons under `assets/runicclasses/textures/mob_effect/`. To keep the mod artwork when using that pack, run `python3 tools/generate_icons.py --runecraft-overlay`. Place `build/RunicClasses-Runecraft-icons.zip` above Runecraft Textures in the enabled resource packs. The overlay contains only those four PNGs and pack metadata. It is unnecessary when no pack replaces these paths. A Forge client run with Excalibur and Runecraft Textures enabled confirmed that all four resource lookups resolved to the overlay.
+
+### Regeneration
+
+Use Python 3.10 or later with Pillow. All drawing data lives in this checkout. The Excalibur and Runecraft Textures packs served as visual references. Neither pack is required for generation.
+
+```bash
+python3 tools/generate_icons.py
+python3 tools/generate_starter_assets.py --review
+python3 tools/generate_icons.py --check
+python3 tools/generate_starter_assets.py --check
+python3 tools/validate_starters.py --strict
+```
+
+`tools/art_skills.py` keys the 78 perks and 39 powers by class and ability. Each entry retains the symbol declared in `tools/generate_classes.py`. That catalog also selects the secondary colors and badge. Mark, Seal and Crown carry one, two and three lower-edge marks.
+
+Edit the sprite rows in `tools/art_emblems.py`, `tools/art_weapons.py` and `tools/art_armor_icons.py`. In `tools/pixel_art.py`, each character paints one pixel, whitespace separates rows, dots allow edge ink and a dash protects a clear opening. A leading equals sign in an armor sprite mirrors the half-pattern.
+
+Each `Outfit` in `tools/art_tailoring.py` specifies the worn panels. Head rows contain right, front, back and an optional left face. Coat rows start with front, right and back. Include a fourth field for an asymmetric left side. Limb rows run from outer to front to inner to rear. Vanilla mirrors the complete limb on the opposite side. Draw pockets in the outer field, keep the inside of a knee clear and carry shoulder straps over the two middle rows of the yoke. The top of the boot is determined by the height of the boot panel.
+
+`tools/art_armor_layers.py` checks the dimensions of each face and maps those panels to the two vanilla layers. For example, the Ranger uses `runicclasses:textures/models/armor/hedge_watch_layer_1.png` for helmet, chest and boots and `runicclasses:textures/models/armor/hedge_watch_layer_2.png` for waist and leggings. The matching inventory sprites use the same material keys in `tools/art_armor_icons.py`. The strict validator checks rendered pixels, eye openings on both head cubes, opaque shoulders and soles, and coverage across both layers below the neckline and around all four leg faces.
+
+The review command produces ten sheets under `build/art_review/`. The four comparison and readability files numbered 06–08 use `tools/art_review.py`. The comparison defaults to Git commit `1cd93e9`. Use `--before-ref REV` to compare with a different local revision containing the same paths. The six equipment sheets use the following names.
 
 - `build/art_review/01_emblems_contact_sheet.png` — All 14 emblems (native `16×16` + enlarged nearest-neighbor on dark & light backgrounds)
 - `build/art_review/02_weapons_and_bow_states.png` — All 14 weapons + `hazel_bow_pulling_{0,1,2}` diagonal vanilla bow draw progression
@@ -97,9 +136,9 @@ All `115` bespoke PNG textures and `87` item models were generated deterministic
 
 ## 7. Unexecuted Graphical / Live Client Checks
 
-Because this environment is headless (no X11/Wayland GPU display or live human multiplayer clients), the following visual/interactive client scenarios were **not** executed in a rendered OpenGL Minecraft client and remain recommended for human QA sign-off before public distribution:
+The following interactive scenarios remain outside the automated visual checks.
 
 1. Interactive integrated single-player client launch across GUI scales `1`, `2`, `3`, `4`, and `Auto` (verifying Origins GUI+, native chooser, native progress screen, and Runic Skills badge rendering in live OpenGL).
 2. Live first-person and third-person in-game swing/draw visual inspection of all 14 starter weapons and `hazel_bow` pull animation under Better Combat and active shaders.
-3. Live 3D in-game worn armor inspection on Steve/Alex slim-arm player models in first/third person and on armor stands (offline UV-mapped humanoid front/side/rear renders were inspected and passed).
+3. First-person local-player views, armor stands, custom player skins, shader packs and third-party armor animation mods.
 4. Multi-client real TCP multiplayer session testing (concurrent reconnect/dimension-travel sync and visual party aura synchronization between two real game clients; server-side multiplayer packet/authority/capability/party logic was verified in GameTests).

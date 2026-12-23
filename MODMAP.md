@@ -116,6 +116,8 @@ gating), alongside the 0.1.2 optional caster starter equipment. See [Bard perfor
 
 ## Decisions
 
+- Starter art uses native 16×16 sprites and 64×32 worn layers. Keep the model paths, vanilla normalized UVs and class data stable. The generators in tools own the PNGs and offline review sheets.
+
 - Epic Knights provides the martial equipment and clothing. Items are named by id
   in `tools/equipment_catalog.py` and resolved from the registry and tags; no Epic Knights class is
   imported (two-handedness is read reflectively in `equipment/Handedness`).

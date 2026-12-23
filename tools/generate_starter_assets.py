@@ -4,7 +4,7 @@
 Usage:
     python3 tools/generate_starter_assets.py             # write all 115 PNGs & 87 models
     python3 tools/generate_starter_assets.py --check     # read-only parity check (exits 1 if stale/missing)
-    python3 tools/generate_starter_assets.py --review    # also write visual contact sheets & humanoid renders to build/art_review/
+    python3 tools/generate_starter_assets.py --review [--before-ref REV]  # compare with Git in build/art_review/
 
 Assets managed under src/main/resources/assets/runicclasses/:
   - textures/item/emblem_<class>.png               (14)
@@ -17,6 +17,7 @@ Assets managed under src/main/resources/assets/runicclasses/:
 Preserves existing class_orb, perk/*, power/*, and mob_effect/* textures untouched.
 """
 
+import argparse
 import os
 import sys
 
@@ -41,8 +42,13 @@ def png_matches(path: str, img: Image.Image) -> bool:
 
 
 def main(argv) -> int:
-    check = '--check' in argv
-    review = '--review' in argv
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true')
+    mode.add_argument('--review', action='store_true')
+    parser.add_argument('--before-ref', default='1cd93e90e219d626a46abb798d0a754593abd4f1')
+    args = parser.parse_args(argv)
+    check, review = args.check, args.review
 
     textures = ART.build_all_textures()
     models = ART.build_all_models()
@@ -87,7 +93,7 @@ def main(argv) -> int:
                 if check:
                     problems.append('UNOWNED textures/models/armor/' + fn)
                 else:
-                    os.remove(os.path.join(armor_dir, fn))
+                    print('Preserving unowned armor texture: ' + fn)
 
     if check:
         for p in problems:
@@ -99,7 +105,13 @@ def main(argv) -> int:
           f'{len(models)} item models ({written_json} written)')
 
     if review:
+        import art_review
+        import generate_icons
+        icons = generate_icons.outputs()
+        if any(not png_matches(os.path.join(TEX_DIR, path), im) for path, im in icons.items()):
+            parser.error('Run python3 tools/generate_icons.py to sync the icons before review.')
         sheets = ART.generate_review_sheets(textures, REVIEW_DIR)
+        sheets += art_review.compare(ROOT, REVIEW_DIR, textures | icons, args.before_ref)
         print(f'wrote {len(sheets)} visual review sheets to {os.path.relpath(REVIEW_DIR, ROOT)}:')
         for s in sheets:
             print('  ' + os.path.relpath(s, ROOT))

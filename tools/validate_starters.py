@@ -12,18 +12,18 @@ Rejects:
   - model parent cycles or bad layer0 references
   - tag cycles, missing required members, or wrong auto_gate exclusions
   - duplicate PNG content across emblems, weapons, or armor icons
-  - invalid image dimensions or semi-transparent alpha values
+  - invalid image dimensions, alpha, covered eyes or gaps between worn layers
+  - divergence from generated starter pixels in --strict mode
   - invalid Better Combat parents or unsupported action combinations
   - defense/budget violations or Monk light-armor violations
 """
 
 import hashlib
 import json
-import os
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -32,8 +32,9 @@ DATA = RES / 'data' / 'runicclasses'
 ASSETS = RES / 'assets' / 'runicclasses'
 
 sys.path.insert(0, str(HERE))
+import class_art  # noqa: E402
+import generate_icons  # noqa: E402
 import starter_catalog as SC  # noqa: E402
-import equipment_catalog as EQ  # noqa: E402
 
 
 def parse_json_unique(path: Path, errors: list):
@@ -165,6 +166,7 @@ def main(argv) -> int:
     # 8. All 87 item models & 16x16 item PNGs + uniqueness hashes + bow override validation
     stems = list(SC.ALL_EMBLEM_IDS) + list(SC.ALL_GEAR_IDS) + list(SC.BOW_PULL_STATES)
     assert len(stems) == 87
+    rendered = class_art.build_all_textures() if strict else {}
     seen_hashes = {}
     for stem in stems:
         mpath = ASSETS / 'models' / 'item' / f'{stem}.json'
@@ -185,26 +187,54 @@ def main(argv) -> int:
                         errors.append('hazel_bow.json must define exactly 3 pulling overrides')
                     elif [o.get('model') for o in overrides] != [f'runicclasses:item/{s}' for s in SC.BOW_PULL_STATES]:
                         errors.append('hazel_bow.json pulling override models out of order/wrong')
-                elif stem in SC.BOW_PULL_STATES:
-                    if 'overrides' in mdoc:
-                        errors.append(f'{stem}.json must not declare recursive overrides')
+                    elif [o.get('predicate') for o in overrides] != [
+                            {'pulling': 1}, {'pulling': 1, 'pull': .65}, {'pulling': 1, 'pull': .9}]:
+                        errors.append('Hazel Bow pull thresholds must be 0, 0.65 and 0.9 while pulling')
+                elif stem in SC.BOW_PULL_STATES and 'overrides' in mdoc:
+                    errors.append(f'{stem}.json must not declare recursive overrides')
         if not tpath.is_file():
             errors.append(f'missing item texture: {tpath.relative_to(ROOT)}')
         else:
             with Image.open(tpath) as im:
                 if im.mode != 'RGBA' or im.size != (16, 16):
                     errors.append(f'{tpath.relative_to(ROOT)}: expected 16x16 RGBA, got {im.size} {im.mode}')
-                alphas = set(im.getchannel('A').getdata())
+                    continue
+                alphas = set(im.getchannel('A').tobytes())
                 if alphas != {0, 255}:
                     errors.append(f'{tpath.relative_to(ROOT)}: alpha must be strictly {{0, 255}}, got {alphas}')
                 digest = hashlib.sha256(im.tobytes()).hexdigest()
+                if strict and im.tobytes() != rendered[f'item/{stem}.png'].tobytes():
+                    errors.append(f'{stem}.png: stale item pixels')
                 if digest in seen_hashes:
                     errors.append(f'duplicate item texture pixel content: {stem}.png == {seen_hashes[digest]}.png')
                 seen_hashes[digest] = stem
 
+    # Abilities share the native item resolution. Include the orb and mob effect atlas.
+    icons = generate_icons.outputs()
+    if len(icons) != 121:
+        errors.append(f'expected 121 class icons, got {len(icons)}')
+    for rel, expected in icons.items():
+        path = ASSETS / 'textures' / rel
+        if not path.is_file():
+            errors.append(f'missing icon {rel}')
+            continue
+        with Image.open(path) as im:
+            if im.mode != 'RGBA' or im.size != (16, 16):
+                errors.append(f'{rel}: expected 16x16 RGBA')
+                continue
+            if set(im.getchannel('A').tobytes()) != {0, 255}:
+                errors.append(f'{rel}: expected binary alpha and clear space')
+            if im.tobytes() != expected.tobytes():
+                errors.append(f'{rel}: stale pixels')
+            digest = hashlib.sha256(im.tobytes()).hexdigest()
+            if digest in seen_hashes:
+                errors.append(f'{rel}: identical to {seen_hashes[digest]}')
+            seen_hashes[digest] = rel
+
     # 9. All 28 worn armor layer textures (64x32 RGBA, alpha {0,255}, non-empty, distinct)
     seen_armor_hashes = {}
     for sp in SC.ALL:
+        layers = {}
         for layer_idx in (1, 2):
             apath = ASSETS / 'textures' / 'models' / 'armor' / f'{sp.set_id}_layer_{layer_idx}.png'
             if not apath.is_file():
@@ -213,14 +243,45 @@ def main(argv) -> int:
             with Image.open(apath) as im:
                 if im.mode != 'RGBA' or im.size != (64, 32):
                     errors.append(f'{apath.relative_to(ROOT)}: expected 64x32 RGBA, got {im.size} {im.mode}')
-                alphas = set(im.getchannel('A').getdata())
-                if not alphas.issubset({0, 255}) or 255 not in alphas:
+                    continue
+                alphas = set(im.getchannel('A').tobytes())
+                alpha = im.getchannel('A')
+                layers[layer_idx] = alpha
+                if layer_idx == 1:
+                    for x in (10, 13):
+                        if alpha.getpixel((x, 12)) or alpha.getpixel((x + 32, 12)):
+                            errors.append(f'{sp.set_id}: covered eye at x={x}')
+                    regions = [(x, 8, x + 8, 16) for x in range(0, 32, 8)]
+                    regions.extend((x, 20, x + 4, 32) for x in range(40, 56, 4))
+                    regions.extend((x, 27, x + 4, 32) for x in range(0, 16, 4))
+                    for box in ((8, 16, 12, 20), (44, 16, 48, 20)):
+                        if alpha.crop(box).getextrema()[0] != 255:
+                            errors.append(f'{sp.set_id}: hole in sole or shoulder at {box}')
+                else:
+                    regions = [(x, 20, x + 4, 31) for x in range(0, 16, 4)]
+                    if alpha.crop((0, 0, 64, 16)).getbbox() or alpha.crop((40, 16, 64, 32)).getbbox():
+                        errors.append(f'{sp.set_id}: leggings spill into head or arms')
+                for box in [*regions, (20, 20, 28, 32), (32, 20, 40, 32)]:
+                    if not alpha.crop(box).getbbox():
+                        errors.append(f'{sp.set_id} layer {layer_idx}: empty UV face {box}')
+                if alphas != {0, 255}:
                     errors.append(f'{apath.relative_to(ROOT)}: bad alpha set {alphas}')
                 digest = hashlib.sha256(im.tobytes()).hexdigest()
                 key = f'{sp.set_id}_layer_{layer_idx}'
+                if strict and im.tobytes() != rendered[f'models/armor/{key}.png'].tobytes():
+                    errors.append(f'{key}.png: stale armor pixels')
                 if digest in seen_armor_hashes:
                     errors.append(f'duplicate worn armor texture: {key}.png == {seen_armor_hashes[digest]}.png')
                 seen_armor_hashes[digest] = key
+
+        if len(layers) == 2:
+            # The neckline, sleeves and head may expose skin. Boots and
+            # leggings must meet even on the insides of the moving legs.
+            combined = ImageChops.lighter(layers[1], layers[2])
+            for box in ((0, 20, 16, 32), (16, 21, 40, 32)):
+                gap = ImageChops.invert(combined.crop(box)).getbbox()
+                if gap:
+                    errors.append(f'{sp.set_id}: exposed skin at UV {box[0]+gap[0]},{box[1]+gap[1]}')
 
     # 10. Verify StarterCatalog.java & RCItems.java exist and reference all 14 slugs
     cat_java = ROOT / 'src' / 'main' / 'java' / 'com' / 'otectus' / 'runicclasses' / 'item' / 'starter' / 'StarterCatalog.java'
@@ -248,7 +309,7 @@ def main(argv) -> int:
         return 1
 
     print(f'validate_starters{" --strict" if strict else ""}: PASS '
-          f'(14 classes, 14 emblems, 70 gear items, 115 PNGs, 87 models, 14 BC files, {all_json_count} JSONs checked)')
+          f'(14 classes, 14 emblems, 70 gear items, 236 PNGs, 87 starter models, 14 BC files, {all_json_count} JSONs checked)')
     return 0
 
 

@@ -22,19 +22,7 @@ import art_weapons as AW
 import art_armor_icons as AI
 import art_armor_layers as AL
 
-RGBA = Tuple[int, int, int, int]
-
-
-def render_grid_16(rows: List[str], palette: Dict[str, RGBA]) -> Image.Image:
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            col = palette.get(ch)
-            if col is None:
-                raise KeyError(f'Unknown palette char {ch!r} at ({x},{y})')
-            px[x, y] = col
-    return img
+from pixel_art import render_grid_16
 
 
 def build_all_textures() -> Dict[str, Image.Image]:
@@ -58,7 +46,7 @@ def build_all_textures() -> Dict[str, Image.Image]:
                 out[f'item/{st}.png'] = render_grid_16(AW.WEAPON_GRIDS[st], wpal)
 
         # 3. 4 Armor inventory sprites
-        apal = AI.build_armor_palette(spec)
+        apal = AI.tailoring_palette(spec)
         for aid in spec.armor_ids:
             out[f'item/{aid}.png'] = render_grid_16(AI.ARMOR_ICON_GRIDS[aid], apal)
 
@@ -71,7 +59,7 @@ def build_all_textures() -> Dict[str, Image.Image]:
     assert len(out) == 115, f'Expected 115 textures, got {len(out)}'
     for rel, im in out.items():
         assert im.mode == 'RGBA', f'{rel}: expected RGBA'
-        alphas = set(im.getchannel('A').getdata())
+        alphas = set(im.getchannel('A').tobytes())
         assert alphas.issubset({0, 255}), f'{rel}: disallowed semi-transparent alpha values {alphas}'
         if rel.startswith('item/'):
             assert im.size == (16, 16), f'{rel}: expected 16x16'
@@ -150,11 +138,11 @@ def _make_base_mannequin() -> Image.Image:
     d.rectangle((8, 8, 15, 15), fill=skin)
     d.rectangle((16, 8, 23, 15), fill=skin_s)
     d.rectangle((24, 8, 31, 15), fill=hair)
-    # Hairline & face cues (eyes at y=11, mouth at y=14)
+    # Hairline & face cues (eyes at y=12, mouth at y=14)
     d.rectangle((0, 8, 31, 9), fill=hair)
-    d.point((10, 11), fill=eye)
-    d.point((13, 11), fill=eye)
-    d.rectangle((11, 13, 12, 13), fill=skin_s)
+    d.point((10, 12), fill=eye)
+    d.point((13, 12), fill=eye)
+    d.rectangle((11, 14, 12, 14), fill=skin_s)
     # Body (neutral dark undershirt)
     d.rectangle((20, 16, 35, 19), fill=under_s)
     d.rectangle((16, 20, 39, 31), fill=under)
@@ -286,7 +274,6 @@ def generate_review_sheets(textures: Dict[str, Image.Image], out_dir: str) -> Li
     BG_PARCH = (234, 226, 208, 255)
     BG_CELL = (42, 39, 49, 255)
     TXT = (238, 232, 218, 255)
-    TXT_DARK = (32, 28, 36, 255)
 
     def scale_nn(im: Image.Image, factor: int) -> Image.Image:
         return im.resize((im.width * factor, im.height * factor), Image.NEAREST)
@@ -296,7 +283,7 @@ def generate_review_sheets(textures: Dict[str, Image.Image], out_dir: str) -> Li
     cw, ch = 152, 226
     sheet1 = Image.new('RGBA', (cols * cw + 20, 2 * ch + 40), BG_DARK)
     d = ImageDraw.Draw(sheet1)
-    d.text((12, 10), 'RUNIC CLASSES - 14 BESPOKE CLASS EMBLEMS (1x, 6x Dark, 6x Parchment)', fill=TXT)
+    d.text((12, 10), 'RUNIC CLASSES - 14 BESPOKE CLASS EMBLEMS (1x, 6x Dark, 5x Parchment)', fill=TXT)
     for idx, sp in enumerate(SC.ALL):
         r, c = divmod(idx, cols)
         x0, y0 = 10 + c * cw, 34 + r * ch
@@ -346,12 +333,12 @@ def generate_review_sheets(textures: Dict[str, Image.Image], out_dir: str) -> Li
 
     # 3. Complete per-class equipment collection (Emblem + Weapon + H/C/L/B = 6 sprites/row for all 14 classes)
     row_h = 84
-    sheet3 = Image.new('RGBA', (660, len(SC.ALL) * row_h + 44), BG_DARK)
+    sheet3 = Image.new('RGBA', (790, len(SC.ALL) * row_h + 44), BG_DARK)
     d = ImageDraw.Draw(sheet3)
     d.text((12, 10), 'RUNIC CLASSES - ALL 14 CLASS COLLECTIONS (EMBLEM, WEAPON, HELM, CHEST, LEGS, BOOTS @ 4x + 1x)', fill=TXT)
     for idx, sp in enumerate(SC.ALL):
         y0 = 36 + idx * row_h
-        d.rectangle((8, y0, 650, y0 + row_h - 6), fill=BG_CELL, outline=(66, 62, 76, 255))
+        d.rectangle((8, y0, 780, y0 + row_h - 6), fill=BG_CELL, outline=(66, 62, 76, 255))
         d.text((14, y0 + 8), f'{sp.display_name}', fill=(242, 210, 122, 255))
         d.text((14, y0 + 24), f'{sp.weapon_name}', fill=TXT)
         d.text((14, y0 + 40), f'Set: {sp.set_id}', fill=(184, 172, 148, 255))
@@ -359,10 +346,10 @@ def generate_review_sheets(textures: Dict[str, Image.Image], out_dir: str) -> Li
         keys = [f'item/{sp.emblem_id}.png', f'item/{sp.weapon_id}.png'] + [f'item/{a}.png' for a in sp.armor_ids]
         for j, k in enumerate(keys):
             im = textures[k]
-            bx = 160 + j * 80
+            bx = 160 + j * 102
             d.rectangle((bx, y0 + 6, bx + 68, y0 + 74), fill=(18, 16, 22, 255))
             sheet3.alpha_composite(scale_nn(im, 4), (bx + 2, y0 + 8))
-            sheet3.alpha_composite(im, (bx + 50, y0 + 56))
+            sheet3.alpha_composite(im, (bx + 76, y0 + 32))
     p3 = os.path.join(out_dir, '03_full_equipment_collections.png')
     sheet3.save(p3)
     written.append(p3)

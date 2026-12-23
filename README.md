@@ -89,6 +89,8 @@ Lore, full perk/power summaries, and starter loadouts: [`docs/classes.md`](docs/
 
 ## Building & Testing
 
+[Inspect the visual comparisons, equipped armor and regeneration steps](docs/release-verification.md#6-visual-asset-verification).
+
 ```bash
 python3 tools/generate_classes.py --check
 python3 tools/generate_icons.py --check

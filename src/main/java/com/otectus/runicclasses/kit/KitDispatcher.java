@@ -3,6 +3,7 @@ package com.otectus.runicclasses.kit;
 import com.otectus.runicclasses.RunicClasses;
 import com.otectus.runicclasses.host.Hosts;
 import com.otectus.runicclasses.integration.instruments.InstrumentIntegration;
+import com.otectus.runicclasses.perk.handlers.BardPerks;
 import com.otectus.runicclasses.perk.handlers.DruidPerks;
 import com.otectus.runicclasses.power.handlers.ClericPowers;
 import com.otectus.runicclasses.registry.RCEffects;
@@ -252,7 +253,7 @@ public final class KitDispatcher {
         }
 
         // Phase 4: Allied support reactions in the same dimension (Anthem, Ward of Light).
-        if (validVictim) {
+        if (validVictim || AllyPolicy.isMcaAllyCandidate(target)) {
             for (ServerPlayer bard : onlineMembers("bard", target.level())) {
                 if (Combat.isAlly(bard, target)) {
                     for (ClassModule module : modules(bard)) module.allyDamaged(bard, target, hit);
@@ -285,7 +286,7 @@ public final class KitDispatcher {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity dying = event.getEntity();
         if (dying.level().isClientSide()) return;
@@ -477,6 +478,17 @@ public final class KitDispatcher {
         ServerPlayer member = member(event.getEntity());
         if (member == null) return;
         for (ClassModule module : modules(member)) module.containerOpened(member, event.getContainer());
+    }
+
+    @SubscribeEvent
+    public static void onContainerClose(PlayerContainerEvent.Close event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
+        ServerPlayer member = member(player);
+        if (member != null) {
+            for (ClassModule module : modules(member)) module.containerClosed(member, event.getContainer());
+        }
+        // Always release tracked Silver Tongue discounts even if the player changed class mid-trade.
+        BardPerks.releaseDiscounts(player.getUUID(), event.getContainer());
     }
 
     // -- ticks -----------------------------------------------------------------------------------

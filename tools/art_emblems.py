@@ -8,9 +8,10 @@ Every emblem adheres strictly to §3:
   - Distinct focal silhouette and structural negative-space holes per class
 """
 
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 
 import starter_catalog as SC
+from pixel_art import grid
 
 
 def hex_rgba(h: str) -> Tuple[int, int, int, int]:
@@ -27,298 +28,77 @@ def mix(c1: Tuple[int, int, int, int], c2: Tuple[int, int, int, int], t: float) 
     )
 
 
-OUTLINE = hex_rgba(SC.LUTUM_OUTLINE)      # #19171D
-GOLD = hex_rgba(SC.LUTUM_GOLD)            # #F2D27A
+OUTLINE = hex_rgba(SC.LUTUM_OUTLINE)  # #19171D
+GOLD = hex_rgba(SC.LUTUM_GOLD)  # #F2D27A
 GOLD_SHADE = (164, 126, 56, 255)
 PARCHMENT = hex_rgba(SC.LUTUM_PARCHMENT)  # #EAE2D0
 PARCH_SHADE = (182, 169, 144, 255)
-MUTED = hex_rgba(SC.LUTUM_MUTED)          # #B8AC94
+MUTED = hex_rgba(SC.LUTUM_MUTED)  # #B8AC94
 HIDE_MID = (122, 78, 52, 255)
 HIDE_DARK = (74, 44, 30, 255)
 WHITE_PURE = (248, 245, 236, 255)
 CLEAR = (0, 0, 0, 0)
 
-EMBLEM_GRIDS: Dict[str, List[str]] = {
-    # 1. Barbarian — Broken boar tusk: heavy C curving (3,3)->(8,14)->(14,5), two chips in top, hide-bound root
-    'barbarian': [
-        '................',
-        '................',
-        '..OOO...........',
-        '.OHLhO......OO..',
-        '.OHhBO.....OGWO.',
-        '.OHBBO.....OLGO.',
-        '.OOBSO....OLBSO.',
-        '.OOBSO...OOBBSO.',
-        '..OBBSO.OOBBSO..',
-        '..OLBB.O.OBBSO..',
-        '..OOBBB.BBBSSO..',
-        '...OOBBBBBSSO...',
-        '....OOBBBSSO....',
-        '.....OOBSSO.....',
-        '......OOOO......',
-        '................',
-    ],
-
-    # 2. Fighter — Visored helm in profile: dome x3-12, slit y6, jutting nose (14,8), 3 squared chin teeth
-    'fighter': [
-        '................',
-        '....OOOOOO......',
-        '...OGLLLLBO.....',
-        '..OGLBBBBBSO....',
-        '..OLBBBBBBBSO...',
-        '..OBBBOOOOOOO...',
-        '..OBBO..OOOOO...',
-        '..OBBBOOOLLBBO..',
-        '..OBBBBBBBBLGGO.',
-        '..OBBBSSSBBBBBO.',
-        '..OOBBSOOBBSSO..',
-        '...OBBO.OB.BO...',
-        '...O.O..O..O....',
-        '................',
-        '................',
-        '................',
-    ],
-
-    # 3. Monk — Knotted prayer cord: 10px open bead circle with 4x4 clear center above 3x3 knot & twin hanging ends
-    'monk': [
-        '................',
-        '.....OOOOOO.....',
-        '...OOLGLLBBOO...',
-        '..OLGSOOOOSBBO..',
-        '..OBSO....OSBO..',
-        '..OLBO....OBSO..',
-        '..OBSO....OSBO..',
-        '..OLBO....OBSO..',
-        '..OOBSOOOOSBOO..',
-        '...OOOBBBBOOO...',
-        '.....OOLBSO.....',
-        '.....OOBSSO.....',
-        '....OOBOOBOO....',
-        '...OLBO..OBSO...',
-        '...OOO....OOO...',
-        '................',
-    ],
-
-    # 4. Rogue — Folded half-mask: sharp outer corners (1,4) & (14,2), two clear rising eye slots, point at (8,13)
-    'rogue': [
-        '................',
-        '...........OOO..',
-        '.........OOGLO..',
-        '.OOO....OLBBBO..',
-        '.OGLO..OLBBBBO..',
-        '.OLBBOOOLBBBBBO.',
-        '.OOBBLBBBBBBBSO.',
-        '..OB..OBBB..BSO.',
-        '..OB..OBBB..BSO.',
-        '..OOBBBBBBBBSO..',
-        '...OOBBBBBSSO...',
-        '....OOBBBSSO....',
-        '.....OOBSSO.....',
-        '......OBSO......',
-        '.......OO.......',
-        '................',
-    ],
-
-    # 5. Ranger — Barbed flight feather: diagonal spine (2,14)->(12,1), right vane split twice, pale nock at foot
-    'ranger': [
-        '................',
-        '..........OOO...',
-        '.........OGGLO..',
-        '........OLBBBO..',
-        '.......OLBGBSO..',
-        '......OLBBBSO...',
-        '.....OLBBBS..O..',
-        '....OLBBGB.OBO..',
-        '....OBBBB.OBSO..',
-        '...OLBBBSOBSO...',
-        '...OBBGB.OSO....',
-        '..OOBBB.OOO.....',
-        '..OPGBOO........',
-        '.OWPPO..........',
-        '.OOWO...........',
-        '................',
-    ],
-
-    # 6. Bard — Lyre: flared tips x2 & x13 rising to y2, round lower bout y13, 3 clean vertical strings & gold bridge
-    'bard': [
-        '................',
-        '.OOO........OOO.',
-        '.OGLO......OLGO.',
-        '.OLBOOOOOOOOBSO.',
-        '.OOBO.G.G.G.BSO.',
-        '..OBO.G.G.G.BO..',
-        '..OLB.G.G.G.BO..',
-        '..OBO.G.G.G.BO..',
-        '..OLBOOOOOOOBO..',
-        '..OBBKKKKKKBBO..',
-        '..OLBBBBBBBBSO..',
-        '...OBBBBBBBSSO..',
-        '....OOBBBBSSO...',
-        '.....OOOOOOO....',
-        '................',
-        '................',
-    ],
-
-    # 7. Cleric — Hanging censer: tall triangular suspension gap over stepped bowl y8-11, single cyan coal, drop y14
-    'cleric': [
-        '................',
-        '......OOOO......',
-        '......OKKO......',
-        '.....OO..OO.....',
-        '....OOK..KOO....',
-        '...OOK....KOO...',
-        '..OOK......KOO..',
-        '..OOOOOGGOOOOO..',
-        '.OLBBBBGGBBBBSO.',
-        '.OOBBBBBBBBBSSO.',
-        '..OOBBBBBBBSSO..',
-        '...OOBBBBBSSO...',
-        '....OOOOOOOO....',
-        '......OKSO......',
-        '......OOOO......',
-        '................',
-    ],
-
-    # 8. Druid — Split acorn: forked green shoot opening to upper corners, tilted scalloped cap y6, pointed nut (8,14)
-    'druid': [
-        '................',
-        '.OOO........OOO.',
-        '.OGLO......OLGO.',
-        '..OBGO....OGBO..',
-        '..OOBBO..OBBOO..',
-        '...OOHBHHBHOO...',
-        '..OHHhHhHhHhHO..',
-        '..OHHHhHHhHHhO..',
-        '...OOLBBBBSSO...',
-        '...OLBBBBBBSSO..',
-        '....OBBBBBSSO...',
-        '....OOBBBBSSO...',
-        '.....OOBBSSO....',
-        '......OOBSO.....',
-        '.......OOO......',
-        '................',
-    ],
-
-    # 9. Sorcerer — Fractured ember bolt: wide 3-step crown x7-14, shears left to (3,9), bright elbow, ends (5,14)
-    'sorcerer': [
-        '................',
-        '......OOOOOOOO..',
-        '.....OGGLLBBBGO.',
-        '.....OLBBBBBSOO.',
-        '....OLBBBBSSOO..',
-        '....OBBBBSSO....',
-        '...OLBBBGSO.....',
-        '..OLBBGGSO......',
-        '..OBBGGLLBBO....',
-        '.OOBBGGGBBSSO...',
-        '..OOOBBGGSSO....',
-        '.....OBGSSO.....',
-        '....OLBGSO......',
-        '....OBBSO.......',
-        '....OOOO........',
-        '................',
-    ],
-
-    # 10. Warlock — Contract eye: single vertical sour-green slit in almond eye, two horn tips y2, wax drip x9
-    'warlock': [
-        '................',
-        '...OO......OO...',
-        '..OGBO....OBGO..',
-        '...OBBOOOOBBO...',
-        '..OLBBBBBBBBSO..',
-        '.OLBBOOGGOOBBSO.',
-        '.OBBO.OGGO.OBSO.',
-        '.OBBO.OGGO.OBSO.',
-        '..OBBOOGGOOBSO..',
-        '...OOBBBBBSSO...',
-        '.....OOOOBBSO...',
-        '........OBSO....',
-        '........OBSO....',
-        '........OGSO....',
-        '.........OO.....',
-        '................',
-    ],
-
-    # 11. Wizard — Open folio: cyan spine x7, staggered page tops, center cut y4, folded light corner (13,9), broad W-bottom
-    'wizard': [
-        '................',
-        '........OOOO....',
-        '..OOOO.OPPPPO...',
-        '.OPPPPOOPPPPSO..',
-        '.OPPPP.OPPPPPO..',
-        '.OBPPBOGOPPPPO..',
-        '.OBBBBOOGOBBBO..',
-        '.OLBBBOOGOBBSO..',
-        '.OBBBBOOGOBPPGO.',
-        '.OLBBBOOGOBPGGO.',
-        '.OBBBBOOGOBBBO..',
-        '.OOBBBOOGOBSSO..',
-        '..OOBBOOGOBSO...',
-        '...OOO.OO.OO....',
-        '................',
-        '................',
-    ],
-
-    # 12. Artificer — Offset escapement: 6 stub teeth in stepped brass disk, 3x3 transparent axle hole, teal lever to (14,3)
-    'artificer': [
-        '................',
-        '.....OOO........',
-        '.....OLBO...OOO.',
-        '...OOOBBOO.OGGO.',
-        '..OLBBBBBOOGGO..',
-        '..OOBBBOOOGSO...',
-        '..OLBO...OBSO...',
-        '.OOBBO...OBBBO..',
-        '.OLBBO...OBBBBO.',
-        '.OOBBOOO.OBBSSO.',
-        '..OBBBBBBBBSSO..',
-        '..OOBBBSSBBSOO..',
-        '..OOOBBOOBBBO...',
-        '.....OOO.OOO....',
-        '................',
-        '................',
-    ],
-
-    # 13. Paladin — Sun gate: white upright rectangular doorway in golden rising half-sun, 5 separated rays, squared feet y13
-    'paladin': [
-        '................',
-        '.......OO.......',
-        '...OO..OG..OO...',
-        '..OGGO.OO.OGGO..',
-        '...OO.OOOO.OO...',
-        '....OGLLLLGO....',
-        '.OO.OLBWWBBO.OO.',
-        '.OGOOBBWWBBSOGO.',
-        '.OO.OLBWWBBSOOO.',
-        '...OLBBWWBBBSO..',
-        '...OBBBWWBBBSSO.',
-        '...OBBBWWBBBSSO.',
-        '...OBBBOOBBBSSO.',
-        '...OOBBO.OOBSSO.',
-        '....OOO...OOOO..',
-        '................',
-    ],
-
-    # 14. Classless — Forked road marker: two opposing broken-end planks on off-center post, 2px gap, chalk nail each
-    'classless': [
-        '................',
-        '.....OOO........',
-        '.....OLBO.......',
-        '..OOOOOBOOOOO...',
-        '.OLBBGBBBBBBSO..',
-        '..OOBBBBBBBSSO..',
-        '.....OBSO.......',
-        '.....OLBO.......',
-        '..OOOOOBOOOO....',
-        '.OLBBBBBGBBSO...',
-        '..OOBBBBBBBSSO..',
-        '.....OBSO.......',
-        '.....OLBO.......',
-        '.....OBSO.......',
-        '.....OOOO.......',
-        '................',
-    ],
+# Inner cutouts marked '-' must remain clear even alongside a stroke.
+DESIGNS = {
+    'barbarian': """
+        LG.B GLBS pHHh hpkH......W HhhS......G LBBS.....GL
+        .LBS....GLB .GLB...GLBS ..BLGGGLBS ..SBLBBBS ...SBBSS .....SS
+    """,
+    'fighter': """
+        ...GGLL ..GWLLBBS .GLBBBLBBS .LBBSBBSSS .BBSSLLGGGL
+        .BSkKSDDDDD .SSBLLLLLBBL .BSDSBGBBBS .SS..BSBSDS .S...BSBS.S
+    """,
+    'monk': """
+        ....GL.GB ..GLBS.BSGL .BS......BS GL........GL BS........BS .L........L
+        .GL......GL .BS.GL.GLBS ...BSSKBS .....GL ....KBSk ...GL..BL ..BS....SB
+    """,
+    'rogue': """
+        ...........G G........GLB LGL..GL.GLBS .BLGLBLBBSB .B--BLBS--B
+        .LS--BS--BS ..BLBLBSBS ...BLBSBS ....LBBS .....BS
+    """,
+    'ranger': """
+        .........LG .......GLLB ......GLBSB ....L.LBSB ...GLBBG.. ...LBLG.BS
+        ..GLBGSS ..BLG.BB ..LGSS .pP .GP K.
+    """,
+    'bard': """
+        GL........GL LBS......LBS .BLKKKKKKLB .BS.P.P.PBS .LB.P.P.PLB
+        .GL.P.P.PBS .BL.P.P.PBS ..BLkkkkBS ..GLBBBBBS ...BLKKBS ....SBBS
+    """,
+    'cleric': """
+        .....K ....kWk ....G.G ...P...p ..P..G..p .P..GGB..p
+        GLKKKKKKKKL .BSpSpSpSB ..PLBBBBS ...SBLBS .....K .....p
+    """,
+    'druid': """
+        GL.......LG LLB....GLBB .SBB..GLBS ...BGGLS ..kkHHHHkk .KkKkKkKhHh
+        .hHhHhHhHh ..GLBLBBS ..GLBBBS ...LBSS ....BS
+    """,
+    'sorcerer': """
+        ......GLLLL .....GGLLBS ....GLBBS ...GLBS ..GGL.G .GGLBBBBB
+        LLLGGLLBS SSSSLBBS ...GLBS ...GBS ..GL ..B
+    """,
+    'warlock': """
+        .G........L .LB......LB .BSGLLLLGSS .LBSBBBBBSL LB--BGGB--BS
+        .BL-BGG--BS ..BL-BG-BS ...SBLBBS .....SL ......B ......S
+    """,
+    'wizard': """
+        ........GLL .GLL...GLBB GLBBL.GLBBBS LSSSBGBSSSBS LLBBSGLBBBBS
+        LSSSBGBSSSGS LBBBLGLBBGGS GLLBBGLBBBBL BSSLLGLSSSSB ....SBBS
+    """,
+    'artificer': """
+        ....LL....G .LL.BS..GLG .BLKLBBGLB ..KBSBGLB GKB---BSBLL BBL---BLBSS
+        ..L---BBS ..KBLBBBS .LB.SSS.LS .S..BL..SS ....BS
+    """,
+    'paladin': """
+        .....G G....L....G .L.......L ...GLLLB ..GLLLBBBS GLBBGGGBBBLG
+        .LBSGWGSBS .GBSGWGSBS .LBSGWGSBS .BBBGBGBBS GLBSGGGSBBL
+    """,
+    'classless': """
+        ....Lp ....BS LLLLGLLLB GLBBPWBBBSL BSLBSBBBBBS ....BS ....BS
+        .GLLLLLLLB LBBBPWSSBSB BSSBBBBBBS ....LS ....BS ....SS
+    """,
 }
+EMBLEM_GRIDS = {slug: grid(pattern, margin=1) for slug, pattern in DESIGNS.items()}
 
 
 def build_emblem_palette(spec: SC.StarterClassSpec) -> Dict[str, Tuple[int, int, int, int]]:
@@ -354,5 +134,6 @@ def validate_emblems() -> None:
             if y in (0, 15):
                 assert row == '.' * 16, f'{slug}: row {y} violates transparent outer border'
             assert row[0] == '.' and row[15] == '.', f'{slug}: row {y} touches x=0 or x=15 outer border'
+        assert set('BSG') <= set(''.join(rows)), f'{slug}: missing class body, shade or glint'
         opaque = sum(1 for r in rows for ch in r if ch != '.')
         assert 55 <= opaque <= 170, f'{slug}: opaque count {opaque} out of visual bounds'
