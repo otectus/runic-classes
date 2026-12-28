@@ -1,12 +1,15 @@
 # Starter Equipment Migration, Grant Lifecycle & Rollback Guide
 
-This guide covers Runic Classes `0.2.0` (`ClassState` Schema 3), its server-authoritative starter grant
-journal (`runicclasses_grants`), existing-world migration from `0.1.x`, legacy unopened bag conversion,
-operator recovery, and safe rollback procedures.
+This guide covers Runic Classes `0.2.x` (`0.2.0` / `0.2.1`, `ClassState` Schema 3), its server-authoritative
+starter grant journal (`runicclasses_grants`), existing-world migration from `0.1.x`, legacy unopened bag
+conversion, operator recovery, and safe rollback procedures.
+
+> [!NOTE]
+> Upgrading from **`0.2.0` to `0.2.1`** is a drop-in update with zero schema, item ID, or armor material changes.
 
 ---
 
-## 1. What Changed in `0.2.0`
+## 1. What Changed in `0.2.x`
 
 1. **Standalone Forge support**: `origins`, `runicskills`, and `magistuarmory` are optional dependencies.
    - When Origins and Runic Skills are installed (the Runecraft RPG suite), they remain authoritative for
@@ -31,7 +34,7 @@ operator recovery, and safe rollback procedures.
 
 ---
 
-## 2. Existing-World Migration (`0.1.x` -> `0.2.0`)
+## 2. Existing-World Migration (`0.1.x` -> `0.2.x`)
 
 Upgrading an existing `0.1.0`–`0.1.5` world requires **no manual migration steps**:
 
@@ -94,7 +97,7 @@ If the bag was already opened, lost, traded, or belongs to a different class, co
 |---|---|---|
 | `starterEquipment.enabled` | `true` | Master switch for direct essential weapon + 4-piece armor grants. |
 | `starterEquipment.autoEquipEmpty` | `true` | Auto-equip empty legal armor slots and place weapon in an empty hotbar slot. |
-| `starterEquipment.overflow` | `SAFE_DROP` | `SAFE_DROP` (safe loaded floor, owner-targeted, finite lifespan) or `HOLD` (pending claim mailbox). |
+| `starterEquipment.overflow` | `SAFE_DROP` | `SAFE_DROP` (safe loaded floor, owner-targeted, standard 5-minute / `6000`-tick finite lifespan; unsafe falls back to `HOLD`) or `HOLD` (pending claim mailbox). |
 | `starterEquipment.policy` | `ONCE` | `ONCE` or `ADMIN_RECOVERY` (enables single audited level-3 slot recovery). |
 | `starterEquipment.deliveryMode` | `NATIVE` | `NATIVE` (unique 5-piece sets) or `LEGACY` (explicit opt-in to Epic Knights candidates delivered directly). |
 | `starterEquipment.includeLegacyShield` | `false` | Optional verified legacy shield for Fighter/Paladin via extras route when installed. |
@@ -105,12 +108,13 @@ If the bag was already opened, lost, traded, or belongs to a different class, co
 
 ## 6. Backup & Rollback Warning
 
-`0.2.0` registers 84 new items (14 emblems + 70 starter gear items) and persists `runicclasses_grants`
-in the overworld `data/` directory alongside Schema 3 capability tags.
+`0.2.x` registers 84 additional items beyond `class_orb` (14 emblems + 70 starter gear items = 85 total
+registered items) and persists `runicclasses_grants` in the overworld `data/` directory alongside Schema 3
+capability tags.
 
 - **Always back up** `world/` (including `playerdata/` and `data/runicclasses_grants.dat`),
   `serverconfig/runicclasses-server.toml`, and your `mods/` folder as a single unit before upgrading.
-- **Do not down-migrate in place** by merely replacing the JAR with `0.1.5` on a live `0.2.0` save:
+- **Do not down-migrate in place** by merely replacing the JAR with `0.1.5` on a live `0.2.x` save:
   removing registered item IDs will strip starter weapons/armor from player inventories and containers,
   and `0.1.5` does not understand Schema 3 or `runicclasses_grants`. Restore the full backup unit if a
   downgrade is ever required.

@@ -70,7 +70,7 @@ Inspire nearby allies with attacks or supported instruments. Spend less XP when 
 
 - **Aptitudes:** Intelligence and Fortune start at level 8 (cap +8); Intelligence unlocks class Powers.
 - **Starter kit:** Tuning Foil, Waysong armor (Cap, Coat, Hose, Shoes), survival provisions, and an instrument when available.
-- Starting (Lv 8): Quick Study (-5% XP level-up cost) and Silver Tongue (10% vanilla villager trade discount).
+- Starting (Lv 8): Quick Study (-5% XP level-up cost) and Silver Tongue (10% trade discount on vanilla, MCA Reborn, and other modded villagers, excluding Wandering Traders; defers Numismatic Overhaul coin offers when Runecraft Core is loaded).
 - Unlockable: Lv 16 Battle Hymn (+8% party attack speed within 8 blocks in combat/performance), Lv 16 Fortune's Chord (+1 Luck), Lv 24 Hexbreaking Hymn (-30% harmful duration within 8 blocks), Lv 36 Crescendo (10 allied hits/beats -> heal 2 HP within 8 blocks).
 - Mark - Opening Verse: Hit or new performance after 10s out of combat grants party Speed I 4s within 8 blocks (12s CD).
 - Seal - Dissonance: Hit applies Weakness I & Slowness I 4s within 4 blocks of target (20s CD).

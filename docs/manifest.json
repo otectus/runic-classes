@@ -17,7 +17,7 @@
       "nav_title": "Getting Started",
       "section": "players",
       "order": 1,
-      "summary": "Install Runic Classes on 1.20.1 Forge, craft the Class Orb, review required and optional mods, and follow a first-10-minutes walkthrough."
+      "summary": "Install Runic Classes 0.2.1 on 1.20.1 Forge (standalone or with Origins, Runic Skills, and MCA Reborn), craft the Class Orb, and follow a first-10-minutes walkthrough."
     },
     {
       "file": "CLASSES.md",
@@ -26,7 +26,7 @@
       "nav_title": "Playable Classes",
       "section": "players",
       "order": 2,
-      "summary": "Complete guide to all 13 playable classes and Classless, starting Aptitudes, cap raises, Class Orb swaps, and all 78 Perks and 39 Powers."
+      "summary": "Complete guide to all 13 playable classes and Classless, starting Aptitudes, cap raises, standalone ranks, Class Orb swaps, and all 78 Perks and 39 Powers."
     },
     {
       "file": "PERKS_AND_POWERS.md",
@@ -35,7 +35,7 @@
       "nav_title": "Perks & Powers",
       "section": "players",
       "order": 3,
-      "summary": "Deep dive into the 8-36 Perk ladder, Mark/Seal/Crown prerequisites, additive combat math, lethal-save lockouts, and Bard performances."
+      "summary": "Deep dive into Runic Skills and standalone 8-36 progression, Mark/Seal/Crown gates, combat math, AllyPolicy (including MCA Reborn villagers), HIGH-priority lethal saves, and Bard performances."
     },
     {
       "file": "STARTER_KITS.md",
@@ -44,12 +44,12 @@
       "nav_title": "Starter Kits & Equipment",
       "section": "players",
       "order": 4,
-      "summary": "How one-time starter kits deliver unique class weapons and 4-piece outfits directly, separate supplies/extras, handle Treasure Bags, and enforce Level-1 usability."
+      "summary": "How one-time starter kits deliver 70 unique class weapons and 4-piece outfits directly, separate supplies and extras, handle Treasure Bags, and enforce Level-1 usability."
     },
     {
       "file": "starter-migration.md",
       "slug": "runic-classes-starter-migration",
-      "title": "Runic Classes: Existing World Migration (0.1.x to 0.2.0)",
+      "title": "Runic Classes: Existing World Migration (0.1.x to 0.2.x)",
       "nav_title": "Starter Migration",
       "section": "pack-makers",
       "order": 12,
@@ -62,7 +62,7 @@
       "nav_title": "Commands",
       "section": "pack-makers",
       "order": 5,
-      "summary": "Reference for every /runicclasses subcommand, permission level, player kit preview, equipment explain trace, and pack validation tool."
+      "summary": "Reference for every /runicclasses subcommand across permission levels 0, 2, and 3, including standalone selection/progression, kit preview, claims, audit, conversion, and recovery."
     },
     {
       "file": "CONFIGURATION.md",
@@ -80,7 +80,7 @@
       "nav_title": "Compatibility",
       "section": "pack-makers",
       "order": 7,
-      "summary": "Dependency matrix, client/server sync protocol, Runic Skills hooks, Runic Races layering, Epic Knights, magic mods, and Bard instruments."
+      "summary": "Dependency matrix, Protocol 2 sync, Runic Skills hooks, Runic Races layering, MCA Reborn allies, Numismatic Overhaul deferral, Better Combat, Epic Knights, magic mods, and Bard instruments."
     },
     {
       "file": "PACK_AUTHORS.md",
@@ -89,7 +89,7 @@
       "nav_title": "Pack Authors",
       "section": "pack-makers",
       "order": 8,
-      "summary": "Datapack schemas and inline JSON examples for class definitions, Power overrides, starter loadouts, bag loot tables, tags, and recipes."
+      "summary": "Datapack schemas and inline JSON examples for class definitions, Power overrides, starter loadouts, SupplyPlan bag loot tables, tags, Better Combat, and recipes."
     },
     {
       "file": "classes.md",
@@ -98,7 +98,7 @@
       "nav_title": "Class & Kit Reference",
       "section": "reference",
       "order": 9,
-      "summary": "Generated reference listing all 13 classes, Classless, and slot-by-slot candidate fallback chains and fresh starter equipment tables."
+      "summary": "Complete reference listing all 13 classes, Classless, and slot-by-slot candidate fallback chains and fresh starter equipment tables."
     },
     {
       "file": "equipment.md",
@@ -107,7 +107,7 @@
       "nav_title": "Starter Equipment Spec",
       "section": "reference",
       "order": 10,
-      "summary": "Technical specification for class_equipment resolution, Treasure Bags checks, legacy player auditing, and pack bag override migration."
+      "summary": "Technical specification for StarterPolicy, StarterGrantService, SupplyPlan, class_equipment extras resolution, Treasure Bags checks, and pack bag override migration."
     },
     {
       "file": "FAQ.md",
@@ -116,7 +116,7 @@
       "nav_title": "FAQ & Troubleshooting",
       "section": "players",
       "order": 11,
-      "summary": "Troubleshooting answers for missing starter bags, locked gear fallbacks, Class Orb level clamps, Bard triggers, and reload failures."
+      "summary": "Troubleshooting answers for missing starter kits, overflow claims, standalone Forge mode, Class Orb level clamps, MCA Reborn allies, Bard triggers, and fail-closed reloads."
     }
   ]
 }

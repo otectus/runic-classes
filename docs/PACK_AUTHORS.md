@@ -10,14 +10,17 @@ Runic Classes is heavily datapack-driven. Class starting levels, cap bonuses, Pe
 | :--- | :--- | :--- |
 | `data/runicclasses/classes/<class>.json` | `ClassDefinitionLoader` | **Fail-closed** on `/reload`: any error aborts and keeps the previous snapshot live |
 | `data/runicclasses/powers/cls_<class>_<slug>.json` | Runic Skills `PowerOverridesReloadListener` | Per-file try/catch; ignores `display_*.json` Apoli files |
-| `data/runicclasses/starter_loadouts/<class>.json` | `LoadoutManager` | **Fail-closed** on `/reload`: keeps previous snapshot, or falls back to jar defaults on first load |
-| `data/runicclasses/loot_tables/bags/<class>.json` | Minecraft Loot Tables | Standard `minecraft:gift` table containing `runicclasses:class_equipment` |
+| `data/runicclasses/starter_loadouts/<class>.json` | `LoadoutManager` | **Fail-closed** on `/reload`: keeps previous snapshot, or falls back to jar defaults on first load; normalized at runtime by `StarterPolicy` |
+| `data/runicclasses/loot_tables/bags/<class>.json` | Minecraft Loot Tables | Standard `minecraft:gift` table containing survival supplies + at most one `runicclasses:class_equipment` entry (`SupplyPlan` validated) |
 | `data/runicclasses/treasurebags_types/<class>_kit.json` | Treasure Bags `BagTypeManager` | Must keep `"lootTable"` pointing to the class's bag loot table |
-| `data/runicclasses/tags/blocks/*.json` & `tags/items/*.json` | Vanilla Tag Reload | Read live at use time (no restart needed) |
-| `data/runicclasses/origin_layers/class.json` | Origins Forge | Layer order `20` |
-| `data/runicclasses/origins/<class>.json` & `powers/display_*.json` | Origins / Apoli | Display panels shown in **Choose your Class** |
+| `data/runicclasses/tags/blocks/*.json` & `tags/items/*.json` | Vanilla Tag Reload | Read live at use time (no restart needed); 2 block tags + 7 item tags |
+| `data/runicskills/tags/items/auto_gate/excluded.json` | Runic Skills / Vanilla Tags | Literal Level-1 auto-gate exclusions for all 70 native starter items |
+| `data/runicclasses/runicskills/gates/starter_stone_weapons.json` | Runic Skills Gate Loader | Allows legacy Epic Knights stone weapons when `magistuarmory` is installed (`deliveryMode = LEGACY`) |
+| `data/runicclasses/weapon_attributes/<weapon>.json` | Better Combat (optional) | Data-only weapon swing presets for all 14 starter weapons |
+| `data/runicclasses/origin_layers/class.json` | Origins Forge (optional) | Layer order `20` |
+| `data/runicclasses/origins/<class>.json` & `powers/display_*.json` | Origins / Apoli (optional) | Display panels shown in **Choose your Class** |
 | `data/runicclasses/recipes/class_orb.json` | Vanilla Recipe Manager | Shaped crafting recipe for `runicclasses:class_orb` |
-| `assets/runicclasses/lang/en_us.json` | Client Resource Pack | Localization keys (`origin.*`, `perk.*`, `power.*`, `school.*`, `bag.*`, `item.*`) |
+| `assets/runicclasses/lang/en_us.json` | Client Resource Pack | Localization keys (`origin.*`, `perk.*`, `power.*`, `school.*`, `bag.*`, `item.*`, `screen.*`) |
 
 > [!TIP]
 > After editing datapacks and running `/reload`, always run **`/runicclasses validate`** and **`/runicclasses equipment validate`** as an operator to confirm zero errors or broken bag routes.
@@ -123,7 +126,9 @@ Class definitions live at `data/runicclasses/classes/<class>.json`. Registered P
 - `stats.primary` and `stats.secondary` must be two distinct registered `runicskills` Aptitudes.
 - `start_level` must be `>= 1` (defaults to `8` if omitted), and `cap_bonus` must be `>= 0` (defaults to `8` if omitted).
 - `perks` must list **exactly 6** unique registered Perks belonging to that class, with `gate` (`"primary"` or `"secondary"`) matching the Perk's registered Aptitude and `level` in `1..(skillMaxLevel + cap_bonus)`. Unknown `values` keys emit a warning; absent keys fall back to `ClassKit` defaults.
+- **Numeric bounds (`ClassDefinitionValidator`):** Every Perk value must be finite and nonnegative (`>= 0`). Radii must be whole numbers in `0..16` (`0..4` for `cls_druid_lord_of_the_grove`); `cls_druid_lord_of_the_grove`'s `interval` must be `10..600s`; `duration`, `cooldown`, `window`, `delay`, and `interval` values cap at `600s`; `chance`, `reduction`, `threshold`, and `discount` cap at `100%`; `hits` must be whole numbers in `1..64`.
 - `powers` must supply one Mark, Seal, and Crown matching that class's school (`runicclasses:<class>`) and governed by `stats.primary`.
+- If a loaded class definition is missing for a player's active class, Runic Classes quarantines live effects and transient modifiers for that player without stripping persisted bookkeeping until the definition is repaired.
 
 ### Complete Perk `values` Keys Reference
 
@@ -283,9 +288,13 @@ Class Powers use **Runic Skills'** `PowerOverridesReloadListener`, which scans `
 
 `LoadoutParser` enforces strict schema version `1` (`"schema_version": 1`). Every rejection names the exact file and field path; if any file fails on `/reload`, the previous loadout snapshot stays live (on first server startup, bundled defaults load from the mod jar).
 
+At runtime, **`StarterPolicy`** normalizes the parsed snapshot according to `starterEquipment.deliveryMode`:
+- **`NATIVE` (default):** Essential slots (`primary` weapon, `head`/`chest`/`legs`/`feet` armor, and Ranger's `ranged` bundle with 16 arrows) resolve to Runic Classes' 70 unique starter items and deliver **directly** via `StarterGrantService`. Pack-authored functional extras (tools such as Runecraft Core's flint pickaxe/hoe, spell focuses, potions, instruments, custom utilities) are preserved and delivered via `runicclasses:class_equipment` inside `bags/<class>.json`.
+- **`LEGACY`:** Resolves the preserved schema-1 Epic Knights armory catalog (`LegacyStarterCatalog`) — or your custom non-native override candidates — while still delivering essential slots directly and extras through the bag table.
+
 ### Inline Loadout Examples
 
-**Melee + Shield + Dyed Armor (`data/runicclasses/starter_loadouts/fighter.json`):**
+**Native Melee + 4-Piece Armor (`data/runicclasses/starter_loadouts/fighter.json`):**
 
 ```json
 {
@@ -297,20 +306,24 @@ Class Powers use **Runic Skills'** `PowerOverridesReloadListener`, which scans `
       "role": "melee",
       "count": 1,
       "required": true,
-      "actions": ["ATTACK"],
+      "actions": ["ATTACK", "USE", "TAKE"],
       "candidates": [
-        { "item": "magistuarmory:stone_shortsword" },
-        { "item": "magistuarmory:wood_shortsword" }
+        { "item": "runicclasses:line_sword" }
       ]
     },
     {
-      "id": "shield",
-      "role": "shield",
+      "id": "offhand",
+      "role": "intentionally_empty"
+    },
+    {
+      "id": "head",
+      "role": "armor",
       "count": 1,
       "required": true,
-      "actions": ["USE", "EQUIP"],
+      "actions": ["EQUIP", "USE", "TAKE"],
+      "equipment_slot": "head",
       "candidates": [
-        { "item": "magistuarmory:wood_heatershield" }
+        { "item": "runicclasses:watch_line_helmet" }
       ]
     },
     {
@@ -318,12 +331,32 @@ Class Powers use **Runic Skills'** `PowerOverridesReloadListener`, which scans `
       "role": "armor",
       "count": 1,
       "required": true,
-      "actions": ["EQUIP"],
+      "actions": ["EQUIP", "USE", "TAKE"],
       "equipment_slot": "chest",
-      "color": "#596775",
       "candidates": [
-        { "item": "magistuarmoryaddon:chained_gambeson" },
-        { "item": "magistuarmory:gambeson_chestplate" }
+        { "item": "runicclasses:watch_line_chestplate" }
+      ]
+    },
+    {
+      "id": "legs",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": ["EQUIP", "USE", "TAKE"],
+      "equipment_slot": "legs",
+      "candidates": [
+        { "item": "runicclasses:watch_line_leggings" }
+      ]
+    },
+    {
+      "id": "feet",
+      "role": "armor",
+      "count": 1,
+      "required": true,
+      "actions": ["EQUIP", "USE", "TAKE"],
+      "equipment_slot": "feet",
+      "candidates": [
+        { "item": "runicclasses:watch_line_boots" }
       ]
     }
   ],
@@ -331,41 +364,30 @@ Class Powers use **Runic Skills'** `PowerOverridesReloadListener`, which scans `
 }
 ```
 
-**Bundles, Light Armor, Bare Hands, & Magic Presets (`wizard.json` / `ranger.json` / `monk.json` snippets):**
+**Optional Spell Focus, Light Armor Constraint & Ranged Bundle (`wizard.json` / `monk.json` / `ranger.json` snippets):**
 
 ```json
 {
-  "schema_version": 1,
-  "class": "runicclasses:wizard",
-  "slots": [
+  "id": "spell_focus",
+  "role": "spell_focus",
+  "count": 1,
+  "required": false,
+  "actions": ["USE", "EQUIP"],
+  "candidates": [
     {
-      "id": "offhand",
-      "role": "intentionally_empty"
+      "item": "irons_spellbooks:copper_spell_book",
+      "irons_spells": [
+        { "id": "irons_spellbooks:magic_missile", "level": 1 }
+      ]
     },
     {
-      "id": "spell_focus",
-      "role": "spell_focus",
-      "count": 1,
-      "required": false,
-      "actions": ["USE", "EQUIP"],
-      "candidates": [
-        {
-          "item": "irons_spellbooks:copper_spell_book",
-          "irons_spells": [
-            { "id": "irons_spellbooks:magic_missile", "level": 1 }
-          ]
-        },
-        {
-          "item": "ars_nouveau:novice_spell_book",
-          "ars_spell": {
-            "name": "Arcane Excavation",
-            "recipe": ["ars_nouveau:glyph_projectile", "ars_nouveau:glyph_break"]
-          }
-        }
-      ]
+      "item": "ars_nouveau:novice_spell_book",
+      "ars_spell": {
+        "name": "Arcane Excavation",
+        "recipe": ["ars_nouveau:glyph_projectile", "ars_nouveau:glyph_break"]
+      }
     }
-  ],
-  "bundles": []
+  ]
 }
 ```
 
@@ -378,10 +400,9 @@ Class Powers use **Runic Skills'** `PowerOverridesReloadListener`, which scans `
       "role": "melee",
       "count": 1,
       "required": true,
-      "actions": ["ATTACK"],
+      "actions": ["ATTACK", "USE", "TAKE"],
       "candidates": [
-        { "item": "epic_knights__japanese_armory:wood_tonfa" },
-        { "empty": true }
+        { "item": "runicclasses:reed_tonfa" }
       ]
     }
   ],
@@ -394,15 +415,15 @@ Class Powers use **Runic Skills'** `PowerOverridesReloadListener`, which scans `
           "role": "ranged",
           "count": 1,
           "required": true,
-          "actions": ["USE"],
-          "candidates": [{ "item": "magistuarmory:longbow" }]
+          "actions": ["USE", "ATTACK", "TAKE"],
+          "candidates": [{ "item": "runicclasses:hazel_bow" }]
         },
         {
           "id": "ammunition",
           "role": "utility",
           "count": 16,
           "required": true,
-          "actions": ["USE"],
+          "actions": ["USE", "TAKE"],
           "candidates": [{ "item": "minecraft:arrow" }]
         }
       ]
@@ -438,6 +459,36 @@ Class Powers use **Runic Skills'** `PowerOverridesReloadListener`, which scans `
           "type": "minecraft:item",
           "name": "minecraft:oak_log",
           "functions": [{ "function": "minecraft:set_count", "count": 12 }]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bread",
+          "functions": [{ "function": "minecraft:set_count", "count": 16 }]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:torch",
+          "functions": [{ "function": "minecraft:set_count", "count": 8 }]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:string",
+          "functions": [{ "function": "minecraft:set_count", "count": 4 }]
         }
       ]
     },
@@ -485,7 +536,7 @@ Class Powers use **Runic Skills'** `PowerOverridesReloadListener`, which scans `
 ```
 
 > [!IMPORTANT]
-> **Migrating custom pack bag overrides:** If your datapack or KubeJS script overrides `runicclasses:bags/<class>`, keep your supply pools, remove static armor/weapon pools, and add the `runicclasses:class_equipment` pool above so bags resolve `starter_loadouts/<class>.json`. Verify with `/runicclasses equipment validate`.
+> **One Equipment Route & `SupplyPlan` validation:** Since `0.2.0`, `runicclasses:class_equipment` emits **only eligible optional extras** (tools, spell focuses, potions, instruments, optional legacy shields) and never emits the core 5 pieces or Ranger arrows. `SupplyPlan` structurally validates every `bags/<class>.json` before delivery and **rejects** any table containing more than one `runicclasses:class_equipment` entry or directly injecting any `runicclasses` starter gear item or class emblem via `minecraft:item`. Keep your survival supply pools, include at most one `runicclasses:class_equipment` entry, and verify with `/runicclasses equipment validate` and `/runicclasses equipment verify`.
 
 ### Disabling Treasure Bags' Default Spawn Bag
 
@@ -502,7 +553,7 @@ To avoid giving players both Treasure Bags' universal spawn bag at login and Run
 
 ## 5. Block & Item Tags
 
-Packs can extend any of these six tags via `"replace": false`:
+Packs can extend any of Runic Classes' **9 tags** (`2` block tags + `7` item tags) via `"replace": false`, plus Runic Skills' Level-1 auto-gate exclusion tag:
 
 ### Block Tags
 
@@ -563,12 +614,13 @@ Packs can extend any of these six tags via `"replace": false`:
 {
   "replace": false,
   "values": [
-    { "id": "epic_knights__japanese_armory:wood_tonfa", "required": false }
+    { "id": "epic_knights__japanese_armory:wood_tonfa", "required": false },
+    "runicclasses:reed_tonfa"
   ]
 }
 ```
 
-- **`data/runicclasses/tags/items/artificer_tools.json`** (Artificer *Spring Trap* hammers):
+- **`data/runicclasses/tags/items/artificer_tools.json`** (Artificer *Spring Trap* hammers & standalone *Steady Hands*):
 
 ```json
 {
@@ -576,7 +628,8 @@ Packs can extend any of these six tags via `"replace": false`:
   "values": [
     { "id": "magistuarmory:wood_heavywarhammer", "required": false },
     { "id": "magistuarmory:stone_heavywarhammer", "required": false },
-    { "id": "magistuarmory:blacksmith_hammer", "required": false }
+    { "id": "magistuarmory:blacksmith_hammer", "required": false },
+    "runicclasses:rivet_mallet"
   ]
 }
 ```
@@ -595,14 +648,23 @@ Packs can extend any of these six tags via `"replace": false`:
     { "id": "magistuarmory:stone_shortsword", "required": false },
     { "id": "magistuarmoryaddon:steel_arming_sword_type_xiii", "required": false },
     { "id": "epic_knights__japanese_armory:wood_katana", "required": false },
-    { "id": "epic_knights__japanese_armory:iron_katana", "required": false }
+    { "id": "epic_knights__japanese_armory:iron_katana", "required": false },
+    "runicclasses:line_sword",
+    "runicclasses:vow_brand",
+    "runicclasses:cleft_hatchet"
   ]
 }
 ```
 
+- **Starter Gear Classification & Level-1 Exclusions:**
+  - `data/runicclasses/tags/items/starter_weapons.json`: all `14` unique starter weapons (`cleft_hatchet` through `mile_club`).
+  - `data/runicclasses/tags/items/starter_armor.json`: all `56` unique starter armor pieces (`red_crag_*` through `wayfarer_*`).
+  - `data/runicclasses/tags/items/starter_gear.json`: union of `#runicclasses:starter_weapons` and `#runicclasses:starter_armor` (used to exclude starter gear from Artificer craft durability/Unbreaking bonuses and standalone wear avoidance).
+  - `data/runicskills/tags/items/auto_gate/excluded.json`: literal list of all `70` native starter item IDs so Runic Skills keeps them usable at genuine Level 1 without relaxing global auto-gate rules.
+
 ---
 
-## 6. Origins Layer, Display Powers & Class Orb Recipe
+## 6. Origins Layer, Display Powers, Better Combat & Class Orb Recipe
 
 - **Origins Layer (`data/runicclasses/origin_layers/class.json`):**
 
@@ -645,7 +707,7 @@ Packs can extend any of these six tags via `"replace": false`:
 
 ```json
 {
-  "icon": { "item": "minecraft:iron_sword" },
+  "icon": { "item": "runicclasses:emblem_fighter" },
   "order": 2,
   "impact": 0,
   "name": "origin.runicclasses.fighter.name",
@@ -665,6 +727,8 @@ Packs can extend any of these six tags via `"replace": false`:
   "description": "power.runicclasses.display_fighter_1.description"
 }
 ```
+
+- **Better Combat Weapon Attributes (`data/runicclasses/weapon_attributes/cleft_hatchet.json`):** All 14 starter weapons ship data-only parent definitions (e.g., `{"parent": "bettercombat:axe"}`, `sword`, `wand`, `dagger`, `bow_two_handed_light`, `rapier`, `mace`, `sickle`, `staff`, `hammer`).
 
 - **Class Orb Recipe (`data/runicclasses/recipes/class_orb.json`):**
 
@@ -691,6 +755,6 @@ Packs can extend any of these six tags via `"replace": false`:
 
 ## 7. Existing Worlds, Upgrades & Uninstalling
 
-- **Adding to an Existing World:** Existing players who already received Treasure Bags' default spawn bag (`treasurebags.starting_inventory`) before Runic Classes was installed are marked `legacy` automatically so they don't receive duplicate bags. Operators can still hand a specific player a kit with `/runicclasses bag give <player> <class> force`.
-- **Upgrading from `0.1.0`:** Schema `2` adds `pendingBagClass`, `legacyAudited`, and `legacyRecipient`. Legacy `0.1.0` player records load cleanly without migration commands.
-- **Uninstalling:** All attribute modifiers applied by Runic Classes (`PerkAttributes`) are transient and disappear automatically when the mod is removed. Runic Skills safely preserves unrecognized `cls_*` Perk/Power entries in `orphanTags` without corrupting player saves, though any Aptitude levels already applied to `SkillCapability` remain at their numeric level unless players run `/respec` beforehand.
+- **Adding to an Existing World:** Existing players who already received Treasure Bags' default spawn bag (`treasurebags.starting_inventory`) before Runic Classes was installed are marked `LEGACY` automatically so they don't receive duplicate bags. Operators can still hand a specific player extra supplies with `/runicclasses bag give <player> <class> force`.
+- **Upgrading from `0.1.x` to `0.2.x`:** Schema `3` and the overworld `runicclasses_grants` journal migrate Schema `1` and `2` saves automatically with zero manual commands (spent saves settle as `LEGACY`; unpaid Schema 2 `pendingBagClass` maps to `owedClass`; unknown future schemas quarantine as `REVIEW`). Upgrading `0.2.0` to `0.2.1` is drop-in with zero item ID or schema changes. See [Starter Migration & Recovery Guide](starter-migration.md) for legacy unopened bag conversion, audited recovery, and backup/rollback rules.
+- **Uninstalling / Downgrading:** All attribute modifiers applied by Runic Classes (`PerkAttributes`) are transient and disappear automatically when the mod is removed. Runic Skills safely preserves unrecognized `cls_*` Perk/Power entries in `orphanTags` without corrupting player saves, though any Aptitude levels already applied to `SkillCapability` remain at their numeric level unless players run `/respec` beforehand. Do **not** downgrade an active `0.2.x` save back to `0.1.x` in place: removing the 84 registered item IDs (14 emblems + 70 starter gear items) strips those items from inventories and containers. Restore a full backup unit instead.
